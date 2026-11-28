@@ -41,8 +41,8 @@ public sealed partial class YarnCommandBridge
     private void EnqueueRotateResetSpec(string roleKey = null, string durationToken = null, string easeToken = null)
         => Forward("rotate_reset", roleKey, durationToken, easeToken);
 
-    private void EnqueueMotionSpec(string roleKey = null, string motionName = null, string modeToken = null)
-        => Forward("motion", roleKey, motionName, modeToken);
+    private void EnqueueMotionSpec(string roleKey = null, string motionName = null, string third = null, string fourth = null, string fifth = null, string sixth = null)
+        => Forward("motion", roleKey, motionName, third, fourth, fifth, sixth);
 
     private void EnqueueCharacterSiblingFrontSpec(string roleKey = null)
         => Forward("sibling_front", roleKey);

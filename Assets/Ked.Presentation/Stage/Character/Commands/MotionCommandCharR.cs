@@ -14,6 +14,19 @@ public sealed class MotionCommandSpecCharR : CharacterRigCommandSpecBase
 
     [Tooltip("키 값을 어떻게 읽는가 — relative: 시작값 + 키(배율은 ×) · absolute: 키 그대로. 커맨드의 세 번째 인자.")]
     public MotionChannelMode mode = MotionChannelMode.Relative;
+
+    [Tooltip("길이 배율 — 몇 배로 길게 도는가(1 = 클립 그대로). 커맨드의 인자.")]
+    public float lengthScale = 1f;
+
+    [Tooltip("세기 배율 — 움직인 만큼에 곱한다(1 = 클립 그대로). relative에서만 뜻이 있다.")]
+    public float strength = 1f;
+
+    [Tooltip("좌우 반대 — 위치의 가로와 회전의 부호를 뒤집는다. relative에서만 뜻이 있다.")]
+    public bool flip;
+
+    // 트는 법 — 재생의 샘플 · 종점과 리듀서의 폴드가 같은 값을 MotionMath에 건넨다.
+    // 길이 배율 0 이하는 값이 아니다(인스펙터에서 비운 것) — 1로 본다.
+    public MotionPlay Play => new(mode, lengthScale > 0f ? lengthScale : 1f, strength, flip);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -55,6 +68,7 @@ public sealed class MotionCommandCharR : CommandBase
     private readonly List<Tween> _tweens = new();
 
     private CharacterRigRefs _rigRefs;
+    private MotionPlay _play;
     private bool _resolved;
     private bool _claimed;
 
@@ -71,7 +85,10 @@ public sealed class MotionCommandCharR : CommandBase
         Resolve();
         Claim();
 
-        if (_bound.Count == 0 || _spec.clip.Duration <= 0f)
+        // 도는 길이는 클립의 길이 × 길이 배율이다 — 샘플러는 재생 시각을 받아 클립의 시각으로 나눈다(MotionMath).
+        float duration = _play.DurationOf(_spec.clip.Duration);
+
+        if (_bound.Count == 0 || duration <= 0f)
         {
             Commit();
             yield break;
@@ -82,7 +99,7 @@ public sealed class MotionCommandCharR : CommandBase
             RectTransform rect = _rects[i];
 
             _tweens.Add(DOTween
-                .To(() => 0f, seconds => ApplyRect(rect, seconds), _spec.clip.Duration, _spec.clip.Duration)
+                .To(() => 0f, seconds => ApplyRect(rect, seconds), duration, duration)
                 .SetEase(Ease.Linear)
                 .SetTarget(rect)
                 .SetUpdate(true)
@@ -121,6 +138,7 @@ public sealed class MotionCommandCharR : CommandBase
             return;
 
         _resolved = true;
+        _play = _spec.Play;
         _rigRefs = CharacterRigResolver.ResolveRig(_stage, _spec.roleKey);
 
         foreach (MotionChannel channel in _spec.clip.Channels)
@@ -150,7 +168,7 @@ public sealed class MotionCommandCharR : CommandBase
             b.Start = ReadStart(b.Rect, b.Channel.Kind);
             b.End = _spec.clip.End == MotionEnd.Restore
                 ? b.Start
-                : MotionMath.EndValue(b.Channel, _spec.mode, b.Start.ToCore()).ToUnity();
+                : MotionMath.EndValue(b.Channel, _play, b.Start.ToCore()).ToUnity();
             _bound[i] = b;
 
             if (_spec.clip.End == MotionEnd.Commit)
@@ -198,7 +216,7 @@ public sealed class MotionCommandCharR : CommandBase
             if (_bound[i].Rect != rect)
                 continue;
 
-            Write(rect, _bound[i].Channel.Kind, MotionMath.Compose(_bound[i].Channel, _spec.mode, _bound[i].Start.ToCore(), seconds).ToUnity());
+            Write(rect, _bound[i].Channel.Kind, MotionMath.Compose(_bound[i].Channel, _play, _bound[i].Start.ToCore(), seconds).ToUnity());
         }
     }
 

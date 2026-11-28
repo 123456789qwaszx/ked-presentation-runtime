@@ -27,12 +27,14 @@ public sealed class StageCommandSpecTableParserTests
         ["size"] =
             "(p,c)=>{boolkeepY=SizeToken.IsKeepY(c.Arg(2));inttail=keepY?3:2;" +
             "p.EnqueueDepthAtPresetSpec(c.Arg(0),c.Arg(1),keepY,c.Arg(tail,DefaultDepthDurationToken),c.Arg(tail+1,\"\"));},",
+
+        // 이름 뒤의 낱말 둘(읽는 법 · flip)이 자리를 민다 — 핸들러가 인자 전부를 MotionPlayToken에 넘긴다.
+        ["motion"] = "(p,c)=>p.EnqueueMotionSpec(c),",
     };
 
     // ── 생략값이 글자가 아니라 상수인 것 — 이름 → 값 ────────────────────────────────
     private static readonly Dictionary<string, string> Constants = new()
     {
-        ["MotionModeToken.Relative"] = MotionModeToken.Relative,
         ["ScreenCoverPresetDBSO.DefaultPresetKey"] = ScreenCoverPresetDBSO.DefaultPresetKey,
         ["ScreenNoisePresetDBSO.DefaultPresetKey"] = ScreenNoisePresetDBSO.DefaultPresetKey,
         ["DefaultDepthDurationToken"] = PrivateConst("DefaultDepthDurationToken"),
@@ -142,6 +144,14 @@ public sealed class StageCommandSpecTableParserTests
         Assert.That(size.Args.Select(a => a.Default), Is.EqualTo(new[] { null, null, null, Constants["DefaultDepthDurationToken"], "" }));
         Assert.That(size.Args.Select(a => a.Flag), Is.EqualTo(new[] { false, false, true, false, false }));
         Assert.That(size.Args[2].Choices, Is.EqualTo(new[] { SizeToken.KeepY }));
+
+        // motion 슬롯 이름 [relative|absolute] [flip] [길이 배율=1] [세기 배율=1] — 생략값 1은 MotionPlayToken의 것이다.
+        Assert.That(Specs.TryGet("motion", out StageCommandSpec motion), Is.True);
+        Assert.That(motion.Args.Select(a => a.Name), Is.EqualTo(new[] { "slot", "motion", "mode", "flip", "length", "strength" }));
+        Assert.That(motion.Args.Select(a => a.Default), Is.EqualTo(new[] { null, null, null, null, "1", "1" }));
+        Assert.That(motion.Args.Select(a => a.Flag), Is.EqualTo(new[] { false, false, true, true, false, false }));
+        Assert.That(MotionPlayToken.TryParse(new[] { "s1", "nod" }, 2, out MotionPlay plain, out _, out _), Is.True);
+        Assert.That(new[] { plain.Length, plain.Strength }, Is.EqualTo(new[] { 1f, 1f }));
     }
 
     [Test]

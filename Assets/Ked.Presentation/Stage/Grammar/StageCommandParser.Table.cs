@@ -27,7 +27,8 @@ public sealed partial class StageCommandParser
         ["rotate_by"] = (p, c) => p.EnqueueRotateBySpec(c.Arg(0), Float(c, 1, 0f), c.Arg(2, "0.4s"), c.Arg(3, "")),
         ["move_reset"] = (p, c) => p.EnqueueMoveResetSpec(c.Arg(0), c.Arg(1, "0.4s")),
         ["rotate_reset"] = (p, c) => p.EnqueueRotateResetSpec(c.Arg(0), c.Arg(1, "0.4s"), c.Arg(2, "")),
-        ["motion"] = (p, c) => p.EnqueueMotionSpec(c.Arg(0), c.Arg(1), c.Arg(2, MotionModeToken.Relative)),
+        // motion 슬롯 이름 [relative|absolute] [flip] [길이 배율] [세기 배율] — 낱말은 적었을 때만 자리를 차지한다(MotionPlayToken).
+        ["motion"] = (p, c) => p.EnqueueMotionSpec(c),
         ["emoji"] = (p, c) => p.EnqueueSetEmojiSpec(c.Arg(0), c.Arg(1), c.Arg(2, "")),
         ["emoji_off"] = (p, c) => p.EnqueueClearEmojiSpec(c.Arg(0), c.Arg(1, "")),
         ["sibling_front"] = (p, c) => p.EnqueueCharacterSiblingFrontSpec(c.Arg(0)),

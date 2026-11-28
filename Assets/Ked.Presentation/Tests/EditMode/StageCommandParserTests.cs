@@ -704,6 +704,42 @@ public class StageCommandParserTests
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "offset")), "모르는 mode 낱말은 재생하지 않는다");
     }
 
+    [Test]
+    public void motion의_길이_세기_flip은_이름_뒤에_적고_범위_밖은_소리_내고_잘라_낸다()
+    {
+        const string json = @"{ ""schema"": ""motions/2"", ""motions"": [ { ""name"": ""nod"", ""rig"": ""character"", ""duration"": 0.6, ""end"": ""restore"",
+            ""channels"": [ { ""node"": ""CharacterPortrait_Track_Move"", ""kind"": ""position"",
+            ""y"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 0.6, ""v"": 0 } ] } ] } ] }";
+
+        StageCommandParser parser = new(null, MotionLibrary.Parse(json, "test"));
+
+        MotionCommandSpecCharR plain = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod"))[0];
+        Assert.AreEqual(1f, plain.lengthScale, 0f);
+        Assert.AreEqual(1f, plain.strength, 0f);
+        Assert.IsFalse(plain.flip);
+
+        MotionCommandSpecCharR tuned = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "flip", "1.5", "0.5"))[0];
+        Assert.AreEqual(MotionChannelMode.Relative, tuned.mode);
+        Assert.AreEqual(1.5f, tuned.lengthScale, 0f);
+        Assert.AreEqual(0.5f, tuned.strength, 0f);
+        Assert.IsTrue(tuned.flip);
+        Assert.AreEqual(0.9f, tuned.Play.DurationOf(tuned.clip.Duration), 1e-6f, "도는 길이 = 클립의 길이 × 길이 배율");
+
+        // 브리지는 생략한 자리를 null로 넘긴다.
+        MotionCommandSpecCharR bridged = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "1.2", null, null, null))[0];
+        Assert.AreEqual(1.2f, bridged.lengthScale, 0f);
+
+        LogAssert.Expect(LogType.Warning, new Regex("StageCommandParser.*motion 'nod'.*길이 배율"));
+        MotionCommandSpecCharR cut = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "5"))[0];
+        Assert.AreEqual(MotionPlay.MaxScale, cut.lengthScale, 0f);
+
+        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*motion 'nod'.*absolute"));
+        Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "absolute", "flip")), "absolute에는 flip을 쓸 수 없다");
+
+        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*motion 'nod'.*남는 인자"));
+        Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "1", "1", "flip")), "낱말은 수 앞에 적는다");
+    }
+
     // ── 배경 = 캐스팅하지 않은 캐릭터 슬롯 ─────────────────────────────
     // 코어 StageReducer.Background와 같은 노드·같은 값이어야 등가성 하네스가 맞는다.
 

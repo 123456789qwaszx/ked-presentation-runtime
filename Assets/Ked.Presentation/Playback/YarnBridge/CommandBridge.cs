@@ -113,8 +113,9 @@ public sealed partial class YarnCommandBridge
             "rotate_reset", EnqueueRotateResetSpec);
 
         // 모션 — motions.json의 클립(모션 툴·Animation 창에서 내보낸 것). 길이는 클립이 안다.
-        // 세 번째 인자 relative|absolute(생략 relative)가 키 값을 어떻게 읽을지 정한다 — 클립은 mode를 모른다(motions/2).
-        runner.AddCommandHandler<string, string, string>(
+        // 이름 뒤는 [relative|absolute] [flip] [길이 배율] [세기 배율] — 낱말은 적었을 때만 자리를 차지하므로 자리 넷을 그대로 넘긴다.
+        // 뜻은 파서가 정한다(MotionPlayToken). 클립은 mode도 배율도 모른다(motions/2).
+        runner.AddCommandHandler<string, string, string, string, string, string>(
             "motion", EnqueueMotionSpec);
         
         runner.AddCommandHandler<string>(

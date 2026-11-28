@@ -82,10 +82,14 @@ public sealed partial class StageCommandParser
         });
 
     // motion(slot, name, mode) — motions.json의 클립을 그대로 싣는다. 길이는 클립이 안다.
-    // mode(relative|absolute)는 클립이 아니라 이 커맨드가 정한다 — 생략값은 표에 있다(relative).
+    // mode(relative|absolute)는 클립이 아니라 이 커맨드가 정한다 — 생략하면 relative다.
+    // 줄마다의 조절(길이 배율 · 세기 배율 · flip)도 이 커맨드가 정한다 — 클립은 그대로다(MotionPlay).
     // 모르는 이름·낱말은 소리 내고 아무것도 내지 않는다 — 대신 재생할 기본 모션이 없다(이징의 OutCubic과 다른 점).
-    private void EnqueueMotionSpec(string roleKey, string motionName, string modeToken)
+    private void EnqueueMotionSpec(StageCommand c)
     {
+        string roleKey = c.Arg(0);
+        string motionName = c.Arg(1);
+
         if (!_motions.TryGet(motionName, out MotionClip clip))
         {
             Debug.LogError(
@@ -101,14 +105,27 @@ public sealed partial class StageCommandParser
             return;
         }
 
-        if (!MotionModeToken.TryParse(modeToken, out MotionChannelMode mode))
+        // 이름 뒤의 인자 — 읽는 법 · 좌우 · 길이 · 세기. 리듀서(정지 프레임)와 같은 한 곳이 읽는다.
+        if (!MotionPlayToken.TryParse(c.Args, 2, out MotionPlay play, out string problem, out string warning))
         {
             Debug.LogError(
-                $"[StageCommandParser] motion '{motionName}': mode는 relative|absolute 여야 한다 ('{modeToken}'). 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandParser] motion '{motionName}': {problem}. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
-        Emit(new MotionCommandSpecCharR { roleKey = roleKey, clip = clip, mode = mode });
+        // 침묵 금지 — 범위 밖의 배율은 소리 내고 잘라 낸 값으로 튼다(fade의 알파와 같다).
+        if (warning != null)
+            Debug.LogWarning($"[StageCommandParser] motion '{motionName}': {warning}.");
+
+        Emit(new MotionCommandSpecCharR
+        {
+            roleKey = roleKey,
+            clip = clip,
+            mode = play.Mode,
+            lengthScale = play.Length,
+            strength = play.Strength,
+            flip = play.Flip,
+        });
     }
 
     // ── 회전 (3a75d4f6에서 지운 것을 되살린 자리) ──────────────────
