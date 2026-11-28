@@ -161,4 +161,30 @@ public class MotionLibraryTests
         Assert.IsTrue(library.TryGet("x", out MotionClip clip));
         Assert.AreEqual(5f, clip.Channels[0].X[0].Value, 0f);
     }
+
+    [Test]
+    public void 다른_파일의_모션을_더하고_겹친_이름은_오류와_함께_앞의_것을_둔다()
+    {
+        const string bow = @"{ ""name"": ""bow"", ""rig"": ""character"", ""duration"": 1, ""end"": ""restore"",
+            ""channels"": [ { ""node"": ""CharacterPortrait_Track_Move"", ""kind"": ""position"", ""y"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 1, ""v"": 0 } ] } ] }";
+        const string otherNod = @"{ ""name"": ""nod"", ""rig"": ""character"", ""duration"": 2, ""end"": ""restore"",
+            ""channels"": [ { ""node"": ""CharacterPortrait_Track_Move"", ""kind"": ""position"", ""y"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 2, ""v"": 0 } ] } ] }";
+
+        MotionLibrary first = MotionLibrary.Parse(Doc(Nod), "first");
+
+        MotionLibrary both = first.With(MotionLibrary.Parse(Doc(bow), "gestures"), "gestures");
+        Assert.AreEqual(2, both.Count);
+        Assert.IsTrue(both.TryGet("nod", out _));
+        Assert.IsTrue(both.TryGet("bow", out _));
+        Assert.AreEqual(1, first.Count, "앞의 저장소는 그대로다");
+
+        LogAssert.Expect(LogType.Error, new Regex("MotionLibrary.*gestures.*'nod'.*앞서 읽은 파일"));
+        MotionLibrary clash = first.With(MotionLibrary.Parse(Doc(otherNod, bow), "gestures"), "gestures");
+        Assert.AreEqual(2, clash.Count);
+        Assert.IsTrue(clash.TryGet("nod", out MotionClip kept));
+        Assert.AreEqual(0.6f, kept.Duration, 0f, "겹치면 앞의 것");
+
+        Assert.AreSame(first, first.With(null, "none"));
+        Assert.AreSame(first, first.With(MotionLibrary.Empty, "empty"));
+    }
 }

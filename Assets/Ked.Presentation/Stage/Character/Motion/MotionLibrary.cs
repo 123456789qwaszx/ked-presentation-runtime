@@ -64,6 +64,33 @@ public sealed class MotionLibrary
         => _clips.TryGetValue(name ?? "", out clip);
 
     /// <summary>
+    /// 다른 파일의 모션을 더한 새 저장소 — 모션 파일이 여럿일 때 호스트가 차례로 부른다
+    /// (몸짓은 모션 툴이 쓰는 파일, 잰 클립은 다른 도구가 쓰는 파일 — ked-story-tools docs/PLAN.md §2.6 Q4).
+    /// 같은 이름이 양쪽에 있으면 오류를 남기고 **앞의 것을 둔다** — 어느 쪽이 이긴다고 정하지 않는다. 겹치지 않게 고칠 일이다.
+    /// </summary>
+    public MotionLibrary With(MotionLibrary more, string moreLabel)
+    {
+        if (more == null || more.Count == 0)
+            return this;
+
+        Dictionary<string, MotionClip> clips = new(_clips);
+
+        foreach (KeyValuePair<string, MotionClip> pair in more._clips)
+        {
+            if (clips.ContainsKey(pair.Key))
+            {
+                Debug.LogError(
+                    $"[MotionLibrary] {moreLabel}: 모션 '{pair.Key}'이 앞서 읽은 파일에도 있다 — 뒤의 것을 무시한다. 이름이 겹치지 않게 한다.");
+                continue;
+            }
+
+            clips.Add(pair.Key, pair.Value);
+        }
+
+        return new MotionLibrary(clips);
+    }
+
+    /// <summary>
     /// 본문을 읽는다. 파일을 어디서 가져오는지(Resources · TextAsset · 경로)는 호스트가 정한다 —
     /// 무대는 Application.dataPath를 열지 않는다.
     /// nodeIdsByRig를 주면 모션마다 제 리그(rig)의 스키마로 채널 노드를 검증하고, 모르는 리그의 모션은 거른다 —

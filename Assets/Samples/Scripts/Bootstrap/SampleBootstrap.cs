@@ -143,6 +143,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Tooltip("대본 번들 곁의 motions.json(Ked/Motion/Export motions.json으로 낸 것). 비우면 에디터에서만 Assets/Dialogue/motions.json을 읽는다 — 빌드에서는 읽지 않는다.")]
     [SerializeField] private TextAsset motionsJson;
 
+    [Tooltip("더 읽을 모션 파일 — motionsJson 뒤에 차례로 더한다(몸짓은 모션 툴이 쓰는 파일, 잰 클립은 다른 도구가 쓰는 파일처럼 나눠 둘 때). " +
+             "같은 이름이 두 파일에 있으면 오류를 남기고 앞의 것을 쓴다.")]
+    [SerializeField] private TextAsset[] moreMotionsJson;
+
     [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Dialogue/emojis.json을 읽는다.")]
     [SerializeField] private TextAsset emojisJson;
 

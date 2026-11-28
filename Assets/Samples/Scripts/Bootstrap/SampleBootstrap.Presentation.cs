@@ -442,6 +442,23 @@ public partial class SampleBootstrap
 
     private MotionLibrary LoadMotions()
     {
+        MotionLibrary motions = LoadFirstMotions();
+
+        // 더 읽을 파일 — 꽂은 차례대로 더한다. 겹친 이름은 MotionLibrary.With가 소리 낸다.
+        if (moreMotionsJson != null)
+        {
+            foreach (TextAsset more in moreMotionsJson)
+            {
+                if (more != null)
+                    motions = motions.With(MotionLibrary.Parse(more.text, more.name, MotionLibrary.StageRigNodeIds), more.name);
+            }
+        }
+
+        return motions;
+    }
+
+    private MotionLibrary LoadFirstMotions()
+    {
         // 무대가 모션을 트는 리그 둘의 스키마로 검증한다 — 캐릭터(motion)와 카메라(shot_shake).
         if (motionsJson != null)
             return MotionLibrary.Parse(motionsJson.text, motionsJson.name, MotionLibrary.StageRigNodeIds);
