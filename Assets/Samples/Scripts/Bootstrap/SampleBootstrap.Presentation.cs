@@ -19,7 +19,7 @@ public partial class SampleBootstrap
     private EmojiLibrary _emojis = EmojiLibrary.Empty;
 
     // 모션 · 이모지 목록을 받아 쥐는 곳 — 에디터 재생 중 파일이 바뀌면 여기에 새 목록을 넘긴다(아래 "작가 자산 다시 읽기").
-    private YarnCommandBridge _commandBridge;
+    private StageCommandBridge _commandBridge;
     private EmojiRigCommandFactory _emojiFactory;
     private StageEquivalenceHarness _equivalenceHarness;
 
@@ -250,7 +250,7 @@ public partial class SampleBootstrap
 
     private void BootstrapLinePresentation()
     {
-        YarnPlaybackDriver yarnPlaybackDriver = new(commandExecutor, _presentationScopeSession);
+        CommandPlaybackDriver playbackDriver = new(commandExecutor, _presentationScopeSession);
 
         // 대사창 · 선택지 상자는 화면 쪽(새 예제 UI)이 넘긴다.
         IPresentationDialogueBoxView dialogueSurfaceBox = _kedUI.DialogueBox
@@ -278,7 +278,7 @@ public partial class SampleBootstrap
                 "Create › Ked › Presentation › Popup Preset으로 에셋을 만들어 조립에 연결하면 런타임에서 편집할 수 있다.");
         }
 
-        YarnCommandBridge commandBridge = new(
+        StageCommandBridge commandBridge = new(
             rigPrefab,
             _motions,
             popupPreset);
@@ -288,7 +288,7 @@ public partial class SampleBootstrap
             _presentationStage,
             dialogueBoxPresentationController);
 
-        YarnLineBoundary yarnLineBoundary = new(
+        LineBoundary lineBoundary = new(
             _backlogRecorder,
             _rollbackHistory);
 
@@ -297,7 +297,7 @@ public partial class SampleBootstrap
         _sceneBgm = new SceneBgmController(audioSystem.Bgm);
 
         StepHead stepHead = new(
-            yarnPlaybackDriver,
+            playbackDriver,
             _playbackState,
             _lineVoice,
             _sceneBgm,
@@ -306,7 +306,7 @@ public partial class SampleBootstrap
         // 대사 줄의 앵커(<<at>> · [beat]) — 줄에 들어갈 때 앵커를 짓고, 앞 앵커는 줄이, 글 표지는 타자기가 글자 자리에서 연다.
         InlineCommandTrack inlineCommands = new(
             commandBridge,
-            yarnPlaybackDriver,
+            playbackDriver,
             _presentationScopeSession,
             _playbackState,
             _playbackClock);
@@ -322,7 +322,7 @@ public partial class SampleBootstrap
             _presentationScopeSession);
 
         _linePresentationFlow = new LinePresentationFlow(
-            yarnLineBoundary,
+            lineBoundary,
             _lineDisplayState,
             _seekState,
             dialogueBoxPresentationController,

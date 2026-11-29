@@ -18,7 +18,7 @@ using UnityEngine;
 ///
 /// bg_size · bg_place · bg_slot00/01/02는 두지 않는다 — 크기는 bg_scale, 무대 · 층은 bg_spawn의 인자다.
 /// </summary>
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private const float BackgroundDefaultDurationSeconds = 0.4f;
 

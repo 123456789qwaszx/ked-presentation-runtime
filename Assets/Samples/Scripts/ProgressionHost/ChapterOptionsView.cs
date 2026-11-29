@@ -6,8 +6,7 @@ using System.Threading.Tasks;
 using Ked.Progression;
 using UnityEngine;
 
-// Progression 계층의 에피소드 선택지 화면.
-// Yarn option과 prefab은 공유할 수 있지만 presentation contract는 별도다.
+// Progression 계층의 에피소드 선택지 화면 — 에피소드 끝에서 다음 에피소드를 고른다.
 public sealed class ChapterOptionsView : IChapterOptionsView
 {
     private const float FadeInDuration = 0.12f;

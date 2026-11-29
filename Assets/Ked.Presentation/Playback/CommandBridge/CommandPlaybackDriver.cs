@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Ked.Presentation.Core;
 
-public sealed class YarnPlaybackDriver
+public sealed class CommandPlaybackDriver
 {
     private readonly CommandExecutor _executor;
     private readonly ICommandRunScopeProvider _scopeProvider;
@@ -16,7 +16,7 @@ public sealed class YarnPlaybackDriver
 
     private CommandRunScope CurrentScope => _scopeProvider?.CurrentScope;
 
-    public YarnPlaybackDriver(CommandExecutor executor, ICommandRunScopeProvider scopeProvider)
+    public CommandPlaybackDriver(CommandExecutor executor, ICommandRunScopeProvider scopeProvider)
     {
         _executor = executor;
         _scopeProvider = scopeProvider;

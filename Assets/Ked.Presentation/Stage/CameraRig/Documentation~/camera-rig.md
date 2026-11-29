@@ -204,4 +204,4 @@ Layer_{d}.pos      = 층 오프셋 ÷ (s × g)  +  track × ( 1 − r(d) × (1 +
 | `Stage/Shot/CameraShakePlayer` | 흔들림 재생 |
 | `Stage/Shot/Commands/` | 명령 — `ShotIntentCommandBase`(제 축 · 스텝 경계) |
 | `Stage/Grammar/StageCommandParser.Table` · `.ShotResponse` | 이름 · 인자 자리 · 생략값 |
-| `Playback/YarnBridge/CommandBridge` | Yarn 등록(이름과 인자 수) |
+| `Playback/CommandBridge/CommandBridge` | Yarn 등록(이름과 인자 수) |

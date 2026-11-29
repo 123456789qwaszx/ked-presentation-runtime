@@ -8,7 +8,7 @@ public class RollbackHistoryTests
         RollbackHistory history = new();
 
         foreach (string lineId in lineIds)
-            history.AddRollbackPoint(new YarnLineMeta(lineId, "화자", "글"));
+            history.AddRollbackPoint(new LineMeta(lineId, "화자", "글"));
 
         return history;
     }

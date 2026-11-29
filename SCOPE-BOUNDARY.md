@@ -104,7 +104,7 @@
 
 | 책임 | 위치 |
 |---|---|
-| yarn 텍스트 → 커맨드 스펙 파싱 | `Ked.Presentation/Playback/YarnBridge/` |
+| yarn 텍스트 → 커맨드 스펙 파싱 | `Ked.Presentation/Playback/CommandBridge/` |
 | 커맨드 실행과 수명 (91종) | `Ked.Presentation/Stage/` |
 | 한 라인의 표시 트랜잭션 — 진입·시크·박스·타자기·전진 대기 | `Ked.Presentation/Playback/DialoguePresenter/VNLinePresentationFlow/` |
 | 전진 판정 · 롤백 시킹 · 백로그 | `Ked.Presentation/Playback/FeatureController/` |

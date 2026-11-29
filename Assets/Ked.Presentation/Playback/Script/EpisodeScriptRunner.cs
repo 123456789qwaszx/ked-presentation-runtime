@@ -44,7 +44,7 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
 
     private readonly ScriptCatalog _scripts;
     private readonly LinePresentationHost _lines;
-    private readonly YarnCommandBridge _bridge;
+    private readonly StageCommandBridge _bridge;
 
     // 조건이 읽는 스탯 — 키 → 지금 값. 조립 루트가 진행을 세운 뒤 꽂는다(UseStatReader).
     private Func<string, int> _readStat;
@@ -52,7 +52,7 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
     // 지금 회차. 없으면 null.
     private Session _session;
 
-    public EpisodeScriptRunner(ScriptCatalog scripts, LinePresentationHost lines, YarnCommandBridge bridge)
+    public EpisodeScriptRunner(ScriptCatalog scripts, LinePresentationHost lines, StageCommandBridge bridge)
     {
         _scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
         _lines = lines ?? throw new ArgumentNullException(nameof(lines));

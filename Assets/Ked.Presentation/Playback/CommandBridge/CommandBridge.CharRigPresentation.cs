@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private void EnqueueFadeInSpec(string roleKey, string durationToken)
         => Collect(new FadeCommandSpecCharR
@@ -27,7 +27,7 @@ public sealed partial class YarnCommandBridge
     private void EnqueueFadeToSpec(string roleKey, float alpha, string durationToken)
     {
         if (alpha < 0f || alpha > 1f)
-            Debug.LogWarning($"[YarnCommandBridge] <<fade>> alpha {alpha}는 [0,1] 밖이다. 잘라 낸다.");
+            Debug.LogWarning($"[StageCommandBridge] <<fade>> alpha {alpha}는 [0,1] 밖이다. 잘라 낸다.");
 
         Collect(new FadeCommandSpecCharR
         {

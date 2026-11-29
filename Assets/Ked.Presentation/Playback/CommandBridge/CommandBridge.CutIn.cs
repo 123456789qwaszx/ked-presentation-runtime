@@ -18,7 +18,7 @@ using UnityEngine;
 /// 슬롯 키는 CutInPanelSlotKey(무대)로 정해져 있다. 닫아도 남는다(마스크가 숨긴다) — 다음 cutin_open이 다시 세우고,
 /// 같은 무대를 stage_mask 인서트로 쓰기 전에는 대본이 인물처럼 치운다. 폴드 밖이다(outsideFold) — 코어는 컷인 표(CutIns)로만 안다.
 /// </summary>
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     /// <summary>그 무대의 컷인 판 리그의 슬롯 키. 대본이 판을 치울 때 이 키를 쓴다(예: stage01_cutin_panel).</summary>
     public static string CutInPanelSlotKey(string stageKey) => $"{stageKey}_cutin_panel";
@@ -34,19 +34,19 @@ public sealed partial class YarnCommandBridge
 
         if (StageRoles.Of(stageKey) == StageRole.Main)
         {
-            Debug.LogWarning($"[YarnCommandBridge] <<cutin_open>> 본 무대({stageKey})에는 컷인을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_open>> 본 무대({stageKey})에는 컷인을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(panelKey))
         {
-            Debug.LogWarning("[YarnCommandBridge] <<cutin_open>>에 판 키가 없다. 건너뛴다.");
+            Debug.LogWarning("[StageCommandBridge] <<cutin_open>>에 판 키가 없다. 건너뛴다.");
             return;
         }
 
         if (!(scale > 0f))
         {
-            Debug.LogWarning($"[YarnCommandBridge] <<cutin_open>> 배율은 0보다 커야 한다 ({scale}). 1로 간다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_open>> 배율은 0보다 커야 한다 ({scale}). 1로 간다.");
             scale = 1f;
         }
 
@@ -75,7 +75,7 @@ public sealed partial class YarnCommandBridge
                 return CutInOpenMotion.FlashIn;
 
             default:
-                Debug.LogWarning($"[YarnCommandBridge] <<cutin_open>> 모르는 모션 '{token}' — {CutInPopInMotion} · {CutInFlashInMotion} 중 하나다. {CutInPopInMotion}으로 간다.");
+                Debug.LogWarning($"[StageCommandBridge] <<cutin_open>> 모르는 모션 '{token}' — {CutInPopInMotion} · {CutInFlashInMotion} 중 하나다. {CutInPopInMotion}으로 간다.");
                 return CutInOpenMotion.PopIn;
         }
     }
@@ -92,7 +92,7 @@ public sealed partial class YarnCommandBridge
                 return CutInCloseMotion.FadeOut;
 
             default:
-                Debug.LogWarning($"[YarnCommandBridge] <<cutin_close>> 모르는 모션 '{token}' — {CutInPopOutMotion} · {CutInFadeOutMotion} 중 하나다. {CutInPopOutMotion}으로 간다.");
+                Debug.LogWarning($"[StageCommandBridge] <<cutin_close>> 모르는 모션 '{token}' — {CutInPopOutMotion} · {CutInFadeOutMotion} 중 하나다. {CutInPopOutMotion}으로 간다.");
                 return CutInCloseMotion.PopOut;
         }
     }
@@ -156,7 +156,7 @@ public sealed partial class YarnCommandBridge
 
         if (StageRoles.Of(stageKey) == StageRole.Main)
         {
-            Debug.LogWarning($"[YarnCommandBridge] <<cutin_close>> 본 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_close>> 본 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
             return;
         }
 

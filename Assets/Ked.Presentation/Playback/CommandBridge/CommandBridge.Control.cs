@@ -1,6 +1,6 @@
 using Ked.Presentation.Core;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private const float DefaultPauseSeconds = 0.18f;
 

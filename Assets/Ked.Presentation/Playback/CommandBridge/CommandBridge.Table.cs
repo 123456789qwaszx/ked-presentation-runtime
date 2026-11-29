@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Ked.Presentation.Core;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private delegate void Handler(StageCommand c);
 

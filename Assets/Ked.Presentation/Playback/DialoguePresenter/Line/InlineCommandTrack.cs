@@ -17,15 +17,15 @@ using UnityEngine;
 // - 자리는 언어마다(글), 명령과 간격은 모든 언어에 하나. 차례는 코어 LineBeatSchedule.BuildAnchors가 정한다 — 접힘과 같은 함수다.
 // - 관문(AR3): 다음 앵커는 ① 앞 앵커의 명령이 모두 시작되고(기다리는 명령이 끝나고) ② 앞 앵커의 간격이 지난 뒤에 열린다.
 //   타자기는 표지 자리에서만 선다 — 그 글자 앞에서 관문을 기다린다. 그래서 글의 길이나 입력이 앵커의 차례를 바꾸지 못한다.
-// - 실행기의 새 스텝이 아니다 — 그 줄의 스텝에 덧붙는다(YarnPlaybackDriver.PlayInStep). 좌표도 아니다.
+// - 실행기의 새 스텝이 아니다 — 그 줄의 스텝에 덧붙는다(CommandPlaybackDriver.PlayInStep). 좌표도 아니다.
 // - 줄 하나의 앵커 목록이다: 줄에 들어갈 때 Begin, 앞 앵커는 TryPlayNextPreAnchor, 대사창이 열리기 전에 PlayStart,
 //   글자마다 타자기가 지나고, 줄 끝에 OpenRemainingAsync. 시크가 지나가는 줄은 PlayRemaining(기다리지 않는다).
 //   끊긴 줄(run 무효)의 남은 것은 실행하지 않는다 — 다음 Begin이 지운다.
 // - 명령 글은 닿았을 때 푼다 — 대상 슬롯은 그때의 무대로 판정한다.
 public sealed class InlineCommandTrack : ILineRevealHandler
 {
-    private readonly YarnCommandBridge _bridge;
-    private readonly YarnPlaybackDriver _playbackDriver;
+    private readonly StageCommandBridge _bridge;
+    private readonly CommandPlaybackDriver _playbackDriver;
     private readonly ICommandRunScopeProvider _scopeProvider;
     private readonly PlaybackRuntimeState _playbackState;
     private readonly PlaybackClock _clock;
@@ -53,8 +53,8 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     private readonly List<CommandSpecBase> _batch = new();
 
     public InlineCommandTrack(
-        YarnCommandBridge bridge,
-        YarnPlaybackDriver playbackDriver,
+        StageCommandBridge bridge,
+        CommandPlaybackDriver playbackDriver,
         ICommandRunScopeProvider scopeProvider,
         PlaybackRuntimeState playbackState,
         PlaybackClock clock)

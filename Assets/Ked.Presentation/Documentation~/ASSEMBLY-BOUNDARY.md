@@ -27,7 +27,7 @@
 | `Ked.CommandExecutor` | `Assets/Ked.CommandExecutor/` | **실행기** — 커맨드 수명(`CommandBase` · `ClaimTweenCommandBase`) · `CommandRunScope` · `CommandExecutor` · `SequencePlayer` · 포트 (참조: DOTween.Modules. **무대·재생·Yarn을 모른다**) |
 | `Ked.Presentation.Core` | `Assets/Ked.Presentation/Core/` | 순수 상태 계산 — 정지 프레임 리듀스·이징·튜닝 (**엔진 의존 0**, 참조 0) |
 | `Ked.Presentation.Stage` | `Assets/Ked.Presentation/Stage/` | **무대** 실행 계층 — 기능 하나에 폴더 하나, 시스템과 그 커맨드가 같이 산다(2026-11-06): `PresentationStage`(무대 상태) · Grammar(낱말 해석) · StageRig · Character(Rig · Portrait · Placement · Visual · Motion · Commands — 배경 = 캐스팅하지 않은 슬롯) · Shot · ScreenEffect(+ StageMask) · Audio · Control · Equivalence · Diagnostics (참조: Core · CommandExecutor · DOTween.Modules) |
-| `Ked.Presentation.Playback` | `Assets/Ked.Presentation/Playback/` | 대사 재생 루프와 연출 기억 — 줄 진행·선택지(DialoguePresenter) · 재생 제어·롤백 기록·백로그·VN 재생 상태(FeatureController) · 대본 커맨드 → 스펙(YarnBridge — 커맨드 표와 영역별 함수) · 재생 호스트 계약·재생 단위(Host) · 연출 기억과 그 입구 `PlaybackMemory`(Memory) · 등가성 하네스(Diagnostics) (참조: Core · Stage · CommandExecutor · TextMeshPro · UnityEngine.UI · DOTween.Modules) |
+| `Ked.Presentation.Playback` | `Assets/Ked.Presentation/Playback/` | 대사 재생 루프와 연출 기억 — 줄 진행·선택지(DialoguePresenter) · 재생 제어·롤백 기록·백로그·VN 재생 상태(FeatureController) · 대본 커맨드 → 스펙(CommandBridge — 커맨드 표와 영역별 함수) · 재생 호스트 계약·재생 단위(Host) · 연출 기억과 그 입구 `PlaybackMemory`(Memory) · 등가성 하네스(Diagnostics) (참조: Core · Stage · CommandExecutor · TextMeshPro · UnityEngine.UI · DOTween.Modules) |
 | `Ked.Progression` · `Ked.Progression.Save` | `Assets/Ked.Progression/{Core,Save}/` | 진행 판정 코어와 진행 저장 (**엔진 의존 0**. 원본은 형제 저장소 `ked-progression-runtime`, [vendoring.md](../../Ked.Progression/Documentation~/vendoring.md)) |
 | `Ked.Presentation.Editor` (에디터 전용) | `Assets/Ked.Presentation/Editor/` | 무대 에디터 도구 — 초상 DB 빌더 · 튜닝 덤프 익스포터 · 이징 골든 (참조: Core · Stage · CommandExecutor · UnityEngine.UI · DOTween.Modules) |
 | `Assembly-CSharp` (기본) | `Assets/Samples/Scripts/` | **예제 층** — Game(부트스트랩·조립·저장 흐름) · UI · ProgressionHost(진행 런타임을 꽂는 어댑터) |
@@ -108,9 +108,9 @@ Ked.Presentation.Editor (에디터 전용) ────────────�
 무대 계약(`IPlaybackStage`)은 `internal`이다 — 호스트가 백로그·선택 기록·줄 좌표의 생김새를 집으면 **컴파일러가 막는다**.
 이어하기도 따로 부르지 않는다. `Memory.Restore`가 재개 지점을 예약하면 다음에 열리는 단위가 그 줄까지 시크한다.
 
-## 4. `YarnBridge`는 Stage가 아니라 Playback에 있다 — 대본 커맨드의 뜻도 여기 있다 (2026-11-29)
+## 4. `CommandBridge`(옛 `YarnBridge`)는 Stage가 아니라 Playback에 있다 — 대본 커맨드의 뜻도 여기 있다 (2026-11-29)
 
-`YarnCommandBridge` 하나가 대본의 커맨드를 받아 `CommandSpec`으로 푼다. 커맨드 표(`CommandBridge.Table.cs`)가
+`StageCommandBridge` 하나가 대본의 커맨드를 받아 `CommandSpec`으로 푼다. 커맨드 표(`CommandBridge.Table.cs`)가
 이름 · 인자 자리 · 생략값을 갖고, 영역별 파일(`CommandBridge.<영역>.cs`)의 함수가 글자를 값으로 읽어 스펙을 모은다.
 대본의 연출 명령은 모두 `<<at 앵커 명령>>`으로 줄에 붙고, 그 명령이 이 표를 지난다 — at 없이 쓴 무대 커맨드는 Yarn에 등록되어 있지 않다(2026-11-29에 노드 끝의 암묵 스텝을 걷었다). 실행은 기능 폴더마다 있는 커맨드와 팩토리가 한다(`Stage/Character/Commands/` 등).
 커맨드 하나를 더하려면 표에 한 줄, 함수 하나를 적는다.
@@ -215,7 +215,7 @@ Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현�
 
 - 리졸버는 `CommandRunScope`가 아니라 `PresentationStage`를 받는다 — 무대가 실행기를 모른다(①).
 - 스코프는 `ICommandPacePolicy`뿐이다 — 실행기가 VN도 무대도 모른다(②·④).
-- 대본 커맨드의 뜻은 `YarnCommandBridge`가 갖는다(§4 — 2026-10-27 ~ 11-29에는 `StageCommandParser`).
+- 대본 커맨드의 뜻은 `StageCommandBridge`가 갖는다(§4 — 2026-10-27 ~ 11-29에는 `StageCommandParser`).
 - 무대가 필요한 커맨드는 생성자로 받고, 팩토리가 들고 넘긴다(④). `PresentationCore/`에는 실행기만 남았다 —
   무대 상태(`PresentationStage`)는 `Stage/`로(무대 키 enum · 깊이 칸 계약은 2026-11-05 `StageRig/`로 대체), 토큰 파서는 `Commands/Parser/`로.
 

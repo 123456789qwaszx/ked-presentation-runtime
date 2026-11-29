@@ -59,7 +59,7 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 하린: 무대의 나는 그대로야.
 ```
 
-커맨드의 이름 · 인자 자리 · 생략값은 `Assets/Ked.Presentation/Playback/YarnBridge/CommandBridge.Table.cs`에 있다.
+커맨드의 이름 · 인자 자리 · 생략값은 `Assets/Ked.Presentation/Playback/CommandBridge/CommandBridge.Table.cs`에 있다.
 
 ### 3. 대사 실행 흐름
 
@@ -81,7 +81,7 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 ### 4. 연출 명령과 실행 구조
 
 * `Assets/Ked.CommandExecutor/` — 실행기(커맨드 수명 · 스텝 스코프 · 압축 정책 포트). 분리본 ked-command-executor가 따라간다
-* `Assets/Ked.Presentation/Playback/YarnBridge/` — 대본 커맨드가 들어오는 곳(`YarnCommandBridge`) — 커맨드 표(`CommandBridge.Table.cs`)와 영역별 함수
+* `Assets/Ked.Presentation/Playback/CommandBridge/` — 대본 커맨드가 들어오는 곳(`StageCommandBridge`) — 커맨드 표(`CommandBridge.Table.cs`)와 영역별 함수
 * `Assets/Ked.Presentation/Stage/Grammar/` — 낱말 해석(`Tokens/`) · 그림 팝업 프리셋
 * `Assets/Ked.Presentation/Stage/{Character,Shot,ScreenEffect,Audio,Control}/` — 기능마다 시스템과 그 커맨드 · 팩토리
 * `Assets/Ked.Presentation/Stage/` — 무대 실행 층(리그 · 샷 · 화면 효과 · 오디오, 뿌리의 `PresentationStage`가 무대 하나의 상태)
@@ -140,7 +140,7 @@ SceneRunner의 실행 순서와 리플레이·롤백·로드·정지 규칙도 �
 `dotnet run --project tests/ProgressionHost/ProgressionHost.csproj`.
 
 저장도 같은 경계로 나뉩니다. 챕터·장면·경로·스탯과 슬롯·갈라지기는 반입본의 `Ked.Progression.Save`가,
-줄 위치·Yarn 선택·백로그는 저장이 없어도 연출이 늘 들고 있는 기억이고, 진행 저장에는 문자열 한 칸(`HostState`)으로 실립니다 —
+줄 위치·백로그는 저장이 없어도 연출이 늘 들고 있는 기억이고, 진행 저장에는 문자열 한 칸(`HostState`)으로 실립니다 —
 [PlaybackMemory.cs](Assets/Ked.Presentation/Playback/Memory/PlaybackMemory.cs)가 꺼내고 되돌립니다.
 `dotnet run --project tests/SaveLifecycle/SaveLifecycle.csproj`.
 

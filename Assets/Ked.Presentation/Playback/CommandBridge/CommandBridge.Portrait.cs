@@ -17,13 +17,13 @@ using UnityEngine;
 /// portrait를 다시 쓰면 초상 리그를 새로 세운다(인물을 바꾼다).
 /// 폴드 밖이다(outsideFold) — 코어는 초상 인물을 모른다. 컷인 판 · 팝업 그림과 같은 줄이다.
 /// </summary>
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private void EnqueuePortraitOpenSpec(string characterKey, string variantKey, string emotionKey)
     {
         if (string.IsNullOrWhiteSpace(characterKey))
         {
-            Debug.LogWarning("[YarnCommandBridge] <<portrait>>에 캐릭터 키가 없다. 건너뛴다.");
+            Debug.LogWarning("[StageCommandBridge] <<portrait>>에 캐릭터 키가 없다. 건너뛴다.");
             return;
         }
 

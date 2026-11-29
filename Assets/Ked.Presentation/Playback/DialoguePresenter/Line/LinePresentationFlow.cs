@@ -8,7 +8,7 @@ public sealed class LinePresentationFlow
 {
     public event Action LineDisplayed;
 
-    private readonly YarnLineBoundary _yarnLineBoundary;
+    private readonly LineBoundary _lineBoundary;
     private readonly LineDisplayState _lineDisplayState;
     private readonly SeekState _seekState;
     private readonly DialogueBoxPresentationController _boxPresentation;
@@ -19,7 +19,7 @@ public sealed class LinePresentationFlow
     private readonly LineHurrySpeedController _lineHurrySpeed;
 
     public LinePresentationFlow(
-        YarnLineBoundary yarnLineBoundary,
+        LineBoundary lineBoundary,
         LineDisplayState lineDisplayState,
         SeekState seekState,
         DialogueBoxPresentationController boxPresentation,
@@ -29,7 +29,7 @@ public sealed class LinePresentationFlow
         InlineCommandTrack inlineCommands,
         LineHurrySpeedController lineHurrySpeed)
     {
-        _yarnLineBoundary = yarnLineBoundary;
+        _lineBoundary = lineBoundary;
         _lineDisplayState = lineDisplayState;
         _seekState = seekState;
         _boxPresentation = boxPresentation;
@@ -48,7 +48,7 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
         _lineDisplayState.MarkLineEntered();
-        YarnLineMeta meta = _yarnLineBoundary.BuildLineMeta(ctx.Line);
+        LineMeta meta = _lineBoundary.BuildLineMeta(ctx.Line);
         
         // Phase: LineRuntimeStateResolved
         ctx.EntrySeekKind = _seekState.Kind;
@@ -61,7 +61,7 @@ public sealed class LinePresentationFlow
         
         // Phase: LineEnteredCommitted
         string voiceKey = _stepHead.FindVoiceKey(ctx.Line);
-        _yarnLineBoundary.CommitLineEntered(meta, voiceKey, ctx.RecordDecision);
+        _lineBoundary.CommitLineEntered(meta, voiceKey, ctx.RecordDecision);
         bool autoAdvance = ctx.AdvanceMode == LineAdvanceMode.AutoWhenShown;
         float autoHold = 0f;
 

@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private void EnqueueSetupCharRigSpec(string roleKey, string stageKey, string layerKey)
     {
@@ -12,7 +12,7 @@ public sealed partial class YarnCommandBridge
         if (string.Equals(stage, PortraitStudio.StageKey, System.StringComparison.Ordinal))
         {
             Debug.LogWarning(
-                $"[YarnCommandBridge] <<slot {roleKey} {stage}>> 촬영소({stage})에는 대본이 직접 세우지 않는다 — " +
+                $"[StageCommandBridge] <<slot {roleKey} {stage}>> 촬영소({stage})에는 대본이 직접 세우지 않는다 — " +
                 "대사창 초상은 <<portrait 캐릭터 [포즈] [표정]>>로 세운다. 건너뛴다.");
             return;
         }
@@ -93,7 +93,7 @@ public sealed partial class YarnCommandBridge
         if (!_motions.TryGet(motionName, out MotionClip clip))
         {
             Debug.LogError(
-                $"[YarnCommandBridge] Unknown motion '{motionName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandBridge] Unknown motion '{motionName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
@@ -101,7 +101,7 @@ public sealed partial class YarnCommandBridge
         if (clip.Rig != MotionRules.CharacterRig)
         {
             Debug.LogError(
-                $"[YarnCommandBridge] motion '{motionName}'은 '{clip.Rig}' 리그의 모션이다 — 캐릭터 슬롯에 틀 수 없다. 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandBridge] motion '{motionName}'은 '{clip.Rig}' 리그의 모션이다 — 캐릭터 슬롯에 틀 수 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
@@ -109,13 +109,13 @@ public sealed partial class YarnCommandBridge
         if (!MotionPlayToken.TryParse(c.Args, 2, out MotionPlay play, out string problem, out string warning))
         {
             Debug.LogError(
-                $"[YarnCommandBridge] motion '{motionName}': {problem}. 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandBridge] motion '{motionName}': {problem}. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
         // 침묵 금지 — 범위 밖의 배율은 소리 내고 잘라 낸 값으로 튼다(fade의 알파와 같다).
         if (warning != null)
-            Debug.LogWarning($"[YarnCommandBridge] motion '{motionName}': {warning}.");
+            Debug.LogWarning($"[StageCommandBridge] motion '{motionName}': {warning}.");
 
         Collect(new MotionCommandSpecCharR
         {
@@ -194,19 +194,19 @@ public sealed partial class YarnCommandBridge
     {
         if (!NodeTargets.TryGetSlotMove(c.Name, out string nodeId, out Vec2 direction))
         {
-            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>은 슬롯의 움직임이 아니다 — 표가 어긋났다. 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[StageCommandBridge] <<{c.Name}>>은 슬롯의 움직임이 아니다 — 표가 어긋났다. 이 커맨드는 실행하지 않는다.");
             return;
         }
 
         if (distanceToken == null)
         {
-            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>에 거리가 없다 — 거리는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[StageCommandBridge] <<{c.Name}>>에 거리가 없다 — 거리는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
             return;
         }
 
         if (!UnitToken.TryParseSignedPixels(distanceToken, UnitToken.DefaultReferenceStageWidth, out float distance))
         {
-            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>의 거리를 읽지 못했다 ('{distanceToken}'). 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[StageCommandBridge] <<{c.Name}>>의 거리를 읽지 못했다 ('{distanceToken}'). 이 커맨드는 실행하지 않는다.");
             return;
         }
 

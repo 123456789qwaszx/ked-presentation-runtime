@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     private const string DefaultDepthDurationToken = "13fr";
     
@@ -37,7 +37,7 @@ public sealed partial class YarnCommandBridge
             if (!CharacterDepthPresetParser.TryParse(depthArg, out CharacterDepthKey preset))
             {
                 Debug.LogWarning(
-                    $"[YarnCommandBridge] Unknown depth preset '{depthArg}'. " +
+                    $"[StageCommandBridge] Unknown depth preset '{depthArg}'. " +
                     $"Fallback to '{CharacterDepthKey.Mid}'.");
 
                 preset = CharacterDepthKey.Mid;

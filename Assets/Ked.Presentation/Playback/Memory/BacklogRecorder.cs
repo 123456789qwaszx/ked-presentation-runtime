@@ -50,7 +50,7 @@ public sealed class BacklogRecorder
     }
 
     
-    public void Record(YarnLineMeta meta, string voiceKey = null)
+    public void Record(LineMeta meta, string voiceKey = null)
     {
         Add(new DialogueLogEntry
         {

@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     // shot 계열도 size와 같은 모양이다: 마지막 위치 인자가 이징이고,
     // 미지정이면 스펙 기본값(OutCubic). 해석은 YarnEaseParser 한 자리를 함께 쓴다.
@@ -111,14 +111,14 @@ public sealed partial class YarnCommandBridge
         if (!_motions.TryGet(shakeName, out MotionClip clip))
         {
             Debug.LogError(
-                $"[YarnCommandBridge] Unknown shake '{shakeName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandBridge] Unknown shake '{shakeName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
         if (clip.Rig != MotionRules.CameraRig)
         {
             Debug.LogError(
-                $"[YarnCommandBridge] shot_shake '{shakeName}'은 '{clip.Rig}' 리그의 모션이다 — 화면 흔들림은 '{MotionRules.CameraRig}' 리그의 클립이어야 한다. 이 커맨드는 재생하지 않는다.");
+                $"[StageCommandBridge] shot_shake '{shakeName}'은 '{clip.Rig}' 리그의 모션이다 — 화면 흔들림은 '{MotionRules.CameraRig}' 리그의 클립이어야 한다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
@@ -134,8 +134,8 @@ public sealed partial class YarnCommandBridge
         value = 0f;
 
         Debug.LogError(token == null
-            ? $"[YarnCommandBridge] <<{c.Name}>>에 {what} 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다."
-            : $"[YarnCommandBridge] <<{c.Name}>>의 {what}이 숫자가 아니다 ('{token}'). 이 커맨드는 실행하지 않는다.");
+            ? $"[StageCommandBridge] <<{c.Name}>>에 {what} 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다."
+            : $"[StageCommandBridge] <<{c.Name}>>의 {what}이 숫자가 아니다 ('{token}'). 이 커맨드는 실행하지 않는다.");
 
         return false;
     }
@@ -148,7 +148,7 @@ public sealed partial class YarnCommandBridge
         if (xToken == null || yToken == null)
         {
             Debug.LogError(
-                $"[YarnCommandBridge] <<{c.Name}>>에 x · y 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
+                $"[StageCommandBridge] <<{c.Name}>>에 x · y 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
             return false;
         }
 
@@ -156,7 +156,7 @@ public sealed partial class YarnCommandBridge
             !UnitToken.TryParseSignedPixels(yToken, UnitToken.DefaultReferenceStageWidth, out float y))
         {
             Debug.LogError(
-                $"[YarnCommandBridge] <<{c.Name}>>의 x · y를 읽지 못했다 ('{xToken}' '{yToken}'). 이 커맨드는 실행하지 않는다.");
+                $"[StageCommandBridge] <<{c.Name}>>의 x · y를 읽지 못했다 ('{xToken}' '{yToken}'). 이 커맨드는 실행하지 않는다.");
             return false;
         }
 

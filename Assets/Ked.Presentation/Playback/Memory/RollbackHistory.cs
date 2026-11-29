@@ -40,7 +40,7 @@ public sealed class RollbackHistory
     // 마지막으로 쌓인 포인트의 historyIndex. 없으면 -1. 선택 기록의 앵커.
     public int LastHistoryIndex => _points.Count == 0 ? -1 : _points[^1].historyIndex;
     
-    public void AddRollbackPoint(YarnLineMeta meta)
+    public void AddRollbackPoint(LineMeta meta)
     {
         // 줄 ID가 없는 줄도 예전처럼 받아 둔다(딕셔너리 키는 null이 될 수 없다).
         string key = meta.lineId ?? string.Empty;

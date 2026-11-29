@@ -33,7 +33,7 @@ public sealed class DialogueAdvanceDispatcher
     public void DispatchRapidSkipAdvance() => DispatchAdvance(AdvanceRequestKind.RapidSkip);
 
     // #auto 줄 — 다 보인 줄을 넘긴다(서두르기 없음). 다음 줄을 요청했으면 true.
-    // 관문이 막으면(연출 명령 · 시크 · 쿨다운) false — 다음 프레임에 다시. Yarn이 멈췄으면 넘길 것이 없다 — true.
+    // 관문이 막으면(연출 명령 · 시크 · 쿨다운) false — 다음 프레임에 다시. 재생기가 멈췄으면 넘길 것이 없다 — true.
     public bool TryDispatchLineAutoAdvance()
     {
         if (!_lines.IsRunning)

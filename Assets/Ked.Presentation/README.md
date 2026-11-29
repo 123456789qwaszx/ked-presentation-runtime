@@ -14,7 +14,7 @@
 
 ## Stage 안 — 기능 하나에 폴더 하나
 
-시스템과 그것을 움직이는 커맨드가 같은 폴더에 산다. 대본의 커맨드를 스펙으로 푸는 곳은 `Playback/YarnBridge/`의 `YarnCommandBridge`다(표 `CommandBridge.Table.cs` + 영역별 함수).
+시스템과 그것을 움직이는 커맨드가 같은 폴더에 산다. 대본의 커맨드를 스펙으로 푸는 곳은 `Playback/CommandBridge/`의 `StageCommandBridge`다(표 `CommandBridge.Table.cs` + 영역별 함수).
 
 | 폴더 | 무엇 |
 |---|---|

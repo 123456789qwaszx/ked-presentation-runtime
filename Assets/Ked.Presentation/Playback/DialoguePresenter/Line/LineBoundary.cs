@@ -1,12 +1,12 @@
 using Ked.Presentation.Core;
 
-public readonly struct YarnLineMeta
+public readonly struct LineMeta
 {
     public readonly string lineId;
     public readonly string charName;
     public readonly string rawText;
 
-    public YarnLineMeta(string lineId, string charName, string rawText)
+    public LineMeta(string lineId, string charName, string rawText)
     {
         this.lineId = lineId;
         this.charName = charName;
@@ -14,12 +14,12 @@ public readonly struct YarnLineMeta
     }
 }
 
-public sealed class YarnLineBoundary
+public sealed class LineBoundary
 {
     private readonly BacklogRecorder _backlogRecorder;
     private readonly RollbackHistory _rollbackHistory;
 
-    public YarnLineBoundary(
+    public LineBoundary(
         BacklogRecorder backlogRecorder,
         RollbackHistory rollbackHistory)
     {
@@ -27,16 +27,16 @@ public sealed class YarnLineBoundary
         _rollbackHistory = rollbackHistory;
     }
 
-    public YarnLineMeta BuildLineMeta(EpisodeLine line)
+    public LineMeta BuildLineMeta(EpisodeLine line)
     {
-        // 화자가 없으면 null — Yarn의 CharacterName과 같다.
-        return new YarnLineMeta(
+        // 화자가 없으면 null(지문 · 내레이션).
+        return new LineMeta(
             line.Id,
             string.IsNullOrEmpty(line.Speaker) ? null : line.Speaker,
             line.Body);
     }
 
-    public void CommitLineEntered(YarnLineMeta meta, string voiceKey, LineRecordDecision decision)
+    public void CommitLineEntered(LineMeta meta, string voiceKey, LineRecordDecision decision)
     {
         if (decision.RecordBacklog)
             _backlogRecorder.Record(meta, voiceKey);

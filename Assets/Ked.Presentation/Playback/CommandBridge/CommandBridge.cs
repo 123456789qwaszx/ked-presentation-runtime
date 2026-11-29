@@ -15,7 +15,7 @@ using UnityEngine;
 ///
 /// 바로 실행하는 명령(surface_layout · surface_reset)은 에피소드 재생기가 TryRunImmediate로 부른다.
 /// </summary>
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     // ── 커맨드를 푸는 데 쓰는 것 ─────────────────────────────────────────
     // 배경(bg_*)도 이 리그로 선다 — 캐스팅하지 않은 슬롯.
@@ -39,7 +39,7 @@ public sealed partial class YarnCommandBridge
     // 커맨드 하나를 풀어 담는 스크래치 — 커맨드 하나가 스펙 여럿을 낳는다(cast · bg_spawn).
     private readonly List<CommandSpecBase> _parsed = new();
 
-    public YarnCommandBridge(
+    public StageCommandBridge(
         RectTransform charRigPrefab,
         MotionLibrary motions = null,
         PopupPresetDBSO popupPreset = null)
@@ -158,7 +158,7 @@ public sealed partial class YarnCommandBridge
             return value;
 
         Debug.LogWarning(
-            $"[YarnCommandBridge] <<{c.Name}>> 인자 {index}가 숫자가 아니다 ('{token}'). {fallback}으로 간다.");
+            $"[StageCommandBridge] <<{c.Name}>> 인자 {index}가 숫자가 아니다 ('{token}'). {fallback}으로 간다.");
 
         return fallback;
     }

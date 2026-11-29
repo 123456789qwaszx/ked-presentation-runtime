@@ -1,7 +1,7 @@
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     // <<stage_mask 프리셋 [무대=stage01] [시간]>> — 프리셋은 StageMaskMotionPresetDB의 키
     // (slant_in/out · hstrip_open/close/in/out · vstrip_open/close/in/out · band_in/out · iris_in/out ·
@@ -17,7 +17,7 @@ public sealed partial class YarnCommandBridge
     {
         if (string.IsNullOrWhiteSpace(presetKey))
         {
-            Debug.LogWarning("[YarnCommandBridge] <<stage_mask>>에 프리셋이 없다. 건너뛴다.");
+            Debug.LogWarning("[StageCommandBridge] <<stage_mask>>에 프리셋이 없다. 건너뛴다.");
             return;
         }
 

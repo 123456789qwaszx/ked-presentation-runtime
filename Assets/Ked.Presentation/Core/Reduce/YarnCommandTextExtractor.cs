@@ -366,7 +366,7 @@ namespace Ked.Presentation.Core
 
         /// <summary>
         /// 바로 실행하는 명령 — 무대 스펙으로 쌓지 않고 그 자리에서 한다. &lt;&lt;at&gt;&gt;을 붙이지 않는다.
-        /// 재생 쪽이 Yarn에 직접 등록하는 것과 같아야 한다(YarnCommandBridge.BindImmediate). 포크는 제 것을 더한다.
+        /// 재생 쪽이 Yarn에 직접 등록하는 것과 같아야 한다(StageCommandBridge.BindImmediate). 포크는 제 것을 더한다.
         /// </summary>
         public static readonly HashSet<string> ImmediateCommands = new HashSet<string>(StringComparer.Ordinal)
         {

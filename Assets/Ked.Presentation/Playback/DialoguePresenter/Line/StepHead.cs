@@ -4,14 +4,14 @@ using Ked.Presentation.Core;
 //   Enter → (앵커마다 InlineCommandTrack이 명령을 실행 → Settle)
 public sealed class StepHead
 {
-    private readonly YarnPlaybackDriver _playbackDriver;
+    private readonly CommandPlaybackDriver _playbackDriver;
     private readonly PlaybackRuntimeState _playbackState;
     private readonly LineVoiceController _lineVoice;
     private readonly SceneBgmController _sceneBgm;
     private readonly RigBlurIntentSystem _rigBlur;
 
     public StepHead(
-        YarnPlaybackDriver playbackDriver,
+        CommandPlaybackDriver playbackDriver,
         PlaybackRuntimeState playbackState,
         LineVoiceController lineVoice,
         SceneBgmController sceneBgm,

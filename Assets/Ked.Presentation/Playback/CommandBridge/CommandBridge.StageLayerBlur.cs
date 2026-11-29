@@ -1,7 +1,7 @@
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class YarnCommandBridge
+public sealed partial class StageCommandBridge
 {
     // <<stage_blur [층=mid] [양=1] [무대=stage00]>>
     private void EnqueueLayerBlurSpec(
@@ -31,7 +31,7 @@ public sealed partial class YarnCommandBridge
     {
         if (amountToken == null || !YarnNumberParser.TryParseFloat(amountToken, out float amount))
         {
-            Debug.LogWarning($"[YarnCommandBridge] <<{c.Name}>> 세기가 없거나 숫자가 아니다 ('{amountToken}'). 건너뛴다 — 걷으려면 0을 적는다.");
+            Debug.LogWarning($"[StageCommandBridge] <<{c.Name}>> 세기가 없거나 숫자가 아니다 ('{amountToken}'). 건너뛴다 — 걷으려면 0을 적는다.");
             return;
         }
 

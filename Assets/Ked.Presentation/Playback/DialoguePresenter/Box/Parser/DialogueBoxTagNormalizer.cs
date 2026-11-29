@@ -19,7 +19,7 @@ public static class DialogueBoxTagNormalizer
         {
             char c = raw[i];
 
-            // '#'은 Yarn이 이미 떼고 주지만, 저작이 그대로 넘겨도 걸리지 않도록 같이 버린다.
+            // '#'은 굽기가 이미 떼고 주지만, 저작이 그대로 넘겨도 걸리지 않도록 같이 버린다.
             if (c == '_' || c == '-' || c == ' ' || c == '#')
                 continue;
 

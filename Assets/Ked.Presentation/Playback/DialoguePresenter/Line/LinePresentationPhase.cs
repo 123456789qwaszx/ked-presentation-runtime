@@ -2,12 +2,12 @@ public enum LinePresentationPhase
 {
     None = 0,
 
-    // Yarn has delivered a line, but no VN-side state has been committed yet.
+    // The episode runner has delivered a line, but no VN-side state has been committed yet.
     LineReceived = 10,
 
     // The current line's entry seek kind, record decision, and seek decision have been resolved
     // before any line state is committed.
-    // YarnLineMeta has been built for seek matching, and resolving the seek decision advances
+    // LineMeta has been built for seek matching, and resolving the seek decision advances
     // the seek target match count. No current-line state, backlog, or rollback point has been written yet.
     LineRuntimeStateResolved = 20,
 
