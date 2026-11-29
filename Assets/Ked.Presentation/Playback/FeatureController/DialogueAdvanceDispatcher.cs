@@ -1,5 +1,5 @@
 // 넘김 입력(사용자 · 자동 · 빨리 넘기기)을 받아 관문을 지나 지금 줄을 서두르거나 넘긴다.
-// 줄을 넘기는 것은 넘김의 계약(ILineAdvance)이다 — 구운 표의 길이면 에피소드 재생기, Yarn의 길이면 DialogueRunner.
+// 줄을 넘기는 것은 넘김의 계약(ILineAdvance)이다 — 에피소드 재생기가 구현한다.
 public sealed class DialogueAdvanceDispatcher
 {
     private AdvanceGate _gate;

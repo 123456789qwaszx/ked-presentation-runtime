@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Ked.Progression;
-using Yarn.Unity;
 
 /// <summary>
-/// 대사가 챕터 스탯을 <b>읽는</b> 길 — <c>&lt;&lt;if stat("trust") &gt;= 3&gt;&gt;</c>.
+/// 대본이 챕터 스탯을 <b>읽는</b> 길 — 에피소드의 조건 <c>&lt;&lt;if stat("trust") &gt;= 3&gt;&gt;</c>.
+/// 에피소드 재생기가 조건을 풀 때 부른다(EpisodeScriptRunner.UseStatReader).
 ///
 /// 변수(<c>$trust</c>)로 심지 않는다. 그러면 <c>&lt;&lt;set $trust = 5&gt;&gt;</c>가 함께 유효해지고,
 /// 대사 중의 스탯 쓰기는 세이브/로드 복귀와 도달성 증명이 못 보는 뒷길이 된다.
@@ -15,8 +15,8 @@ using Yarn.Unity;
 /// </summary>
 public sealed class ProgressionStatFunction
 {
-    // Yarn 쪽 표기의 주인은 저작 도구의 YarnSyntax.StatFunction 한 곳이다.
-    // 이름을 바꾸려면 양쪽을 함께 바꾼다.
+    // 대본의 표기(stat)의 주인은 저작 도구의 YarnSyntax.StatFunction 한 곳이다 — 굽기(EpisodeCondition)가 같은 이름을 읽는다.
+    // 이름을 바꾸려면 함께 바꾼다.
     public const string FunctionName = "stat";
 
     private readonly Func<ChapterState> _currentState;
@@ -26,13 +26,7 @@ public sealed class ProgressionStatFunction
         _currentState = currentState;
     }
 
-    public void Register(IActionRegistration registration)
-    {
-        registration.AddFunction<string, int>(FunctionName, Read);
-    }
-
     // 깃발도 정수 0/1이다 — 별도 타입을 두지 않는다.
-    // 구운 표의 길에서는 에피소드 재생기가 에피소드의 조건을 풀 때 이것을 부른다(같은 상태 · 같은 규칙).
     public int Read(string key)
     {
         ChapterState state = _currentState();

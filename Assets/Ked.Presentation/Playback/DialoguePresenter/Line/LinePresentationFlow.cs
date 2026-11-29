@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-// 줄 하나를 정해진 차례(phase)로 보인다. 받는 줄은 구운 줄(EpisodeLine)이다 — 두 길(구운 표 · Yarn)이 같다.
+// 줄 하나를 정해진 차례(phase)로 보인다. 받는 줄은 구운 줄(EpisodeLine)이다.
 
 // Runs one line presentation transaction through its explicit phase sequence.
 public sealed class LinePresentationFlow

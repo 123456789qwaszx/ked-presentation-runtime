@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Ked.Progression;
 using UnityEngine;
-using Yarn.Unity;
 
 namespace Ked.Samples.UI
 {
@@ -13,12 +12,12 @@ namespace Ked.Samples.UI
         private readonly Func<Type, UIPresentationSpec> _presentationOf;
         private readonly Localizer _texts;
 
-        // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · Yarn 러너 · 무대).
+        // 재생 쪽 — 조립 결과 · 재생 모드 · 씬 부품(타자기 · 오디오 · 무대) · 구운 대본의 줄 찾기(백로그의 화자).
         private PresentationRuntime _runtime;
         private PlaybackRuntimeState _playbackState;
         private EllipsisBreathTypewriter _typewriter;
         private AudioSystem _audio;
-        private DialogueRunner _dialogueRunner;
+        private IScriptLineLookup _scriptLines;
         private PresentationUIRoot _stage;
 
         private ProgressionLauncher _launcher;
@@ -51,7 +50,7 @@ namespace Ked.Samples.UI
             AdvanceInputPoller inputPoller,
             EllipsisBreathTypewriter typewriter,
             AudioSystem audio,
-            DialogueRunner dialogueRunner,
+            IScriptLineLookup scriptLines,
             PresentationUIRoot stage,
             ProgressionLauncher launcher,
             ManualSaveFlow saves,
@@ -66,7 +65,7 @@ namespace Ked.Samples.UI
             _playbackState = playbackState;
             _typewriter = typewriter;
             _audio = audio;
-            _dialogueRunner = dialogueRunner;
+            _scriptLines = scriptLines;
             _stage = stage;
             _launcher = launcher;
             _saves = saves;
@@ -78,7 +77,6 @@ namespace Ked.Samples.UI
             if (inputPoller != null)
                 inputPoller.InputBlocked = IsPlaybackInputBlocked;
 
-            ConfigureBacklog();
             ConfigureSettings();
         }
 

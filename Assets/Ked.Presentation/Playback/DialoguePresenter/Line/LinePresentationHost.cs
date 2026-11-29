@@ -5,14 +5,13 @@ using UnityEngine;
 
 /// <summary>
 /// 줄을 보이는 자리 — 구운 줄(EpisodeLine) 하나를 줄 흐름(LinePresentationFlow)에 넘기고, 그 줄의 화면 수명을 든다.
-/// 두 길이 같이 쓴다: 에피소드 재생기(구운 표의 길)와 Yarn 어댑터(CustomLinePresenter — Yarn의 길).
+/// 에피소드 재생기(EpisodeScriptRunner)가 줄을 넘긴다.
 ///
 /// 든 것:
 ///   줄의 화면 수명   다음 줄이 화면 작업을 열거나, 줄을 끊거나(AbortCurrentLine), 재생이 끝나면(EndAsync) 무효가 된다.
 ///   넘김 기다림의 수명   재생이 끝나면 넘김을 기다리던 줄이 풀려나온다.
-///   빠져나옴     도는 줄이 실제로 빠져나왔는지 — Yarn의 길의 끝내기(EndAsync)가 기다린다. 없으면 정지 뒤에도 줄이 살아남아
-///                다음 재생의 줄을 하나 더 넘길 수 있다.
-///   회차         구운 표의 길의 정지(Abandon)는 기다리지 않는다(3단계) — 회차를 올려 도는 줄을 버린다.
+///   빠져나옴     도는 줄이 실제로 빠져나왔는지 — 끝내기(EndAsync)가 기다린다.
+///   회차         정지(Abandon)는 기다리지 않는다(3단계) — 회차를 올려 도는 줄을 버린다.
 ///                버려진 줄은 다음 프레임에 스스로 빠져나오되 공유 상태를 건드리지 않는다(LinePresentationContext.IsAbandoned).
 /// </summary>
 public sealed class LinePresentationHost : ILineAborter
@@ -71,7 +70,7 @@ public sealed class LinePresentationHost : ILineAborter
     public void AbortCurrentLine() => CancelLineVisual();
 
     /// <summary>
-    /// 도는 줄을 버린다 — 기다리지 않는다(구운 표의 길의 정지 — docs/PLAN_runtime-owns-script.md 3단계).
+    /// 도는 줄을 버린다 — 기다리지 않는다(정지 — docs/PLAN_runtime-owns-script.md 3단계).
     /// 화면 작업과 넘김 기다림을 놓고 회차를 올린다. 버려진 줄은 늦게 빠져나오며 아무것도 정리하지 않는다 —
     /// 다음 재생이 무대와 대사창을 처음부터 다시 세운다(ScenePresentation.PrepareReplay).
     /// </summary>
@@ -84,9 +83,6 @@ public sealed class LinePresentationHost : ILineAborter
 
         _lineDrain = null;
     }
-
-    /// <summary>도는 줄이 있나 — RunLineAsync에 들어가 아직 빠져나오지 않았다.</summary>
-    public bool HasLineInFlight => _lineDrain != null;
 
     /// <summary>재생이 끝났다 — 화면 작업과 넘김 기다림을 놓고, 도는 줄이 빠져나올 때까지 기다린다.</summary>
     public async Awaitable EndAsync()

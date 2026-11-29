@@ -7,15 +7,9 @@ namespace Ked.Samples.UI
     public sealed partial class KedUIFlow
     {
         private readonly List<DialogueLogEntry> _backlogEntries = new();
-        private YarnSpeakerNames _backlogSpeakers;
 
         // 다시 듣는 줄의 순번. 없으면 -1. 패널을 다시 열어도 같은 줄을 켜 두기 위함
         private int _backlogVoiceSequence = -1;
-
-        private void ConfigureBacklog()
-        {
-            _backlogSpeakers = new YarnSpeakerNames(_dialogueRunner);
-        }
 
         private void OpenBacklog()
         {
@@ -39,6 +33,17 @@ namespace Ked.Samples.UI
             AddBinding(panel,
                 p => p.VoiceClicked += HandleBacklogVoice,
                 p => p.VoiceClicked -= HandleBacklogVoice);
+        }
+
+        // 백로그 줄의 화자 이름. 본체의 백로그 기록(DialogueLogEntry)에는 화자가 없다(본문만 — 이름을 뺀 글자).
+        // 저장 포맷을 바꾸지 않으려고 기록에 칸을 더하지 않고, 줄 ID로 구운 대본에서 줄을 찾아 그 화자를 읽는다.
+        // 불러온 회차의 옛 줄도 같은 길로 이름이 나온다. 찾지 못하면 빈 이름(지문·내레이션과 같게 보인다).
+        private string SpeakerOf(string lineId)
+        {
+            if (_scriptLines == null || !_scriptLines.TryFindLine(lineId, out Ked.Presentation.Core.EpisodeLine line))
+                return string.Empty;
+
+            return line.Speaker ?? string.Empty;
         }
 
         #region Handlers
@@ -139,7 +144,7 @@ namespace Ked.Samples.UI
 
                 rows.Add(new BacklogRow.Model
                 {
-                    Speaker = _backlogSpeakers?.Find(entry.lineId),
+                    Speaker = SpeakerOf(entry.lineId),
                     Text = entry.rawText,
                     CanJump = Features.CanJumpTo(entry) || _saves.CanForkFrom(entry),
                     HasVoice = Features.CanReplayVoice(entry),

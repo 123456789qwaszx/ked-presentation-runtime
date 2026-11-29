@@ -5,7 +5,7 @@
 | 왜 | 되감기 · 지금 줄 다시 재생(T)을 할 때마다 앞의 배경 · 캐릭터가 만들어지고 사라지는 과정이 스쳐 보인다. 프로젝트를 시작한 때부터 있던 문제다 |
 | 원인 | Yarn의 실행기는 노드 처음부터 앞으로만 돈다. 어느 줄에 서려면 Runner를 끝내고 → 무대를 비우고 → 다시 열어 → 줄을 하나씩 실제로 돌려야 한다. 줄과 그 줄의 명령을 미리 알 수 있는 표가 없다 |
 | 결정 | 소유자 2026-11-29: ① 에피소드 하나는 곧은 줄의 목록이다 ② 갈림은 `detour`로 다른 에피소드에 보내고 그 에피소드 전체를 `if`로 감싼다 ③ 줄과 명령을 모두 구워 런타임이 쥔다 ④ 에디터에서 미리 굽는다(재생 중 다시 굽기는 편의로 더한다) ⑤ 별도 브랜치에서, 아래 다섯 단계의 차례로 한다 ⑥ 구운 것의 끝 모습은 "`.yarn`이 곧 구운 에셋"이고 그때까지는 에디터 재생을 시작할 때 굽는다(Q1) ⑦ 태그 없는 줄의 ID는 우리 규칙으로 짓는다(Q2) ⑧ Yarn Spinner 패키지는 걷는다(Q8) — ⑥ ~ ⑧은 추천에 맡김 ⑨ 에피소드 한가운데의 조건(줄 몇 개만 감싼 `if`) · `elseif` · 글 안의 `{stat("키")}`는 받지 않는다 — 디렉터에 있기만 하고 쓰지 않는 길이라 디렉터에서 내는 길을 없앤다 |
-| 상태 | **1단계 끝(견주기의 결과는 아직 — §4) · 2단계 끝 · 3단계 끝(이 일의 목적 — 스쳐 보임이 사라졌다)** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
+| 상태 | **1단계 끝(견주기는 걷었다 — 결과를 보지 않기로 했다) · 2단계 끝 · 3단계 끝(이 일의 목적 — 스쳐 보임이 사라졌다) · 4단계 진행 중(4-1 · 4-2a 끝 — §4)** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
 | 기준 | 이 문서의 "확인한 사실"은 `ae293587`의 코드다 |
 
 ## 목표 한 문장
@@ -168,6 +168,40 @@ Yarn의 길은 그대로다 — 정지가 줄을 기다리고(`CustomLinePresent
 
 ### 4단계 — Yarn의 실행기와 그것을 메우던 것을 걷는다
 
+**정한 것(11-30 — 모두 추천에 맡김)**
+
+1. **대본 에셋은 원문을 든다.** 우리 임포터가 `.yarn`을 들일 때 굽기로 검사하고(굽지 못한 에피소드 · 원문 경고를 그 파일의 것으로 알린다), 에셋에는 원문과 함께 그 파일의 에피소드 이름 목록 · 줄 ID 목록을 둔다. 구운 표 자체는 에셋에 싣지 않는다 — 꼴이 바뀌어도 에셋을 다시 들일 일이 없다.
+2. **대본 목록은 스토리 챕터와 같은 길이다.** 에디터는 폴더를 훑고, 빌드는 구운 목록을 쓴다. 굽는 단추는 `Story/폴더의 챕터를 목록에 굽기`와 합친다 — 누를 때 모두 구워 파일을 넘는 줄 ID 겹침을 검사한다. 에피소드 이름의 겹침은 재생을 시작할 때 이름 목록으로 잡는다.
+3. **구운 표는 장면(파일) 단위로, 처음 필요할 때 굽고 쥔다.** 파일이 바뀌면 그 파일의 것만 버린다 — 편수 · 줄 수가 늘어도 한 번에 굽는 양이 장면 하나다. (굽는 값: 26편이 세션의 .NET 8 디버그로 한 바퀴 약 19ms, 파일당 0.7ms.)
+4. **재생 중 다시 굽기(5단계)를 4단계에 합친다.** 작가 자산 다시 읽기와 같은 꼴로 — 바뀐 파일만 다시 굽고 지금 줄을 다시 튼다. 되감기 · T가 고친 것을 그대로 보인다.
+5. **`YarnTask` → Unity `Awaitable`**(Q5). 도움은 `AwaitableTasks` 셋(끝난 기다림 · 취소될 때까지 · 취소 삼키기)과 예제 UI의 페이드 하나(`KedUIUtil.FadeAlphaAsync` — Yarn `Effects.FadeAlphaAsync`와 같은 꼴). 한 프레임은 `Awaitable.NextFrameAsync()`를 바로 쓴다.
+6. **백로그의 화자는 줄 ID로 구운 대본에서 찾는다**(Q6). 저장 포맷은 그대로다. 번역 표는 비어 있어 따로 두지 않는다.
+7. **재생기가 에피소드의 소식을 낸다**(Q7 — `IEpisodeEvents`: 에피소드에 들어섰다(들름 포함) · 끝까지 갔다). `PlaybackToolServices`는 `DialogueRunner` 대신 소식과 읽기 전용 줄 찾기(`IScriptLineLookup`)를 담는다. 하네스도 소식을 받는다. 포크 녹화기는 포크에 들일 때 고친다.
+8. 걷는 것: Yarn의 실행기 · 등록(`at` · `gap` · `surface_*` · `messenger_*` · `stat()`) · `YarnPlaybackDriver`의 모으기 · `ScenePresentation`의 버리기 둘 · `CustomLinePresenter` · `YarnLineReader` · `YarnLineAdvance` · `YarnEpisodeNodeRunner` · `ScriptBookComparer` · 칸 둘 · `.yarnproject`(공개 1 · 포크 2) · ysls 둘 · `YarnSpinnerProjectSettings.json` · manifest의 `dev.yarnspinner.unity`(v3.2.1) · 씬의 Yarn 부품(DialogueRunner · InMemoryVariableStorage · 마커 처리기 둘과 palette — `PresentationSample.unity` · 포크 `Story.unity`). 계약 `IPresentationDialogueBoxView` · `IChapterOptionsBoxView`의 반환 타입이 `Awaitable`로 바뀐다(포크의 뷰도).
+9. **4단계 마지막에 이름만 바꾸는 커밋을 따로 한다**: `YarnCommandBridge` → `StageCommandBridge`(폴더 `CommandBridge`), `YarnPlaybackDriver` → `CommandPlaybackDriver`, `YarnLineBoundary` / `YarnLineMeta` → `LineBoundary` / `LineMeta`. `.yarn` 형식을 읽는 이름(`YarnCommandTextExtractor` · `YarnLineGroup` · `YarnNodeGroups` · `YarnNodeStep(Kind)` · `Yarn*Parser`)은 그대로 둔다 — 형식의 이름이다.
+
+**걸음** — 컴파일이 되는 단위로 나눠 소유자가 유니티에서 본다.
+
+| 걸음 | 무엇 | |
+|---|---|---|
+| 4-1 | 비동기 타입을 `Awaitable`로(재생 · 예제 UI). Yarn 어댑터는 Yarn의 시그니처 그대로 | 끝(11-30) |
+| 4-2a | 구운 표의 길만 남긴다 — Yarn의 길 · 견주기 · 칸 둘을 걷고, 화자 · 에피소드의 소식 · 줄 찾기를 들인다 | 끝(11-30) |
+| 4-2b | 우리 임포터 · 대본 에셋 · 대본 목록 · 장면 단위 굽기 · 재생 중 다시 굽기 · 패키지와 씬 부품을 걷는다. Yarn의 임포터가 `.yarn` 확장자를 쥐고 있어 우리 임포터는 패키지를 걷는 걸음에 함께 들어간다 | |
+| 4-3 | 이름 바꾸기(따로 한 커밋) · 주석에 남은 "Yarn 노드" 같은 말을 고친다 | |
+
+**지은 것 — 4-1 · 4-2a(11-30, 소유자가 유니티에서 확인)**
+
+| 자리 | 무엇 |
+|---|---|
+| `AwaitableTasks` | 끝난 기다림(`Completed`) · 취소될 때까지 기다리기(`WaitUntilCanceled` — 던지지 않는다) · 취소 삼키기(`SuppressCancellationThrow` — 타자기는 거르기에 걸리지 않는 취소를 던질 수 있어 줄 흐름이 삼킨다) |
+| `EpisodeScriptRunner` | `IEpisodeEvents`(`EpisodeStarted` — 조건이 맞아 실제로 도는 에피소드만 · `PlaybackCompleted` — 끝까지 갔을 때만, 멈춘 것은 내지 않는다) · `IScriptLineLookup`. 받는 쪽의 예외는 재생을 막지 않는다 |
+| `YarnCommandBridge.Bind` | 무대 · 대사창만 받는다. Yarn 등록과 `<<at>>` · `<<gap>>` 모으기를 걷었다 — 줄의 앵커는 굽기가 짓는다(`EpisodeLine.Anchors`) |
+| `YarnPlaybackDriver` | 실행하는 몫(`BeginUnit` · `PlayInStep` · `UnitHasWaits`)만 남았다 |
+| `ScenePresentation` | 남은 명령을 버리던 둘을 걷었다 — 붙을 줄이 없는 `<<at>>`은 굽기가 알린다(`StrayAtCount`) |
+| 예제 | 재생기는 언제나 구운 표다. 백로그의 화자는 `IScriptLineLookup`으로 구운 줄의 `Speaker`. 스탯은 에피소드의 조건만 읽는다(`ProgressionStatFunction.Read`). 하네스 · 도구는 소식을 받는다 |
+
+4-2b까지: 빌드가 읽을 대본 목록이 없다 — 빌드는 오류를 남기고 빈 대본으로 돈다. `PresentationSample.unity`의 `CustomLinePresenter` 칸은 Missing Script로 보인다(씬의 Yarn 부품과 함께 4-2b에서 걷는다).
+
 | | |
 |---|---|
 | 걷는 것 | `YarnEpisodeNodeRunner` · `CustomLinePresenter` · `BindLineStructure` · `BindImmediate` · `YarnPlaybackDriver`의 모으기 · 줄 시크의 지나가기(3단계에서 쓸모가 없어진 만큼) · 멈춤과 노드 끝의 프레임 양보 · `ProgressionStatFunction`의 Yarn 등록 · 2단계의 고르는 칸 · 1단계의 견주기 · 씬의 DialogueRunner |
@@ -175,7 +209,7 @@ Yarn의 길은 그대로다 — 정지가 줄을 기다리고(`CustomLinePresent
 | 정해야 걷는 것 | `YarnTask`의 새 타입 · 화자의 표시 이름(`YarnSpeakerNames`) · 재생 도구 훅이 내주던 `DialogueRunner` · 등가성 하네스(§6의 Q5 ~ Q7) |
 | 유니티에서 볼 것 | 2 · 3단계의 확인 목록이 그대로 통과한다 · 컴파일 오류가 없다 |
 
-### 5단계 — 재생 중에 `.yarn`이 바뀌면 다시 굽는다
+### 5단계 — 재생 중에 `.yarn`이 바뀌면 다시 굽는다 (4단계에 합쳤다 — 11-30)
 
 | | |
 |---|---|
@@ -199,9 +233,9 @@ Yarn의 길은 그대로다 — 정지가 줄을 기다리고(`CustomLinePresent
 | Q2 | **정했다(11-29, 추천에 맡김)** — `#line:` 태그가 있으면 그 값 그대로(`line:` 접두사까지 전체 — 지금과 같다). 없으면 `line:<에피소드 이름>:<차례>`(차례는 그 에피소드 안에서 0부터). 구울 때 "`<파일>` — 태그 없는 줄 N개. 줄을 끼우거나 빼면 저장의 재개 지점이 밀린다"고 한 줄로 알린다. Yarn이 짓던 꼴은 흉내 내지 않는다 — 1단계의 견주기는 태그 없는 줄의 ID를 맞대지 않고 그 수를 적는다. 태그 없는 대본으로 만든 옛 저장은 구운 표의 길에서 재개 지점의 줄을 찾지 못한다 | 1단계 |
 | Q3 | 그 줄의 무대를 세우는 방식 | 3단계 |
 | Q4 | 되감기의 단위 — 지금은 장면의 첫 에피소드부터다. 커서가 에피소드를 넘는 방식 | 3단계 |
-| Q5 | `YarnTask`를 무엇으로 바꾸나 | 4단계 |
-| Q6 | 화자의 표시 이름 · 번역 — 지금 번역 표는 비어 있다 | 4단계 |
-| Q7 | 재생 도구 훅 · 등가성 하네스가 받던 `DialogueRunner`의 자리 | 4단계 |
+| Q5 | **정했다(11-30)** — Unity `Awaitable`(§4 4단계의 정한 것 5) | 4단계 |
+| Q6 | **정했다(11-30)** — 줄 ID로 구운 대본에서 화자를 찾는다. 번역 표는 따로 두지 않는다(정한 것 6) | 4단계 |
+| Q7 | **정했다(11-30)** — 에피소드의 소식(`IEpisodeEvents`)과 줄 찾기(`IScriptLineLookup`)(정한 것 7) | 4단계 |
 | Q8 | **정했다(11-29)** — 걷는다. Q1의 끝 모습이 그것을 요구한다. VS Code의 Yarn 자동완성 정의(ysls)는 애초에 쓰는 일이 없었다(소유자) | 4단계 |
 
 ## 7. 하지 않는 것

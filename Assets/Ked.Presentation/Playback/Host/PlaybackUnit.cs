@@ -93,7 +93,7 @@ public sealed class PlaybackUnit
     /// <summary>재생을 멈춘다. 한 구간에 한 번만 실제로 멈추고, 겹친 요청은 같은 작업을 기다린다.</summary>
     /// <remarks>
     /// 정지의 작업은 멈추기 시작하기 전에 자리에 놓는다. 정지가 도는 도중에 들어온 요청도 같은 작업을 기다려야 한다 —
-    /// 구운 표의 길의 정지는 기다리지 않고 그 자리에서 노드를 끝내므로(EpisodeScriptRunner — docs/PLAN_runtime-owns-script.md 3단계),
+    /// 정지는 기다리지 않고 그 자리에서 노드를 끝내므로(EpisodeScriptRunner — docs/PLAN_runtime-owns-script.md 3단계),
     /// 노드를 기다리던 호스트가 정지 도중에 깨어나 되감기(RestartFromRootAsync)로 들어온다. 그때 아직 끝나지 않은
     /// 이 정지를 기다리지 않으면, 정지의 남은 정리(롤백 기록 비우기 · 스코프 끝내기 …)가 새로 연 재생을 지운다.
     /// </remarks>

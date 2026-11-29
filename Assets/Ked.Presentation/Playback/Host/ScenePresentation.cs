@@ -1,7 +1,7 @@
 using System.Threading.Tasks;
 using UnityEngine;
 
-// 재생 단위(노드 하나 / 챕터의 장면) 하나에 필요한 Yarn / Presentation 동작.
+// 재생 단위(노드 하나 / 챕터의 장면) 하나에 필요한 재생 · 연출 동작.
 // 부르는 순서는 PlaybackUnit이 소유한다 — 두 호스트(노드 재생 / 진행)는 이 타입을 직접 부르지 않는다.
 // 줄 시크(재개 지점까지 빨리 감기)도 여기서 건다. 언제 거는지는 PlaybackUnit이 정한다.
 public sealed class ScenePresentation : IPlaybackStage
@@ -29,11 +29,6 @@ public sealed class ScenePresentation : IPlaybackStage
     private readonly PresentationScopeSession _presentationScope;
     private readonly EpisodeSkipController _episodeSkipController;
     private readonly SeekState _seekState;
-    private readonly YarnPlaybackDriver _playbackDriver;
-
-    // 이번 재생 구간에 정지가 걸렸나. 정지 없이 노드가 돌아오면 끝까지 간 것이다.
-    private bool _stopRequested;
-    private string _currentNodeName;
 
     public ScenePresentation(
         IEpisodeNodeRunner nodeRunner,
@@ -52,8 +47,7 @@ public sealed class ScenePresentation : IPlaybackStage
         DialogueBoxPresentationController dialogueBox,
         PresentationScopeSession presentationScope,
         EpisodeSkipController episodeSkipController,
-        SeekState seekState,
-        YarnPlaybackDriver playbackDriver)
+        SeekState seekState)
     {
         _nodeRunner = nodeRunner;
         _presentationView = presentationView;
@@ -72,16 +66,10 @@ public sealed class ScenePresentation : IPlaybackStage
         _presentationScope = presentationScope;
         _episodeSkipController = episodeSkipController;
         _seekState = seekState;
-        _playbackDriver = playbackDriver;
     }
 
     public void BeginScene()
     {
-        _stopRequested = false;
-        
-        // 앞 단위가 남긴 명령은 이 단위의 것이 아님.
-        DiscardPendingCommands();
-        
         // 앞 단위가 시크 도중에 끝났다면 그 표적은 이 단위의 것이 아님.
         _seekState.End(SeekEndReason.SceneReset); 
 
@@ -95,19 +83,13 @@ public sealed class ScenePresentation : IPlaybackStage
 
     public async Task PlayEpisodeAsync(string nodeName)
     {
-        _currentNodeName = nodeName;
-
         try
         {
             await _nodeRunner.RunNodeAsync(nodeName);
-
-            // 노드가 끝까지 갔는데 붙을 대사 줄이 없이 남은 <<at>>은 대본의 오류다 — 다음 노드의 줄로 새지 않게 여기서 버린다.
-            if (!_stopRequested)
-                DiscardStrayAnchors();
         }
         finally
         {
-            // 현재 Yarn node의 수명이 끝났으므로
+            // 지금 에피소드의 수명이 끝났으므로
             // one-shot Episode Skip도 여기서 끝난다.
             _episodeSkipController.Reset();
         }
@@ -129,9 +111,7 @@ public sealed class ScenePresentation : IPlaybackStage
 
     public void PrepareReplay()
     {
-        // 같은 단위를 루트부터 다시 달린다 — 새 재생 구간이다. 남은 명령은 앞선 정지가 버렸다.
-        _stopRequested = false;
-
+        // 같은 단위를 루트부터 다시 달린다 — 새 재생 구간이다.
         _presentationView.GoToPresentationView();
         _presentationStage.Clear();
         _dialogueSurfaceState.Reset();
@@ -142,14 +122,10 @@ public sealed class ScenePresentation : IPlaybackStage
 
     public async Task StopAsync()
     {
-        _stopRequested = true;
         _episodeSkipController.Reset();
 
         if (_nodeRunner.IsRunning)
             await _nodeRunner.StopAsync();
-
-        // Yarn이 멈춘 뒤라 더 쌓이지 않는다.
-        DiscardPendingCommands();
 
         _linePresentationAborter.AbortCurrentLine();
         _rollbackHistory.ClearRollbackPoints();
@@ -170,24 +146,5 @@ public sealed class ScenePresentation : IPlaybackStage
         }
 
         _presentationScope.End();
-    }
-
-    private void DiscardStrayAnchors()
-    {
-        if (_playbackDriver == null || !_playbackDriver.TryDiscardPending(out _, out string summary))
-            return;
-
-        Debug.LogError(
-            $"[줄의 자리] '{_currentNodeName}' 끝 — <<at>> 다음에 대사 줄이 없다. 연출 명령은 대사 줄에 붙는다 — 실행하지 않고 버린다: {summary}.");
-    }
-
-    private void DiscardPendingCommands()
-    {
-        if (_playbackDriver == null || !_playbackDriver.TryDiscardPending(out int count, out string summary))
-            return;
-
-        string node = string.IsNullOrEmpty(_currentNodeName) ? "(노드 없음)" : $"'{_currentNodeName}'";
-
-        Debug.Log($"[연출 명령] {node} 정지 — 다음 줄을 기다리던 명령 {count}개를 버렸다: {summary}.");
     }
 }

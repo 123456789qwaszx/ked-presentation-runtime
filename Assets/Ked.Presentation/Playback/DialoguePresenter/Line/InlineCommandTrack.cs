@@ -36,9 +36,6 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // start의 자리 — 그 앞이 앞 앵커다.
     private int _startIndex;
 
-    // 지금 줄의 앵커 — 읽기만. 대본 견주기(ScriptBookComparer — docs/PLAN_runtime-owns-script.md 1단계)가 구운 대본과 맞댄다.
-    public IReadOnlyList<LineAnchor> CurrentAnchors => _anchors;
-
     // 커서 둘, 앞으로만 간다 — 앞 앵커의 것과 start 뒤(글 표지 · end)의 것.
     private int _nextPre;
     private int _next;
@@ -69,7 +66,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         _playbackState = playbackState;
     }
 
-    // 줄에 들어갈 때 — 이 줄의 앵커를 든다(구운 줄에 이미 지어져 있다 — 굽기 · Yarn 어댑터가 LineBeatSchedule.BuildAnchors로). 앞 줄의 남은 것은 지운다.
+    // 줄에 들어갈 때 — 이 줄의 앵커를 든다(구운 줄에 이미 지어져 있다 — 굽기가 LineBeatSchedule.BuildAnchors로). 앞 줄의 남은 것은 지운다.
     public void Begin(EpisodeLine line, CancellationToken hurryToken)
     {
         _lineSerial++;

@@ -5,7 +5,6 @@ using Ked.Progression;
 using Ked.Progression.Save;
 using UnityEngine;
 using UnityEngine.Serialization;
-using Yarn.Unity;
 using KedUI = Ked.Samples.UI;
 
 /// <summary>
@@ -58,7 +57,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Header("스토리 — 폴더의 챕터를 카드로")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
              "*.progression.json을 모두 모아 챕터 카드로 세운다 — 파일을 넣고 빼기만 하면 된다. 카드 순서는 ChapterId 순.\n" +
-             "대사 Yarn은 Yarn 프로젝트(Assets/Dialogue/YarnProject)가 컴파일하는 자리에 있어야 한다 — Assets/Dialogue 아래면 된다.")]
+             "대본(.yarn)은 대본 폴더(Assets/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.")]
     [SerializeField] private string storyFolder = "Assets/Dialogue/Story";
 
     [Tooltip("빌드에서 쓰는 챕터 목록 — 빌드는 폴더를 훑지 못한다. 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터를 목록에 굽기'가 채운다. " +
@@ -90,10 +89,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Header("Command")]
     [SerializeField] private CommandExecutor commandExecutor;
 
-    [Header("Yarn")]
-    [SerializeField] private DialogueRunner dialogueRunner;
-
-    [SerializeField] private CustomLinePresenter customLinePresenter;
+    [Header("대사")]
     [SerializeField] private EllipsisBreathTypewriter ellipsisBreathTypewriter;
     [SerializeField] private AutoAdvanceScheduler autoAdvanceScheduler;
 
@@ -139,15 +135,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Tooltip("켜면 재생 중 라인마다 (코어 리듀서로 접은 상태) vs (실제 무대)를 비교하고 " +
              "종료 시 EquivalenceReports/*.json을 남긴다. 판정 전용 — 재생에 영향 없음.")]
     [SerializeField] private bool enableEquivalenceHarness;
-
-    [Header("구운 대본")]
-    [Tooltip("켜면 에디터 재생을 시작할 때 대본 폴더(Assets/Dialogue)의 .yarn을 구워, 재생하며 Yarn이 내주는 줄과 줄마다 견준다 " +
-             "(콘솔 [대본 굽기] · [대본 견주기] — docs/PLAN_runtime-owns-script.md 1단계). 판정 전용 — 재생에 영향 없음. 빌드에서는 아무 일도 하지 않는다.")]
-    [SerializeField] private bool compareBakedScript;
-
-    [Tooltip("켜면 에디터 재생에서 Yarn 대신 구운 대본으로 줄을 낸다(에피소드 재생기 — docs/PLAN_runtime-owns-script.md 2단계). " +
-             "재생을 시작할 때 대본 폴더를 굽는다. 빌드는 언제나 Yarn의 길이다.")]
-    [SerializeField] private bool playFromBakedScript;
 
     [Header("재생 도구")]
     [Tooltip("조립이 끝나면 부를 개발 도구(IPlaybackToolHook 구현 — 녹화기 등). 재생에 영향을 주지 않는다. 비우면 아무 일도 하지 않는다.")]
@@ -264,7 +251,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
             vnAdvanceInputPoller,
             ellipsisBreathTypewriter,
             audioSystem,
-            dialogueRunner,
+            _episodeScriptRunner,
             stage,
             _progressionLauncher,
             _manualSaveFlow,
@@ -400,12 +387,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
             _saveCoordinator,
             _runtime.Memory);
 
-        // 대사가 스탯을 읽는 길. 드라이버가 선 뒤에 등록해야 람다가 null을 잡지 않는다.
+        // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);
-        statFunction.Register(dialogueRunner);
-
-        // 구운 표의 길 — 에피소드의 조건도 같은 상태 · 같은 규칙으로 읽는다.
-        _episodeScriptRunner?.UseStatReader(statFunction.Read);
+        _episodeScriptRunner.UseStatReader(statFunction.Read);
 
         return _progressionLauncher;
     }

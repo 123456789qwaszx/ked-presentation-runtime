@@ -6,7 +6,8 @@ using UnityEngine;
 
 /// <summary>
 /// 에피소드 재생기 — 구운 대본(ScriptBook)으로 에피소드의 칸을 차례로 돈다(docs/PLAN_runtime-owns-script.md 2 · 3단계).
-/// 재생 단위가 Yarn을 부르던 자리(IEpisodeNodeRunner)와 넘김의 계약(ILineAdvance)의 구운 표 쪽이다.
+/// 재생 단위가 부르는 자리(IEpisodeNodeRunner) · 넘김의 계약(ILineAdvance) · 에피소드의 소식(IEpisodeEvents) ·
+/// 줄 찾기(IScriptLineLookup)를 함께 든다.
 ///
 ///   RunNodeAsync(이름)
 ///     회차 하나를 연다 → 에피소드를 찾는다 → 굽지 못한 에피소드면 소리 내고 돌지 않는다 → 조건을 푼다(맞지 않으면 돌지 않는다)
@@ -20,9 +21,8 @@ using UnityEngine;
 ///     새 회차의 상태(넘김 신호 · 도는 중인가)도, 줄을 보이는 자리의 공유 상태도 건드리지 않는다.
 ///     그래서 되감기 · 다시 재생의 길(정지 → 무대 비움 → 장면 루트부터 다시 → 표적 줄)이 한 프레임 안에 이어진다 —
 ///     프레임이 끝날 때까지 화면은 직전의 것 그대로다. 장면 루트에서 무대를 세우는 구조는 그대로다.
-///     Yarn의 길(YarnEpisodeNodeRunner)은 지금 줄이 빠져나오기를 기다린다 — 4단계에서 걷는다.
 /// </summary>
-public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
+public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpisodeEvents, IScriptLineLookup
 {
     private const string Tag = "[구운 대본]";
 
@@ -61,7 +61,16 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
 
     public bool IsRunning => _session != null;
 
-    /// <summary>조건이 읽는 스탯을 꽂는다 — Yarn의 stat()과 같은 상태 · 같은 규칙(없는 키 · 진행 없음이면 던진다).</summary>
+    public event Action<string> EpisodeStarted;
+    public event Action PlaybackCompleted;
+
+    public bool TryFindLine(string lineId, out EpisodeLine line)
+    {
+        line = null;
+        return !string.IsNullOrEmpty(lineId) && _book.TryFindLine(lineId, out _, out line);
+    }
+
+    /// <summary>조건이 읽는 스탯을 꽂는다 — 진행의 지금 상태(없는 키 · 진행 없음이면 던진다).</summary>
     public void UseStatReader(Func<string, int> readStat) => _readStat = readStat;
 
     public Task RunNodeAsync(string nodeName)
@@ -101,10 +110,13 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
         {
             await RunEpisodeAsync(session, nodeName, 0);
 
-            // 끝까지 갔다 — Yarn의 길에서 대화가 끝날 때와 같이 마지막 줄의 화면 작업과 넘김 기다림을 놓는다.
+            // 끝까지 갔다 — 마지막 줄의 화면 작업과 넘김 기다림을 놓는다.
             // 도는 줄이 없으니 기다리지 않는다. 멈춘 회차는 StopAsync가 이미 했다.
             if (!session.Ended)
+            {
                 await _lines.EndAsync();
+                Raise(PlaybackCompleted, nodeName);
+            }
         }
         catch (Exception ex)
         {
@@ -134,6 +146,8 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
 
         if (!IsConditionMet(episode))
             return;
+
+        Raise(EpisodeStarted, name);
 
         foreach (EpisodeStep step in episode.Steps)
         {
@@ -179,7 +193,7 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
         }
         catch (Exception ex)
         {
-            // 줄 하나가 던져도 다음 칸은 돈다 — Yarn의 길과 같다(표현자의 예외는 남기고 넘어간다).
+            // 줄 하나가 던져도 다음 칸은 돈다 — 예외는 남기고 넘어간다.
             Debug.LogError($"{Tag} {line.Source} 줄을 보이다 예외: {ex}");
         }
 
@@ -207,6 +221,31 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
             // 조용히 통과시키지 않는다 — 소리 내고 돌지 않는다.
             Debug.LogError($"{Tag} '{episode.Name}' — 조건 <<if {episode.Condition}>>을 풀지 못해 돌지 않는다: {ex.Message}");
             return false;
+        }
+    }
+
+    // 소식을 낸다 — 받는 쪽의 예외는 재생을 막지 않는다.
+    private static void Raise(Action<string> handler, string name)
+    {
+        try
+        {
+            handler?.Invoke(name);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"{Tag} '{name}' — 에피소드에 들어선 소식을 받는 쪽이 던졌다: {ex}");
+        }
+    }
+
+    private static void Raise(Action handler, string name)
+    {
+        try
+        {
+            handler?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"{Tag} '{name}' — 재생이 끝난 소식을 받는 쪽이 던졌다: {ex}");
         }
     }
 

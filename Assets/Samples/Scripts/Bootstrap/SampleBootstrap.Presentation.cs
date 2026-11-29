@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-// 연출 런타임 조립 — 무대 · 명령 · Yarn · 대사 표시 · 재생 제어를 잇는다(옛 VNAppBootstrap.Awake의 연출 쪽).
+// 연출 런타임 조립 — 무대 · 명령 · 대본 · 대사 표시 · 재생 제어를 잇는다(옛 VNAppBootstrap.Awake의 연출 쪽).
 // 진행 · 저장을 모른다. 결과(PresentationRuntime)에 재생 호스트를 붙이면 돈다(Awake → InstallProgression).
 public partial class SampleBootstrap
 {
@@ -56,13 +56,12 @@ public partial class SampleBootstrap
     private RigBlurIntentSystem _rigBlur;
     private DialogueBoxPresentationController _dialogueBoxPresentation;
     private ScenePresentation _scenePresentation;
-    private YarnPlaybackDriver _yarnPlaybackDriver;
     private InlineCommandTrack _inlineCommands;
 
-    // 줄을 보이는 자리 — 두 길(구운 표 · Yarn)이 같이 쓴다. 정지가 지금 줄을 끊는 자리(ILineAborter)이기도 하다.
+    // 줄을 보이는 자리 — 에피소드 재생기가 줄을 넘긴다. 정지가 지금 줄을 끊는 자리(ILineAborter)이기도 하다.
     private LinePresentationHost _lineHost;
 
-    // 넘김의 계약 — 고른 길의 것(SampleBootstrap.Script.cs의 CreateEpisodeNodeRunner).
+    // 넘김의 계약 — 에피소드 재생기(SampleBootstrap.Script.cs의 CreateEpisodeNodeRunner).
     private ILineAdvance _lineAdvance;
 
     // 화면(_kedUI)이 먼저 서 있어야 한다 — 대사창 · 선택지 상자 · 재생 화면 전환을 화면 쪽에서 받는다.
@@ -78,15 +77,13 @@ public partial class SampleBootstrap
 
         BootstrapPresentationSession();
 
-        BootstrapYarn();
+        BootstrapLinePresentation();
 
         CreateScenePresentation();
 
         BootstrapPlaybackControls();
 
         BootstrapEquivalenceHarness();
-
-        BootstrapScriptComparer();
 
         BootstrapPlaybackTools();
 
@@ -251,10 +248,9 @@ public partial class SampleBootstrap
             pacePolicy);
     }
 
-    private void BootstrapYarn()
+    private void BootstrapLinePresentation()
     {
         YarnPlaybackDriver yarnPlaybackDriver = new(commandExecutor, _presentationScopeSession);
-        _yarnPlaybackDriver = yarnPlaybackDriver;
 
         // 대사창 · 선택지 상자는 화면 쪽(새 예제 UI)이 넘긴다.
         IPresentationDialogueBoxView dialogueSurfaceBox = _kedUI.DialogueBox
@@ -289,8 +285,6 @@ public partial class SampleBootstrap
         _commandBridge = commandBridge;
 
         commandBridge.Bind(
-            dialogueRunner,
-            yarnPlaybackDriver,
             _presentationStage,
             dialogueBoxPresentationController);
 
@@ -347,19 +341,13 @@ public partial class SampleBootstrap
             inlineCommands,
         };
 
-        // Yarn의 길 — Yarn이 낸 줄을 구운 줄로 바꿔 같은 자리에 넘긴다. 구운 표의 길에서는 줄이 오지 않는다.
-        customLinePresenter.Initialize(
-            dialogueRunner,
-            _lineHost,
-            yarnPlaybackDriver);
-
 
         //    선택지 상자(_kedUI.OptionsBox)와 항목 프리팹은 진행 층의 ChapterOptionsView가 쓴다(InstallProgression).
     }
 
     private void CreateScenePresentation()
     {
-        // 줄을 내는 길 — 구운 표 또는 Yarn(인스펙터의 Play From Baked Script).
+        // 줄을 내는 것 — 에피소드 재생기(구운 대본).
         IEpisodeNodeRunner nodeRunner = CreateEpisodeNodeRunner();
 
         _scenePresentation = new ScenePresentation(
@@ -379,8 +367,7 @@ public partial class SampleBootstrap
             _dialogueBoxPresentation,
             _presentationScopeSession,
             _episodeSkipController,
-            _seekState,
-            _yarnPlaybackDriver);
+            _seekState);
     }
 
     // 입력 폴러의 연결은 여기서 하지 않는다 — 재생 호스트가 정해진 뒤 PresentationRuntime.AttachHost가 한다.
@@ -439,7 +426,7 @@ public partial class SampleBootstrap
 
         harness.Initialize(
             _rollbackHistory,
-            dialogueRunner,
+            _episodeScriptRunner,
             _presentationScopeSession,
             _presentationStage,
             _presentationResponseRig,
@@ -458,7 +445,8 @@ public partial class SampleBootstrap
             return;
 
         PlaybackToolServices services = new(
-            dialogueRunner,
+            _episodeScriptRunner,
+            _episodeScriptRunner,
             _dialogueAdvanceDispatcher,
             _linePresentationFlow,
             _rollbackHistory);
