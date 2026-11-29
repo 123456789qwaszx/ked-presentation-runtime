@@ -10,13 +10,13 @@ using UnityEngine;
 ///
 /// 이름은 emojis.json의 것이다. 정의에 있는지는 커맨드가 본다(파서는 정의를 모른다) — 없으면 경고하고 건너뛴다.
 /// </summary>
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueueSetEmojiSpec(string roleKey, string emojiName, string sideToken)
     {
         if (string.IsNullOrWhiteSpace(emojiName))
         {
-            Debug.LogWarning("[StageCommandParser] <<emoji>>에 이모지 이름이 없다. 건너뛴다.");
+            Debug.LogWarning("[YarnCommandBridge] <<emoji>>에 이모지 이름이 없다. 건너뛴다.");
             return;
         }
 
@@ -24,11 +24,11 @@ public sealed partial class StageCommandParser
         if (!EmojiSideToken.TryParse(sideToken, out bool flip))
         {
             Debug.LogError(
-                $"[StageCommandParser] <<emoji {roleKey} {emojiName} {sideToken}>> — 쪽은 생략하거나 '{EmojiSideToken.Flip}'이어야 한다. 이 커맨드는 실행하지 않는다.");
+                $"[YarnCommandBridge] <<emoji {roleKey} {emojiName} {sideToken}>> — 쪽은 생략하거나 '{EmojiSideToken.Flip}'이어야 한다. 이 커맨드는 실행하지 않는다.");
             return;
         }
 
-        Emit(new SetEmojiCommandSpec
+        Collect(new SetEmojiCommandSpec
         {
             roleKey = roleKey,
             emojiName = emojiName.Trim(),
@@ -37,7 +37,7 @@ public sealed partial class StageCommandParser
     }
 
     private void EnqueueClearEmojiSpec(string roleKey, string emojiName)
-        => Emit(new ClearEmojiCommandSpec
+        => Collect(new ClearEmojiCommandSpec
         {
             roleKey = roleKey,
             emojiName = (emojiName ?? "").Trim(),

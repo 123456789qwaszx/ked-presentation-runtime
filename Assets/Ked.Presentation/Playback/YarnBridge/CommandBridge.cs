@@ -4,68 +4,79 @@ using Ked.Presentation.Core;
 using UnityEngine;
 using Yarn.Unity;
 
+/// <summary>
+/// 대본의 커맨드가 들어오는 곳. 커맨드 이름을 표에서 찾아 그 함수를 부르고, 함수가 CommandSpec(실행할 것)을 모은다.
+///
+/// 커맨드 하나를 더하려면 두 곳만 적는다:
+///   1. CommandBridge.Table.cs      표에 한 줄 — 이름 · 인자 자리 · 생략값
+///   2. CommandBridge.&lt;영역&gt;.cs    함수 하나 — 글자를 값으로 읽어 Collect(new …CommandSpec)
+///
+/// 커맨드가 들어오는 길은 둘이고, 둘 다 같은 표를 지난다(TryParse):
+///   &lt;&lt;at 앵커 명령 …&gt;&gt;   줄의 앵커에 놓인 명령. CollectAt이 모아 두고, 그 자리에 닿았을 때 TryParseInline이 푼다
+///   &lt;&lt;명령 …&gt;&gt;           at 없이 쓴 명령(노드 끝). Yarn이 RunFromYarn을 부른다
+///
+/// 표 밖: 줄의 구조(at · gap)와 바로 실행하는 명령(surface_layout · surface_reset) — Bind가 Yarn에 따로 등록한다.
+/// </summary>
 public sealed partial class YarnCommandBridge
 {
-    private readonly YarnPlaybackDriver _playbackDriver;
-    private readonly StageCommandParser _parser;
-    private readonly CommandRoleGate _roleGate;
-    private readonly DialogueBoxPresentationController _dialogueBoxPresentation;
+    // ── 커맨드를 푸는 데 쓰는 것 ─────────────────────────────────────────
+    // 배경(bg_*)도 이 리그로 선다 — 캐스팅하지 않은 슬롯.
+    private readonly RectTransform _charRigPrefab;
+    private readonly MotionLibrary _motions;
 
-    // Forward가 쓰는 스크래치 — 커맨드 하나가 스펙 여럿을 낳는다(cast·bg_spawn).
+    // 팝업을 그림 리그로 풀 때 읽는다(배율 · 페이드 길이). 없으면 기본값 — 연결 확인은 조립이 한다.
+    private readonly PopupPresetDBSO _popupPreset;
+
+    private readonly Dictionary<string, Handler> _table;
+
+    // 지금 풀고 있는 커맨드의 스펙이 쌓이는 곳 — Collect가 여기에 더한다.
+    private List<CommandSpecBase> _output;
+
+    // ── 재생에 잇는 것 — Bind가 채운다 ───────────────────────────────────
+    private YarnPlaybackDriver _playbackDriver;
+    private CommandRoleGate _roleGate;
+    private DialogueBoxPresentationController _dialogueBoxPresentation;
+
+    // 커맨드 하나를 풀어 담는 스크래치 — 커맨드 하나가 스펙 여럿을 낳는다(cast · bg_spawn).
     private readonly List<CommandSpecBase> _parsed = new();
 
     public YarnCommandBridge(
+        RectTransform charRigPrefab,
+        MotionLibrary motions = null,
+        PopupPresetDBSO popupPreset = null)
+    {
+        _charRigPrefab = charRigPrefab;
+        _motions = motions ?? MotionLibrary.Empty;
+        _popupPreset = popupPreset;
+        _table = BuildTable();
+    }
+
+    /// <summary>재생에 잇는다 — Yarn에 커맨드를 등록하고, 모은 스펙을 넘길 곳을 받는다.</summary>
+    public void Bind(
         DialogueRunner runner,
         YarnPlaybackDriver playbackDriver,
-        StageCommandParser parser,
         PresentationStage stage,
         DialogueBoxPresentationController dialogueBoxPresentation)
     {
         _playbackDriver = playbackDriver;
-        _parser = parser;
         _roleGate = new CommandRoleGate(stage);
         _dialogueBoxPresentation = dialogueBoxPresentation;
 
-        BindRunnerCommands(runner);
+        BindTable(runner);
+        BindLineStructure(runner);
+        BindImmediate(runner);
     }
 
-    private void BindRunnerCommands(DialogueRunner runner)
+    // 표의 커맨드를 Yarn에 등록한다 — at 없이 쓴 명령(노드 끝)이 이 길로 온다.
+    private void BindTable(DialogueRunner runner)
     {
-        BindCharRigPlacement(runner);
-        BindBackground(runner);
-        
-        BindControl(runner);
-
-        BindCharRigSetup(runner);
-        BindEmoji(runner);
-        BindCharRigPresentation(runner);
-        BindCharRigStaging(runner);
-        BindCharRigComposition(runner);
-
-        BindShotStaging(runner);
-
-        BindTransition(runner);
-        BindAudio(runner);
-        
-        BindScreenEffects(runner);
-        BindStageDepthDefocus(runner);
-        BindDepthFocus(runner);
+        foreach (string commandName in _table.Keys)
+            runner.AddCommandHandler<string[]>(commandName, new YarnEntry(this, commandName).Run);
     }
 
-    private void BindControl(DialogueRunner runner)
+    // 줄의 구조 — 커맨드가 아니다. 다음 대사 줄의 앵커에 붙는다.
+    private void BindLineStructure(DialogueRunner runner)
     {
-        runner.AddCommandHandler<string>(
-            "pause", EnqueueWaitSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "actor", EnqueuePresentationActorAliasSpec);
-
-        runner.AddCommandHandler<string>(
-            "surface_layout", SetSurfaceLayout);
-
-        runner.AddCommandHandler(
-            "surface_reset", ResetSurfaceLayout);
-
         // <<at 표지 명령 …>> — 다음 대사 줄의 표지 [beat=표지/] 자리에서 실행할 명령(docs/PLAN_line-beat.md).
         runner.AddCommandHandler<string, string[]>(
             LineBeatSchedule.AtCommandName, CollectAt);
@@ -74,311 +85,86 @@ public sealed partial class YarnCommandBridge
         runner.AddCommandHandler<string, string[]>(
             LineBeatSchedule.GapCommandName, CollectGap);
     }
-    
-    private void BindEmoji(DialogueRunner runner)
+
+    // 바로 실행하는 명령 — 스펙으로 쌓지 않고 그 자리에서 한다(CommandBridge.Control.cs). <<at>>을 붙이지 않는다.
+    private void BindImmediate(DialogueRunner runner)
     {
-        runner.AddCommandHandler<string, string, string>(
-            "emoji", EnqueueSetEmojiSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "emoji_off", EnqueueClearEmojiSpec);
-    }
-
-    private void BindCharRigSetup(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string>(
-            "slot", EnqueueSetupCharRigSpec);
-
-        runner.AddCommandHandler<string, string, string, string>(
-            "cast", EnqueueCastCharacterSpec);
-        runner.AddCommandHandler<string, string>(
-            "pose", EnqueueSetPortraitPoseSpec);
-        runner.AddCommandHandler<string, string>(
-            "face", EnqueueSetPortraitFaceSpec);
-        runner.AddCommandHandler<string, string, string>(
-            "face_swap", EnqueueSetEmotionPortraitWipeSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "mirror", EnqueueMirrorSetSpec);
-    }
-    
-    private void BindCharRigStaging(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string, string>(
-            "rotate_by", EnqueueRotateBySpec);
-
-        runner.AddCommandHandler<string, string>(
-            "move_reset", EnqueueMoveResetSpec);
-        runner.AddCommandHandler<string, string, string>(
-            "rotate_reset", EnqueueRotateResetSpec);
-
-        // 모션 — motions.json의 클립(모션 툴·Animation 창에서 내보낸 것). 길이는 클립이 안다.
-        // 이름 뒤는 [relative|absolute] [flip] [길이 배율] [세기 배율] — 낱말은 적었을 때만 자리를 차지하므로 자리 넷을 그대로 넘긴다.
-        // 뜻은 파서가 정한다(MotionPlayToken). 클립은 mode도 배율도 모른다(motions/2).
-        runner.AddCommandHandler<string, string, string, string, string, string>(
-            "motion", EnqueueMotionSpec);
-        
         runner.AddCommandHandler<string>(
-            "sibling_front", EnqueueCharacterSiblingFrontSpec);
-
-        runner.AddCommandHandler<string>(
-            "sibling_back", EnqueueCharacterSiblingBackSpec);
-    }
-    
-    private void BindShotStaging(DialogueRunner runner)
-    {
-        // 축마다 하나 — 렌즈(줌 · 팬 · 초점) · 헤드(롤) · 몸(달리 · 트랙)
-        runner.AddCommandHandler<string, string, string>(
-            "shot_zoom", EnqueueShotZoomSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "shot_pan", EnqueueShotPanSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "shot_focus", EnqueueShotFocusSpec);
-        runner.AddCommandHandler<string, string, string>(
-            "shot_roll", EnqueueShotRollSpec);
-        runner.AddCommandHandler<string, string, string>(
-            "shot_dolly", EnqueueShotDollySpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "shot_track", EnqueueShotTrackSpec);
-
-        // 되돌리기 — 렌즈만 / 통째로
-        runner.AddCommandHandler<string, string>(
-            "shot_reset", EnqueueShotResetSpec);
-        runner.AddCommandHandler<string, string>(
-            "shot_reset_all", EnqueueShotResetAllSpec);
-
-        // 연기 — 화면 흔들림
-        runner.AddCommandHandler<string, string>(
-            "shot_shake", EnqueueShotShakeSpec);
-    }
-    
-    // 리그의 세 덩어리가 받는 자리 · 크기(docs/PLAN_rig-layers.md §4) — 전부 절대값이다.
-    private void BindCharRigPlacement(DialogueRunner runner)
-    {
-        // 슬롯 — <<place 슬롯 x y [길이] [이징]>> 본래 자리
-        runner.AddCommandHandler<string, string, string, string, string>(
-            "place", EnqueuePlaceSpec);
-
-        // 슬롯의 움직임 — <<left 슬롯 거리 [길이] [이징]>> · right · up · down. 상대값이라 쌓인다(docs/PLAN_move-axes.md)
-        runner.AddCommandHandler<string, string, string, string>(
-            "left", EnqueueLeftSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "right", EnqueueRightSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "up", EnqueueUpSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "down", EnqueueDownSpec);
-
-        // 포커스 — 대화할 때만 서는 자리. focus_reset이 셋을 함께 걷는다
-        runner.AddCommandHandler<string, string, string, string, string>(
-            "focus_move", EnqueueFocusMoveSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "focus_rotate", EnqueueFocusRotateSpec);
-        runner.AddCommandHandler<string, string, string, string>(
-            "focus_scale", EnqueueFocusScaleSpec);
-        runner.AddCommandHandler<string, string, string>(
-            "focus_reset", EnqueueFocusResetSpec);
-
-        // 초상의 깊이 — <<size 슬롯 <레벨·라벨·x배율> [keep_y] [길이] [이징]>>
-        // <<size c1 close 12fr>> · <<size c1 14 keep_y>> · <<size c1 x1.04 8fr>>
-        runner.AddCommandHandler<string, string, string, string, string>(
-            "size", EnqueueDepthAtPresetSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "size_reset", EnqueueDepthResetSpec);
-    }
-    
-    private void BindCharRigPresentation(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string>(
-            "fade_in", EnqueueFadeInSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "fade_out", EnqueueFadeOutSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "fade", EnqueueFadeToSpec);
-
-        runner.AddCommandHandler<string, string, string, string>(
-            "char_move_to", EnqueueMoveByUnitCharSpec);
-        
-        runner.AddCommandHandler<string, string, string, string>(
-            "char_scale_to", EnqueueScaleSpec);
-
-        runner.AddCommandHandler<string, string, string, string>(
-            "char_rotate_to", EnqueuePortraitRotateToSpec);
-    }
-    
-    private void BindCharRigComposition(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string, string>(
-            "char_visual", EnqueueCharVisualPresetSpec);
-        
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_focus", EnqueueCharFocusSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_defocus", EnqueueCharDefocusSpec);
-
-
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_dim", EnqueueCharDimSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_silhouette", EnqueueCharSilhouetteSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_inner_rim", EnqueueCharInnerRimSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "char_visual_outer_rim", EnqueueCharOuterRimSpec);
-        
-        runner.AddCommandHandler<string, string>(
-            "char_visual_clear", EnqueueCharRigVisualClearSpec);
-    }
-    
-    // 배경 = 캐스팅하지 않은 캐릭터 슬롯. 뜻은 무대의 StageCommandParser.Background에 있다.
-    // bg_place·bg_size·bg_slotNN은 지운 어휘라 등록하지 않는다 — 남은 대본은 Yarn이 "모르는 커맨드"로 소리 낸다.
-    private void BindBackground(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string, string>(
-            "bg_spawn", EnqueueSpawnBackgroundSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "bg_sprite", EnqueueSetBackgroundSpriteSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "bg_fade_in", EnqueueFadeInBackgroundDslSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "bg_fade_out", EnqueueFadeOutBackgroundDslSpec);
-
-        runner.AddCommandHandler<string, string, string, string>(
-            "bg_move", EnqueueMoveBackgroundDslSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "bg_scale", EnqueueScaleBackgroundDslSpec);
-    }
-    
-    // <<stage_mask 프리셋 [무대] [시간]>> — 무대의 마스크 모양을 움직인다. 프리셋은 무대의 StageMaskMotionPresetDB 키.
-    private void BindTransition(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string>(
-            "stage_mask", EnqueueStageMaskMotionPresetSpec);
+            "surface_layout", SetSurfaceLayout);
 
         runner.AddCommandHandler(
-            "stage_mask_reset",
-            EnqueueStageMaskClearSpec);
-
-        // <<cutin_open 무대 판 x y [배율] [모션]>> · <<cutin_close 무대 [모션]>> — docs/PLAN_cutin.md
-        runner.AddCommandHandler<string, string, string, string, string, string>(
-            "cutin_open", EnqueueCutInOpenSpec);
-
-        runner.AddCommandHandler<string, string>(
-            "cutin_close", EnqueueCutInCloseSpec);
-
-        // <<popup 무대 그림 [x y] [배율]>> · <<popup_close 무대>> — docs/PLAN_popup.md
-        runner.AddCommandHandler<string, string, string, string, string>(
-            "popup", EnqueuePopupOpenSpec);
-
-        runner.AddCommandHandler<string>(
-            "popup_close", EnqueuePopupCloseSpec);
-
-        // <<portrait 캐릭터 [포즈] [표정]>> · <<portrait_close>> — docs/PLAN_portrait-capture.md
-        runner.AddCommandHandler<string, string, string>(
-            "portrait", EnqueuePortraitOpenSpec);
-
-        runner.AddCommandHandler(
-            "portrait_close", EnqueuePortraitCloseSpec);
+            "surface_reset", ResetSurfaceLayout);
     }
-    
-    private void BindAudio(DialogueRunner runner)
+
+    // Yarn은 처리기를 부를 때 커맨드 이름을 넘겨주지 않는다 — 이름을 쥔 처리기를 커맨드마다 하나씩 등록한다.
+    // 인자는 대본에 쓴 글자 그대로 받는다(params) — 자리 · 생략값 · 숫자 읽기는 표가 정한다.
+    private sealed class YarnEntry
     {
-        runner.AddCommandHandler<string, string>(
-            "bgm", EnqueuePlayBgmSpec);
-        runner.AddCommandHandler<string>(
-            "stop_bgm", EnqueueStopBgmSpec);
+        private readonly YarnCommandBridge _bridge;
+        private readonly string _commandName;
 
-        runner.AddCommandHandler<string>(
-            "sfx", EnqueuePlaySfxSpec);
-        runner.AddCommandHandler(
-            "stop_all_sfx", EnqueueStopAllSfxSpec);
-        
-        runner.AddCommandHandler<string>(
-            "voice", EnqueuePlayVoiceSpec);
-        runner.AddCommandHandler(
-            "stop_voice", EnqueueStopVoiceSpec);
-    }
-    
-    private void BindScreenEffects(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string>(
-            "screen_cover", EnqueueScreenCoverSpec);
-        runner.AddCommandHandler<string, string>(
-            "screen_cover_clear", EnqueueScreenCoverClearSpec);
+        public YarnEntry(YarnCommandBridge bridge, string commandName)
+        {
+            _bridge = bridge;
+            _commandName = commandName;
+        }
 
-        runner.AddCommandHandler<string, string>(
-            "screen_flash", EnqueueScreenFlashPresetSpec);
-        runner.AddCommandHandler(
-            "screen_flash_clear", EnqueueScreenFlashClearSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "screen_vignette", EnqueueScreenVignettePresetSpec);
-        runner.AddCommandHandler<string>(
-            "screen_vignette_clear", EnqueueScreenVignetteClearSpec);
-
-        runner.AddCommandHandler<string, string, string>(
-            "screen_noise", EnqueueScreenNoisePresetSpec);
-        runner.AddCommandHandler<string>(
-            "screen_noise_clear", EnqueueScreenNoiseClearSpec);
-    }
-    
-    private void BindDepthFocus(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string>(
-            "depth_focus_on", EnqueueDepthFocusOnSpec);
-
-        runner.AddCommandHandler<string>(
-            "depth_focus_clear", EnqueueDepthFocusClearSpec);
+        public void Run(params string[] args) => _bridge.RunFromYarn(_commandName, args);
     }
 
-    private void BindStageDepthDefocus(DialogueRunner runner)
-    {
-        runner.AddCommandHandler<string, string, string>(
-            "stage_blur", EnqueueLayerBlurSpec);
+    /// <summary>표에 있는 커맨드인가.</summary>
+    public bool Knows(string commandName)
+        => commandName != null && _table.ContainsKey(commandName);
 
-        runner.AddCommandHandler(
-            "stage_blur_reset", EnqueueStageLayerBlurClearSpec);
-
-        // 어둡게 — 층마다 선 어둡기 판(docs/PLAN_screen-cover.md §3.2). 층 · 세기 · 길이 · 이징 · 무대.
-        runner.AddCommandHandler<string, string, string, string, string>(
-            "stage_dim", EnqueueStageLayerDimSpec);
-        runner.AddCommandHandler<string, string>(
-            "stage_dim_reset", EnqueueStageLayerDimResetSpec);
-    }
+    /// <summary>표의 커맨드 이름 전부.</summary>
+    public IEnumerable<string> CommandNames => _table.Keys;
 
     /// <summary>
-    /// Yarn이 나눠 준 토큰을 StageCommand로 묶어 무대 파서에 넘긴다. 뜻(인자 자리·생략값·단위)은
-    /// 파서가 정한다 — 여기는 텍스트를 옮기기만 한다. 생략된 인자는 null로 가고, 파서가 생략값을 채운다.
+    /// 커맨드 하나를 스펙(0개 이상)으로 풀어 output 뒤에 붙인다 — 표에서 이름을 찾아 그 함수를 부른다.
+    /// 모르는 이름이면 false — 호출부가 소리 낸다(침묵 금지).
     /// </summary>
-    private void Forward(string commandName, params string[] args)
+    public bool TryParse(StageCommand command, List<CommandSpecBase> output)
     {
+        if (!_table.TryGetValue(command.Name, out Handler handler))
+            return false;
+
+        _output = output;
+
+        try
+        {
+            handler(command);
+        }
+        finally
+        {
+            _output = null;
+        }
+
+        return true;
+    }
+
+    // 함수들이 만든 스펙을 지금 풀고 있는 커맨드의 것으로 모은다.
+    private void Collect(CommandSpecBase spec) => _output.Add(spec);
+
+    // at 없이 쓴 명령 — Yarn이 부른다. 노드 끝의 것이다(대사 줄이 오면 버린다 — StepHead.DropUnanchored).
+    private void RunFromYarn(string commandName, string[] args)
+    {
+        StageCommand command = new(commandName, args);
         _parsed.Clear();
 
-        if (!_parser.TryParse(new StageCommand(commandName, args), _parsed))
+        if (!TryParse(command, _parsed))
         {
-            Debug.LogError($"[YarnCommandBridge] 무대 파서가 모르는 커맨드 '{commandName}' — 등록표와 파서 표가 어긋났다.");
+            Debug.LogError($"[YarnCommandBridge] 표에 없는 커맨드 '{commandName}'.");
             return;
         }
 
-        // at 없는 명령은 노드 끝의 것이다(대사 줄이 오면 버린다 — StepHead.DropUnanchored). 앞서 쌓인 선언을 대상 판정이 본다.
+        // 앞서 쌓인 선언(actor · slot · cast)을 대상 판정이 본다.
         if (!_roleGate.TryAccept(_playbackDriver.Collected, _parsed, out string reason))
         {
             Debug.LogError($"[YarnCommandBridge] {AuthoredText(commandName, args)} — {reason}. 실행하지 않는다.");
             return;
         }
 
-        _playbackDriver.Enqueue(new StageCommand(commandName, Written(args)), _parsed);
+        _playbackDriver.Enqueue(command, _parsed);
     }
 
     // <<at 표지 명령 …>> — 모으기만 한다. 명령 글은 닿았을 때 푼다(TryParseInline) — 대상 슬롯은 그때의 무대로 판정한다.
@@ -425,9 +211,9 @@ public sealed partial class YarnCommandBridge
     {
         _parsed.Clear();
 
-        if (!_parser.TryParse(command, _parsed))
+        if (!TryParse(command, _parsed))
         {
-            Debug.LogError($"[줄의 자리] 무대 파서가 모르는 커맨드 '{command.Name}': {authored}. 실행하지 않는다.");
+            Debug.LogError($"[줄의 자리] 표에 없는 커맨드 '{command.Name}': {authored}. 실행하지 않는다.");
             return false;
         }
 
@@ -441,22 +227,6 @@ public sealed partial class YarnCommandBridge
         return true;
     }
 
-    // Yarn은 적지 않은 인자를 null로 준다 — 대본에 쓴 것만.
-    private static string[] Written(string[] args)
-    {
-        int count = 0;
-
-        while (count < args.Length && args[count] != null)
-            count++;
-
-        if (count == args.Length)
-            return args;
-
-        string[] written = new string[count];
-        System.Array.Copy(args, written, count);
-        return written;
-    }
-
     private static string AuthoredText(string commandName, string[] args)
     {
         var sb = new StringBuilder("<<").Append(commandName);
@@ -465,5 +235,41 @@ public sealed partial class YarnCommandBridge
             sb.Append(' ').Append(args[i]);
 
         return sb.Append(">>").ToString();
+    }
+
+    // 숫자 인자. 비면 fallback(생략), 못 읽으면 경고 + fallback — 조용히 0이 되지 않는다.
+    private static float Float(StageCommand c, int index, float fallback)
+    {
+        string token = c.Arg(index);
+
+        if (token == null)
+            return fallback;
+
+        if (YarnNumberParser.TryParseFloat(token, out float value))
+            return value;
+
+        Debug.LogWarning(
+            $"[YarnCommandBridge] <<{c.Name}>> 인자 {index}가 숫자가 아니다 ('{token}'). {fallback}으로 간다.");
+
+        return fallback;
+    }
+
+    // 부호 있는 단위 토큰("-2u", "+0.5u"). 캐릭터·샷·배경 핸들러가 함께 쓴다.
+    private static float ParseSignedUnit(
+        string token,
+        float fallbackUnits = 0f)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+            return YarnUnitParser.Parse(token, fallbackUnits);
+
+        string trimmed = token.Trim();
+
+        if (trimmed.StartsWith("-", System.StringComparison.Ordinal))
+            return -YarnUnitParser.Parse(trimmed[1..], Mathf.Abs(fallbackUnits));
+
+        if (trimmed.StartsWith("+", System.StringComparison.Ordinal))
+            return YarnUnitParser.Parse(trimmed[1..], Mathf.Abs(fallbackUnits));
+
+        return YarnUnitParser.Parse(trimmed, fallbackUnits);
     }
 }

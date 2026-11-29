@@ -1,28 +1,28 @@
 using Ked.Presentation.Core;
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueuePlayBgmSpec(string clipKey, string fadeDurationToken)
-        => Emit(new PlayBgmCommandSpec
+        => Collect(new PlayBgmCommandSpec
         {
             clipKey = clipKey,
             fadeDuration = YarnDurationParser.Parse(fadeDurationToken)
         });
 
     private void EnqueueStopBgmSpec(string fadeDurationToken)
-        => Emit(new StopBgmCommandSpec
+        => Collect(new StopBgmCommandSpec
         {
             fadeDuration = YarnDurationParser.Parse(fadeDurationToken)
         });
 
     private void EnqueuePlaySfxSpec(string clipKey)
-        => Emit(new PlaySfxCommandSpec { clipKey = clipKey });
+        => Collect(new PlaySfxCommandSpec { clipKey = clipKey });
 
     private void EnqueueStopAllSfxSpec()
-        => Emit(new StopAllSfxCommandSpec());
+        => Collect(new StopAllSfxCommandSpec());
 
     private void EnqueuePlayVoiceSpec(string clipKey)
-        => Emit(new PlayVoiceCommandSpec { clipKey = clipKey });
+        => Collect(new PlayVoiceCommandSpec { clipKey = clipKey });
 
     private void EnqueueStopVoiceSpec()
-        => Emit(new StopVoiceCommandSpec());
+        => Collect(new StopVoiceCommandSpec());
 }

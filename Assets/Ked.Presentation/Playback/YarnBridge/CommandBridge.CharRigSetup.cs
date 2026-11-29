@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueueSetupCharRigSpec(string roleKey, string stageKey, string layerKey)
     {
@@ -12,12 +12,12 @@ public sealed partial class StageCommandParser
         if (string.Equals(stage, PortraitStudio.StageKey, System.StringComparison.Ordinal))
         {
             Debug.LogWarning(
-                $"[StageCommandParser] <<slot {roleKey} {stage}>> 촬영소({stage})에는 대본이 직접 세우지 않는다 — " +
+                $"[YarnCommandBridge] <<slot {roleKey} {stage}>> 촬영소({stage})에는 대본이 직접 세우지 않는다 — " +
                 "대사창 초상은 <<portrait 캐릭터 [포즈] [표정]>>로 세운다. 건너뛴다.");
             return;
         }
 
-        Emit(new SetupCharRigCommandSpec
+        Collect(new SetupCharRigCommandSpec
         {
             roleKey = roleKey,
             rigPrefab = _charRigPrefab,
@@ -36,7 +36,7 @@ public sealed partial class StageCommandParser
             slotOnly = slotOnly
         };
 
-        Emit(castSpec);
+        Collect(castSpec);
 
         EnqueueSetPortraitPoseSpec(roleKey, variantKey);
         EnqueueSetPortraitFaceSpec(roleKey, emotionKey);
@@ -45,7 +45,7 @@ public sealed partial class StageCommandParser
 
     private void EnqueueSetAnchorSpecs(string roleKey, bool resetSlotPos = true,
         bool resetCharPos = true)
-        => Emit(new SetAnchorCommandSpecCharR
+        => Collect(new SetAnchorCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharacterPortrait_VisualOffset,
@@ -54,7 +54,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueMirrorSetSpec(string roleKey, string directionToken)
-        => Emit(new MirrorCharacterCommandSpecCharR
+        => Collect(new MirrorCharacterCommandSpecCharR
         {
             roleKey = roleKey,
             mode = CharacterMirrorModeParser.Parse(directionToken),
@@ -63,14 +63,14 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueSetPortraitPoseSpec(string roleKey, string variantKey)
-        => Emit(new SetPortraitPoseCommandSpecCharR
+        => Collect(new SetPortraitPoseCommandSpecCharR
         {
             roleKey = roleKey,
             variantKey = variantKey,
         });
 
     private void EnqueueSetPortraitFaceSpec(string roleKey, string emotionKey)
-        => Emit(new SetPortraitSpriteCommandSpecCharR
+        => Collect(new SetPortraitSpriteCommandSpecCharR
         {
             roleKey = roleKey,
             portrait = new PortraitIdentity
@@ -93,7 +93,7 @@ public sealed partial class StageCommandParser
         if (!_motions.TryGet(motionName, out MotionClip clip))
         {
             Debug.LogError(
-                $"[StageCommandParser] Unknown motion '{motionName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
+                $"[YarnCommandBridge] Unknown motion '{motionName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
@@ -101,7 +101,7 @@ public sealed partial class StageCommandParser
         if (clip.Rig != MotionRules.CharacterRig)
         {
             Debug.LogError(
-                $"[StageCommandParser] motion '{motionName}'은 '{clip.Rig}' 리그의 모션이다 — 캐릭터 슬롯에 틀 수 없다. 이 커맨드는 재생하지 않는다.");
+                $"[YarnCommandBridge] motion '{motionName}'은 '{clip.Rig}' 리그의 모션이다 — 캐릭터 슬롯에 틀 수 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
@@ -109,15 +109,15 @@ public sealed partial class StageCommandParser
         if (!MotionPlayToken.TryParse(c.Args, 2, out MotionPlay play, out string problem, out string warning))
         {
             Debug.LogError(
-                $"[StageCommandParser] motion '{motionName}': {problem}. 이 커맨드는 재생하지 않는다.");
+                $"[YarnCommandBridge] motion '{motionName}': {problem}. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
         // 침묵 금지 — 범위 밖의 배율은 소리 내고 잘라 낸 값으로 튼다(fade의 알파와 같다).
         if (warning != null)
-            Debug.LogWarning($"[StageCommandParser] motion '{motionName}': {warning}.");
+            Debug.LogWarning($"[YarnCommandBridge] motion '{motionName}': {warning}.");
 
-        Emit(new MotionCommandSpecCharR
+        Collect(new MotionCommandSpecCharR
         {
             roleKey = roleKey,
             clip = clip,
@@ -136,7 +136,7 @@ public sealed partial class StageCommandParser
     {
         Ease ease = YarnEaseParser.Parse(easeToken);
 
-        Emit(new RotateToCommandSpecCharR
+        Collect(new RotateToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharSlot_SwayPivot,
@@ -153,7 +153,7 @@ public sealed partial class StageCommandParser
     {
         Ease ease = YarnEaseParser.Parse(easeToken);
 
-        Emit(new RotateToCommandSpecCharR
+        Collect(new RotateToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharSlot_SwayPivot,
@@ -171,7 +171,7 @@ public sealed partial class StageCommandParser
     {
         Ease ease = YarnEaseParser.Parse(easeToken);
 
-        Emit(new RotateToCommandSpecCharR
+        Collect(new RotateToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharacterPortrait_SwayPivot,
@@ -194,23 +194,23 @@ public sealed partial class StageCommandParser
     {
         if (!NodeTargets.TryGetSlotMove(c.Name, out string nodeId, out Vec2 direction))
         {
-            Debug.LogError($"[StageCommandParser] <<{c.Name}>>은 슬롯의 움직임이 아니다 — 표가 어긋났다. 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>은 슬롯의 움직임이 아니다 — 표가 어긋났다. 이 커맨드는 실행하지 않는다.");
             return;
         }
 
         if (distanceToken == null)
         {
-            Debug.LogError($"[StageCommandParser] <<{c.Name}>>에 거리가 없다 — 거리는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>에 거리가 없다 — 거리는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
             return;
         }
 
         if (!UnitToken.TryParseSignedPixels(distanceToken, UnitToken.DefaultReferenceStageWidth, out float distance))
         {
-            Debug.LogError($"[StageCommandParser] <<{c.Name}>>의 거리를 읽지 못했다 ('{distanceToken}'). 이 커맨드는 실행하지 않는다.");
+            Debug.LogError($"[YarnCommandBridge] <<{c.Name}>>의 거리를 읽지 못했다 ('{distanceToken}'). 이 커맨드는 실행하지 않는다.");
             return;
         }
 
-        Emit(new MoveByCommandSpecCharR
+        Collect(new MoveByCommandSpecCharR
         {
             roleKey = roleKey,
             node = nodeId == NodeTargets.SlotMoveYNodeId ? CharacterRigNode.CharSlot_Move_Y : CharacterRigNode.CharSlot_Move_X,
@@ -225,12 +225,12 @@ public sealed partial class StageCommandParser
     // 노드가 둘이라 스펙도 둘이다(한 노드에 트윈 하나). 포커스는 focus_reset이 걷는다.
     private void EnqueueMoveResetSpec(string roleKey, string durationToken)
     {
-        EmitMoveReset(roleKey, CharacterRigNode.CharSlot_Move_X, durationToken);
-        EmitMoveReset(roleKey, CharacterRigNode.CharSlot_Move_Y, durationToken);
+        CollectMoveReset(roleKey, CharacterRigNode.CharSlot_Move_X, durationToken);
+        CollectMoveReset(roleKey, CharacterRigNode.CharSlot_Move_Y, durationToken);
     }
 
-    private void EmitMoveReset(string roleKey, CharacterRigNode node, string durationToken)
-        => Emit(new MoveByCommandSpecCharR
+    private void CollectMoveReset(string roleKey, CharacterRigNode node, string durationToken)
+        => Collect(new MoveByCommandSpecCharR
         {
             roleKey = roleKey,
             node = node,
@@ -242,15 +242,15 @@ public sealed partial class StageCommandParser
     // place — 슬롯의 본래 자리(Track)를 절대값으로. 그 위의 움직임(left · right · up · down)은 아래의 제 노드다 —
     // place는 쌓인 움직임을 걷지 않는다. 다시 세울 때는 대본이 move_reset을 먼저 적는다(docs/PLAN_move-axes.md M10).
     private void EnqueuePlaceSpec(string roleKey, string xToken, string yToken, string durationToken, string easeToken)
-        => EmitAbsoluteMove(roleKey, CharacterRigNode.CharSlot_Track, xToken, yToken, durationToken, easeToken);
+        => CollectAbsoluteMove(roleKey, CharacterRigNode.CharSlot_Track, xToken, yToken, durationToken, easeToken);
 
     // focus_move — 대화할 때만 서는 자리(포커스 계층의 맨 위). 0 0이 본래 자리다.
     private void EnqueueFocusMoveSpec(string roleKey, string xToken, string yToken, string durationToken, string easeToken)
-        => EmitAbsoluteMove(roleKey, CharacterRigNode.CharFocus_Track, xToken, yToken, durationToken, easeToken);
+        => CollectAbsoluteMove(roleKey, CharacterRigNode.CharFocus_Track, xToken, yToken, durationToken, easeToken);
 
     // focus_rotate — 발밑을 중심으로 기운다. 0이 본래 각도다.
     private void EnqueueFocusRotateSpec(string roleKey, float degree, string durationToken, string easeToken)
-        => Emit(new RotateToCommandSpecCharR
+        => Collect(new RotateToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharFocus_Rotation,
@@ -262,7 +262,7 @@ public sealed partial class StageCommandParser
 
     // focus_scale — 발밑을 중심으로 커진다. 1이 본래 크기다.
     private void EnqueueFocusScaleSpec(string roleKey, float scale, string durationToken, string easeToken)
-        => Emit(new ScaleToCommandSpecCharR
+        => Collect(new ScaleToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharFocus_Scale,
@@ -280,9 +280,9 @@ public sealed partial class StageCommandParser
         EnqueueFocusScaleSpec(roleKey, 1f, durationToken, easeToken);
     }
 
-    private void EmitAbsoluteMove(
+    private void CollectAbsoluteMove(
         string roleKey, CharacterRigNode node, string xToken, string yToken, string durationToken, string easeToken)
-        => Emit(new MoveByCommandSpecCharR
+        => Collect(new MoveByCommandSpecCharR
         {
             roleKey = roleKey,
             node = node,
@@ -293,14 +293,14 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharacterSiblingFrontSpec(string roleKey)
-        => Emit(new SetCharacterSiblingOrderCommandSpecCharR
+        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
         {
             roleKey = roleKey,
             mode = CharacterRigSiblingOrderMode.Front
         });
 
     private void EnqueueCharacterSiblingBackSpec(string roleKey)
-        => Emit(new SetCharacterSiblingOrderCommandSpecCharR
+        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
         {
             roleKey = roleKey,
             mode = CharacterRigSiblingOrderMode.Back

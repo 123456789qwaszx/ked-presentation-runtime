@@ -1,10 +1,10 @@
 using Ked.Presentation.Core;
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     // 덮개 — 이징을 적지 않으면 Linear(덮기 · 걷기는 투명도가 고르게 가는 것이 기본이다).
     // 덮기는 전경이다 — 다 덮일 때까지 기다린다. 걷기는 기다리지 않는다(docs/PLAN_screen-cover.md §3.1).
     private void EnqueueScreenCoverSpec(string presetKey, string durationToken, string easeToken)
-        => Emit(new ScreenCoverCommandSpec
+        => Collect(new ScreenCoverCommandSpec
         {
             wait = true,
             presetKey = ScreenCoverPresetDBSO.NormalizeKey(presetKey),
@@ -13,7 +13,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScreenCoverClearSpec(string durationToken, string easeToken)
-        => Emit(new ScreenCoverCommandSpec
+        => Collect(new ScreenCoverCommandSpec
         {
             clear = true,
             duration = YarnDurationParser.Parse(durationToken),
@@ -21,21 +21,21 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScreenFlashPresetSpec(string presetKey, float intensity)
-        => Emit(new ScreenFlashCommandSpec
+        => Collect(new ScreenFlashCommandSpec
         {
             presetKey = ScreenFlashPresetDBSO.NormalizeKey(presetKey),
             intensity = intensity,
         });
 
     private void EnqueueScreenFlashClearSpec()
-        => Emit(new ScreenFlashCommandSpec
+        => Collect(new ScreenFlashCommandSpec
         {
             presetKey = "clear",
             intensity = 1f,
         });
 
     private void EnqueueScreenVignettePresetSpec(string presetKey, float intensity, string durationToken)
-        => Emit(new ScreenVignetteCommandSpec
+        => Collect(new ScreenVignetteCommandSpec
         {
             presetKey = ScreenVignettePresetDBSO.NormalizeKey(presetKey),
             intensity = intensity,
@@ -43,7 +43,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScreenVignetteClearSpec(string durationToken)
-        => Emit(new ScreenVignetteCommandSpec
+        => Collect(new ScreenVignetteCommandSpec
         {
             presetKey = "clear",
             intensity = 1f,
@@ -51,7 +51,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScreenNoisePresetSpec(string presetKey, float intensity, string durationToken)
-        => Emit(new ScreenNoiseCommandSpec
+        => Collect(new ScreenNoiseCommandSpec
         {
             presetKey = ScreenNoisePresetDBSO.NormalizeKey(presetKey),
             intensity = intensity,
@@ -59,7 +59,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScreenNoiseClearSpec(string durationToken)
-        => Emit(new ScreenNoiseCommandSpec
+        => Collect(new ScreenNoiseCommandSpec
         {
             presetKey = "clear",
             intensity = 1f,

@@ -2,10 +2,10 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueueFadeInSpec(string roleKey, string durationToken)
-        => Emit(new FadeCommandSpecCharR
+        => Collect(new FadeCommandSpecCharR
         {
             node = CharacterRigNode.CharacterPortraitSprite_Root,
             targetAlpha = NodeTargets.FadeInAlpha,
@@ -14,7 +14,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueFadeOutSpec(string roleKey, string durationToken)
-        => Emit(new FadeCommandSpecCharR
+        => Collect(new FadeCommandSpecCharR
         {
             node = CharacterRigNode.CharacterPortraitSprite_Root,
             targetAlpha = NodeTargets.FadeOutAlpha,
@@ -27,9 +27,9 @@ public sealed partial class StageCommandParser
     private void EnqueueFadeToSpec(string roleKey, float alpha, string durationToken)
     {
         if (alpha < 0f || alpha > 1f)
-            Debug.LogWarning($"[StageCommandParser] <<fade>> alpha {alpha}는 [0,1] 밖이다. 잘라 낸다.");
+            Debug.LogWarning($"[YarnCommandBridge] <<fade>> alpha {alpha}는 [0,1] 밖이다. 잘라 낸다.");
 
-        Emit(new FadeCommandSpecCharR
+        Collect(new FadeCommandSpecCharR
         {
             node = CharacterRigNode.CharacterPortraitSprite_Root,
             targetAlpha = NodeTargets.FadeAlpha(alpha),
@@ -39,7 +39,7 @@ public sealed partial class StageCommandParser
     }
 
     private void EnqueueMoveByUnitCharSpec(string roleKey, string xToken, string yToken, string durationToken)
-        => Emit(new MoveByCommandSpecCharR
+        => Collect(new MoveByCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharacterPortrait_Track,
@@ -50,7 +50,7 @@ public sealed partial class StageCommandParser
     // 표정 교체. 밑장을 즉시 갈아끼우는 face와 달리 위 겹을 페이드로 덮었다 걷는다 —
     // 정지 프레임의 결과는 face와 같으므로 코어는 둘을 한 자리에서 접는다.
     private void EnqueueSetEmotionPortraitWipeSpec(string roleKey, string emotion, string durationToken)
-        => Emit(new SetEmotionPortraitWipeCommandSpecCharR
+        => Collect(new SetEmotionPortraitWipeCommandSpecCharR
         {
             roleKey = roleKey,
             portrait = new PortraitIdentity { emotion = emotion },
@@ -61,7 +61,7 @@ public sealed partial class StageCommandParser
     {
         Ease ease = YarnEaseParser.Parse(easeToken);
 
-        Emit(new ScaleToCommandSpecCharR
+        Collect(new ScaleToCommandSpecCharR
         {
             roleKey = roleKey,
             node = CharacterRigNode.CharacterPortrait_ActingScale,

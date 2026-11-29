@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     // shot 계열도 size와 같은 모양이다: 마지막 위치 인자가 이징이고,
     // 미지정이면 스펙 기본값(OutCubic). 해석은 YarnEaseParser 한 자리를 함께 쓴다.
@@ -20,7 +20,7 @@ public sealed partial class StageCommandParser
         if (!TryShotNumber(c, zoomToken, "zoom", out float zoom))
             return;
 
-        Emit(new ShotZoomCommandSpec
+        Collect(new ShotZoomCommandSpec
         {
             zoom = zoom,
             duration = YarnDurationParser.Parse(durationToken),
@@ -33,7 +33,7 @@ public sealed partial class StageCommandParser
         if (!TryShotUnits(c, xToken, yToken, out Vector2 pan))
             return;
 
-        Emit(new ShotPanCommandSpec
+        Collect(new ShotPanCommandSpec
         {
             pan = pan,
             duration = YarnDurationParser.Parse(durationToken),
@@ -47,7 +47,7 @@ public sealed partial class StageCommandParser
         if (!TryShotUnits(c, xToken, yToken, out Vector2 focus))
             return;
 
-        Emit(new ShotFocusCommandSpec
+        Collect(new ShotFocusCommandSpec
         {
             focus = focus,
             duration = YarnDurationParser.Parse(durationToken),
@@ -60,7 +60,7 @@ public sealed partial class StageCommandParser
         if (!TryShotUnits(c, xToken, yToken, out Vector2 track))
             return;
 
-        Emit(new ShotTrackCommandSpec
+        Collect(new ShotTrackCommandSpec
         {
             track = track,
             duration = YarnDurationParser.Parse(durationToken),
@@ -73,7 +73,7 @@ public sealed partial class StageCommandParser
         if (!TryShotNumber(c, dollyToken, "dolly", out float dolly))
             return;
 
-        Emit(new ShotDollyCommandSpec
+        Collect(new ShotDollyCommandSpec
         {
             dolly = dolly,
             duration = YarnDurationParser.Parse(durationToken),
@@ -86,7 +86,7 @@ public sealed partial class StageCommandParser
         if (!TryShotNumber(c, rollToken, "roll", out float roll))
             return;
 
-        Emit(new ShotRollCommandSpec
+        Collect(new ShotRollCommandSpec
         {
             roll = roll,
             duration = YarnDurationParser.Parse(durationToken),
@@ -96,7 +96,7 @@ public sealed partial class StageCommandParser
 
     private void EnqueueShotResetSpec(bool all, string durationToken, string easeToken)
     {
-        Emit(new ShotResetCommandSpec
+        Collect(new ShotResetCommandSpec
         {
             all = all,
             duration = YarnDurationParser.Parse(durationToken),
@@ -111,18 +111,18 @@ public sealed partial class StageCommandParser
         if (!_motions.TryGet(shakeName, out MotionClip clip))
         {
             Debug.LogError(
-                $"[StageCommandParser] Unknown shake '{shakeName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
+                $"[YarnCommandBridge] Unknown shake '{shakeName}' — {MotionLibrary.BundleFileName}에 없다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
         if (clip.Rig != MotionRules.CameraRig)
         {
             Debug.LogError(
-                $"[StageCommandParser] shot_shake '{shakeName}'은 '{clip.Rig}' 리그의 모션이다 — 화면 흔들림은 '{MotionRules.CameraRig}' 리그의 클립이어야 한다. 이 커맨드는 재생하지 않는다.");
+                $"[YarnCommandBridge] shot_shake '{shakeName}'은 '{clip.Rig}' 리그의 모션이다 — 화면 흔들림은 '{MotionRules.CameraRig}' 리그의 클립이어야 한다. 이 커맨드는 재생하지 않는다.");
             return;
         }
 
-        Emit(new ShotShakeCommandSpec { clip = clip, intensity = intensity });
+        Collect(new ShotShakeCommandSpec { clip = clip, intensity = intensity });
     }
 
     // 값 인자 하나(숫자). 생략값이 없다 — 못 읽으면 소리 내고 false.
@@ -134,8 +134,8 @@ public sealed partial class StageCommandParser
         value = 0f;
 
         Debug.LogError(token == null
-            ? $"[StageCommandParser] <<{c.Name}>>에 {what} 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다."
-            : $"[StageCommandParser] <<{c.Name}>>의 {what}이 숫자가 아니다 ('{token}'). 이 커맨드는 실행하지 않는다.");
+            ? $"[YarnCommandBridge] <<{c.Name}>>에 {what} 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다."
+            : $"[YarnCommandBridge] <<{c.Name}>>의 {what}이 숫자가 아니다 ('{token}'). 이 커맨드는 실행하지 않는다.");
 
         return false;
     }
@@ -148,7 +148,7 @@ public sealed partial class StageCommandParser
         if (xToken == null || yToken == null)
         {
             Debug.LogError(
-                $"[StageCommandParser] <<{c.Name}>>에 x · y 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
+                $"[YarnCommandBridge] <<{c.Name}>>에 x · y 값이 없다 — 값 인자는 꼭 적는다. 이 커맨드는 실행하지 않는다.");
             return false;
         }
 
@@ -156,7 +156,7 @@ public sealed partial class StageCommandParser
             !UnitToken.TryParseSignedPixels(yToken, UnitToken.DefaultReferenceStageWidth, out float y))
         {
             Debug.LogError(
-                $"[StageCommandParser] <<{c.Name}>>의 x · y를 읽지 못했다 ('{xToken}' '{yToken}'). 이 커맨드는 실행하지 않는다.");
+                $"[YarnCommandBridge] <<{c.Name}>>의 x · y를 읽지 못했다 ('{xToken}' '{yToken}'). 이 커맨드는 실행하지 않는다.");
             return false;
         }
 

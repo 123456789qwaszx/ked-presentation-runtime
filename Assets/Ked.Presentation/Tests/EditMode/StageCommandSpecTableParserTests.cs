@@ -11,7 +11,7 @@ using Ked.Presentation.Core;
 using NUnit.Framework;
 
 /// <summary>
-/// 명세 표(코어 StageCommandSpecTable) ↔ 무대 파서의 표(StageCommandParser.Table.cs) — 이름 · 인자 수 · 생략값이
+/// 명세 표(코어 StageCommandSpecTable) ↔ 무대 파서의 표(CommandBridge.Table.cs) — 이름 · 인자 수 · 생략값이
 /// 어긋나면 여기서 실패한다(ked-story-tools docs/PLAN.md §4.1 · 소유자 D4).
 ///
 /// 파서의 표는 이름마다 람다라 인자 자리와 생략값이 데이터로 없다. 파서는 고치지 않기로 했으므로
@@ -25,11 +25,11 @@ public sealed class StageCommandSpecTableParserTests
     private static readonly Dictionary<string, string> HandChecked = new()
     {
         ["size"] =
-            "(p,c)=>{boolkeepY=SizeToken.IsKeepY(c.Arg(2));inttail=keepY?3:2;" +
-            "p.EnqueueDepthAtPresetSpec(c.Arg(0),c.Arg(1),keepY,c.Arg(tail,DefaultDepthDurationToken),c.Arg(tail+1,\"\"));},",
+            "c=>{boolkeepY=SizeToken.IsKeepY(c.Arg(2));inttail=keepY?3:2;" +
+            "EnqueueDepthAtPresetSpec(c.Arg(0),c.Arg(1),keepY,c.Arg(tail,DefaultDepthDurationToken),c.Arg(tail+1,\"\"));},",
 
         // 이름 뒤의 낱말 둘(읽는 법 · flip)이 자리를 민다 — 핸들러가 인자 전부를 MotionPlayToken에 넘긴다.
-        ["motion"] = "(p,c)=>p.EnqueueMotionSpec(c),",
+        ["motion"] = "c=>EnqueueMotionSpec(c),",
     };
 
     // ── 생략값이 글자가 아니라 상수인 것 — 이름 → 값 ────────────────────────────────
@@ -45,7 +45,7 @@ public sealed class StageCommandSpecTableParserTests
     [Test]
     public void 이름_집합이_같다()
     {
-        string[] parser = StageCommandParser.CommandNames.OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        string[] parser = new YarnCommandBridge(null).CommandNames.OrderBy(n => n, StringComparer.Ordinal).ToArray();
         string[] queued = Specs.All.Where(s => !s.Immediate).Select(s => s.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
 
         Assert.That(parser.Except(queued), Is.Empty,
@@ -59,7 +59,7 @@ public sealed class StageCommandSpecTableParserTests
     {
         // 브리지가 쌓지 않고 바로 실행한다 — <<at 이름 …>>으로 적으면 파서로 넘어가 모르는 명령이 된다.
         foreach (StageCommandSpec spec in Specs.All.Where(s => s.Immediate))
-            Assert.That(StageCommandParser.Knows(spec.Name), Is.False, spec.Name);
+            Assert.That(new YarnCommandBridge(null).Knows(spec.Name), Is.False, spec.Name);
     }
 
     [Test]
@@ -67,7 +67,7 @@ public sealed class StageCommandSpecTableParserTests
     {
         // 원문을 읽는 손이 항목을 빠뜨리지 않는가 — 아래 대조의 전제다.
         Assert.That(ReadTable().Keys.OrderBy(n => n, StringComparer.Ordinal),
-            Is.EqualTo(StageCommandParser.CommandNames.OrderBy(n => n, StringComparer.Ordinal)));
+            Is.EqualTo(new YarnCommandBridge(null).CommandNames.OrderBy(n => n, StringComparer.Ordinal)));
     }
 
     [Test]
@@ -159,7 +159,7 @@ public sealed class StageCommandSpecTableParserTests
     {
         // 파서 표에는 pause의 생략값이 없다 — 핸들러가 제 값으로 간다. 줄 읽기(지연의 셈)가 같은 값을 써야 한다.
         List<CommandSpecBase> output = new();
-        Assert.That(new StageCommandParser(null).TryParse(new StageCommand("pause", Array.Empty<string>()), output), Is.True);
+        Assert.That(new YarnCommandBridge(null).TryParse(new StageCommand("pause", Array.Empty<string>()), output), Is.True);
 
         Assert.That(output, Has.Count.EqualTo(1));
         Assert.That(((WaitCommandSpec)output[0]).duration, Is.EqualTo(YarnLineReader.DefaultPauseSeconds).Within(1e-6f));
@@ -200,8 +200,8 @@ public sealed class StageCommandSpecTableParserTests
 
     private static string PrivateConst(string name)
     {
-        FieldInfo field = typeof(StageCommandParser).GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
-        Assert.That(field, Is.Not.Null, $"StageCommandParser.{name}이 없다 — 표의 원문이 바뀌었다");
+        FieldInfo field = typeof(YarnCommandBridge).GetField(name, BindingFlags.NonPublic | BindingFlags.Static);
+        Assert.That(field, Is.Not.Null, $"YarnCommandBridge.{name}이 없다 — 표의 원문이 바뀌었다");
         return (string)field.GetRawConstantValue();
     }
 
@@ -209,11 +209,11 @@ public sealed class StageCommandSpecTableParserTests
     private static string TablePath([CallerFilePath] string thisFile = "")
     {
         string beside = Path.GetFullPath(Path.Combine(
-            Path.GetDirectoryName(thisFile) ?? "", "..", "..", "Stage", "Grammar", "StageCommandParser.Table.cs"));
+            Path.GetDirectoryName(thisFile) ?? "", "..", "..", "Playback", "YarnBridge", "CommandBridge.Table.cs"));
 
         return File.Exists(beside)
             ? beside
-            : Path.GetFullPath(Path.Combine("Assets", "Ked.Presentation", "Stage", "Grammar", "StageCommandParser.Table.cs"));
+            : Path.GetFullPath(Path.Combine("Assets", "Ked.Presentation", "Playback", "YarnBridge", "CommandBridge.Table.cs"));
     }
 
     private static Dictionary<string, TableEntry> ReadTable()
@@ -223,8 +223,8 @@ public sealed class StageCommandSpecTableParserTests
 
         string source = StripComments(File.ReadAllText(path));
 
-        int open = source.IndexOf("Table = new", StringComparison.Ordinal);
-        Assert.That(open, Is.GreaterThanOrEqualTo(0), "파서 표(Table = new …)를 찾지 못했다");
+        int open = source.IndexOf("BuildTable() => new", StringComparison.Ordinal);
+        Assert.That(open, Is.GreaterThanOrEqualTo(0), "커맨드 표(BuildTable() => new …)를 찾지 못했다");
 
         int bodyStart = source.IndexOf('{', open);
         int bodyEnd = MatchingBrace(source, bodyStart);

@@ -251,7 +251,7 @@ public partial class SampleBootstrap
         _motions = LoadMotions();
 
         // 배경(bg_*)도 캐릭터 리그로 선다 — 캐스팅하지 않은 슬롯. 리그 프리팹은 하나다.
-        // 그림 팝업은 파서가 그림 리그로 푼다 — 프리셋(배율 · 페이드 길이)은 파서가 읽는다.
+        // 그림 팝업은 브리지가 그림 리그로 푼다 — 프리셋(배율 · 페이드 길이)은 브리지가 읽는다.
         if (popupPreset == null)
         {
             Debug.LogWarning(
@@ -259,15 +259,14 @@ public partial class SampleBootstrap
                 "Create › Ked › Presentation › Popup Preset으로 에셋을 만들어 조립에 연결하면 런타임에서 편집할 수 있다.");
         }
 
-        StageCommandParser stageCommandParser = new(
+        YarnCommandBridge commandBridge = new(
             rigPrefab,
             _motions,
             popupPreset);
 
-        YarnCommandBridge commandBridge = new(
+        commandBridge.Bind(
             dialogueRunner,
             yarnPlaybackDriver,
-            stageCommandParser,
             _presentationStage,
             dialogueBoxPresentationController);
 

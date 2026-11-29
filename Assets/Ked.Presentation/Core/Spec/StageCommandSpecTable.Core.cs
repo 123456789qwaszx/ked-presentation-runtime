@@ -5,7 +5,7 @@ namespace Ked.Presentation.Core
     public sealed partial class StageCommandSpecTable
     {
         // ── 이 저장소의 어휘 ─────────────────────────────────────────────────────
-        // 무대 파서의 표(Stage/Grammar/StageCommandParser.Table.cs)와 이름 · 인자 수 · 생략값이 같아야 한다 —
+        // 무대 파서의 표(Stage/Grammar/YarnCommandBridge의 표(CommandBridge.Table.cs).cs)와 이름 · 인자 수 · 생략값이 같아야 한다 —
         // 어긋나면 EditMode 시험(StageCommandSpecTableParserTests)이 실패한다. 파서 표에 커맨드를 더하면
         // 여기에 종류와 인자 칸을 적어야 지나간다.
         //

@@ -177,7 +177,8 @@ Yarn Spinner를 기반으로 제작한 **비주얼 노벨 화면 연출 런타�
 ### 4. 연출 명령과 실행 구조
 
 * `Assets/Ked.CommandExecutor/` — 실행기(커맨드 수명 · 스텝 스코프 · 압축 정책 포트). 분리본 ked-command-executor가 따라간다
-* `Assets/Ked.Presentation/Stage/Grammar/` — 대본 커맨드 파서(`StageCommandParser`) · 낱말 해석
+* `Assets/Ked.Presentation/Playback/YarnBridge/` — 대본 커맨드가 들어오는 곳(`YarnCommandBridge`) — 커맨드 표(`CommandBridge.Table.cs`)와 영역별 함수
+* `Assets/Ked.Presentation/Stage/Grammar/` — 낱말 해석(`Tokens/`) · 그림 팝업 프리셋
 * `Assets/Ked.Presentation/Stage/{Character,Shot,ScreenEffect,Audio,Control}/` — 기능마다 시스템과 그 커맨드 · 팩토리
 * `Assets/Ked.Presentation/Stage/` — 무대 실행 층(리그 · 샷 · 화면 효과 · 오디오, 뿌리의 `PresentationStage`가 무대 하나의 상태)
 

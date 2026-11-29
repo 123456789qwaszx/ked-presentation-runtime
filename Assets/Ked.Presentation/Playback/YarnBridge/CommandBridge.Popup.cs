@@ -16,7 +16,7 @@ using UnityEngine;
 /// 열린 팝업에 다시 popup을 쓰면 그림 리그를 새로 세운다 — 새 그림이 페이드 인한다.
 /// 폴드 밖이다(outsideFold) — 코어는 팝업 표(Popups)로만 안다.
 /// </summary>
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     /// <summary>그 무대의 팝업 그림 리그의 슬롯 키(예: stage02_popup).</summary>
     public static string PopupSlotKey(string stageKey) => $"{stageKey}_popup";
@@ -31,26 +31,26 @@ public sealed partial class StageCommandParser
 
         if (StageRoles.Of(stageKey) == StageRole.Main)
         {
-            Debug.LogWarning($"[StageCommandParser] <<popup>> 본 무대({stageKey})에는 그림 팝업을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
+            Debug.LogWarning($"[YarnCommandBridge] <<popup>> 본 무대({stageKey})에는 그림 팝업을 열 수 없다 — 덮는 무대(stage01 · stage02)에 쓴다. 건너뛴다.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(pictureKey))
         {
-            Debug.LogWarning("[StageCommandParser] <<popup>>에 그림 키가 없다. 건너뛴다.");
+            Debug.LogWarning("[YarnCommandBridge] <<popup>>에 그림 키가 없다. 건너뛴다.");
             return;
         }
 
         if (!(scale > 0f))
         {
-            Debug.LogWarning($"[StageCommandParser] <<popup>> 배율은 0보다 커야 한다 ({scale}). 1로 간다.");
+            Debug.LogWarning($"[YarnCommandBridge] <<popup>> 배율은 0보다 커야 한다 ({scale}). 1로 간다.");
             scale = 1f;
         }
 
         string slotKey = PopupSlotKey(stageKey);
         float pictureScale = PopupPictureScale * scale;
 
-        Emit(new SetupCharRigCommandSpec
+        Collect(new SetupCharRigCommandSpec
         {
             roleKey = slotKey,
             rigPrefab = _charRigPrefab,
@@ -60,7 +60,7 @@ public sealed partial class StageCommandParser
             outsideFold = true,
         });
 
-        Emit(new SetSpriteCommandSpecCharR
+        Collect(new SetSpriteCommandSpecCharR
         {
             roleKey = slotKey,
             node = CharacterRigNode.CharacterPortraitSprite_Image,
@@ -70,7 +70,7 @@ public sealed partial class StageCommandParser
             raycastTarget = false,
         });
 
-        Emit(new MoveByCommandSpecCharR
+        Collect(new MoveByCommandSpecCharR
         {
             roleKey = slotKey,
             node = CharacterRigNode.CharSlot_Track,
@@ -79,7 +79,7 @@ public sealed partial class StageCommandParser
             duration = 0f,
         });
 
-        Emit(new ScaleToCommandSpecCharR
+        Collect(new ScaleToCommandSpecCharR
         {
             roleKey = slotKey,
             node = CharacterRigNode.CharacterPortrait_ActingScale,
@@ -87,7 +87,7 @@ public sealed partial class StageCommandParser
             duration = 0f,
         });
 
-        Emit(new FadeCommandSpecCharR
+        Collect(new FadeCommandSpecCharR
         {
             roleKey = slotKey,
             node = CharacterRigNode.CharacterPortraitSprite_Root,
@@ -103,11 +103,11 @@ public sealed partial class StageCommandParser
 
         if (StageRoles.Of(stageKey) == StageRole.Main)
         {
-            Debug.LogWarning($"[StageCommandParser] <<popup_close>> 본 무대({stageKey})에는 그림 팝업이 없다. 건너뛴다.");
+            Debug.LogWarning($"[YarnCommandBridge] <<popup_close>> 본 무대({stageKey})에는 그림 팝업이 없다. 건너뛴다.");
             return;
         }
 
-        Emit(new FadeCommandSpecCharR
+        Collect(new FadeCommandSpecCharR
         {
             roleKey = PopupSlotKey(stageKey),
             node = CharacterRigNode.CharacterPortraitSprite_Root,

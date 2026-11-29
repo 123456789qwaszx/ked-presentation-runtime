@@ -18,7 +18,7 @@ using UnityEngine;
 ///
 /// bg_size · bg_place · bg_slot00/01/02는 두지 않는다 — 크기는 bg_scale, 무대 · 층은 bg_spawn의 인자다.
 /// </summary>
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private const float BackgroundDefaultDurationSeconds = 0.4f;
 
@@ -32,7 +32,7 @@ public sealed partial class StageCommandParser
         string stage,
         float layerDepth)
     {
-        Emit(new SetupCharRigCommandSpec
+        Collect(new SetupCharRigCommandSpec
         {
             roleKey = rigKey,
             rigPrefab = _charRigPrefab,
@@ -49,7 +49,7 @@ public sealed partial class StageCommandParser
     }
 
     private void EnqueueSetBackgroundSpriteSpec(string rigKey, string spriteKey)
-        => Emit(new SetSpriteCommandSpecCharR
+        => Collect(new SetSpriteCommandSpecCharR
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharacterPortraitSprite_Image,
@@ -60,7 +60,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueFadeInBackgroundDslSpec(string rigKey, string durationToken)
-        => Emit(new FadeCommandSpecCharR
+        => Collect(new FadeCommandSpecCharR
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharacterPortraitSprite_Root,
@@ -69,7 +69,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueFadeOutBackgroundDslSpec(string rigKey, string durationToken)
-        => Emit(new FadeCommandSpecCharR
+        => Collect(new FadeCommandSpecCharR
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharacterPortraitSprite_Root,
@@ -78,7 +78,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueMoveBackgroundDslSpec(string rigKey, string xToken, string yToken, string durationToken)
-        => Emit(new MoveByCommandSpecCharR
+        => Collect(new MoveByCommandSpecCharR
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharSlot_Track,
@@ -89,7 +89,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueScaleBackgroundDslSpec(string rigKey, float scale, string durationToken)
-        => Emit(new ScaleToCommandSpecCharR
+        => Collect(new ScaleToCommandSpecCharR
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharacterPortrait_ActingScale,

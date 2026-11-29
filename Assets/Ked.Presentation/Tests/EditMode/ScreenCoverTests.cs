@@ -208,7 +208,7 @@ public class ScreenCoverTests
     {
         List<CommandSpecBase> output = new();
 
-        Assert.IsTrue(new StageCommandParser(null).TryParse(new StageCommand("screen_cover", new string[0], "test.yarn:1"), output));
+        Assert.IsTrue(new YarnCommandBridge(null).TryParse(new StageCommand("screen_cover", new string[0], "test.yarn:1"), output));
 
         ScreenCoverCommandSpec spec = (ScreenCoverCommandSpec)output[0];
         Assert.IsFalse(spec.clear);
@@ -222,7 +222,7 @@ public class ScreenCoverTests
     public void 문법_덮기와_걷기의_인자()
     {
         List<CommandSpecBase> output = new();
-        StageCommandParser parser = new(null);
+        YarnCommandBridge parser = new(null);
 
         Assert.IsTrue(parser.TryParse(new StageCommand("screen_cover", new[] { "white", "0.3s", "OutSine" }, "test.yarn:1"), output));
         Assert.IsTrue(parser.TryParse(new StageCommand("screen_cover_clear", new[] { "0.8s" }, "test.yarn:2"), output));

@@ -1,8 +1,8 @@
 using Ked.Presentation.Core;
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueueCharVisualPresetSpec(string roleKey, string presetKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR 
+        => Collect(new CharVisualFocusCommandSpecCharR 
         { 
             roleKey = roleKey,
             presetKey = CharacterVisualFocusPresetKeyParser.Parse(presetKey),
@@ -11,7 +11,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharFocusSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "focus",
             
@@ -21,7 +21,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharDefocusSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "defocus",
             
@@ -31,7 +31,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharDimSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "dim",
             
@@ -41,7 +41,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharSilhouetteSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "silhouette",
             
@@ -51,7 +51,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharInnerRimSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "inner_rim",
             
@@ -61,7 +61,7 @@ public sealed partial class StageCommandParser
         });
 
     private void EnqueueCharOuterRimSpec(string roleKey, float intensity, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "outer_rim",
             
@@ -71,7 +71,7 @@ public sealed partial class StageCommandParser
         });
     
     private void EnqueueCharRigVisualClearSpec(string roleKey, string durationToken)
-        => Emit(new CharVisualFocusCommandSpecCharR
+        => Collect(new CharVisualFocusCommandSpecCharR
         {
             presetKey = "clear",
             

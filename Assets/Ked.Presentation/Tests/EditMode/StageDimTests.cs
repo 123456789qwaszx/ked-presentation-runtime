@@ -142,7 +142,7 @@ public class StageDimTests
     private static List<CommandSpecBase> Parse(string name, params string[] args)
     {
         List<CommandSpecBase> output = new();
-        Assert.IsTrue(new StageCommandParser(null).TryParse(new StageCommand(name, args, "test.yarn:1"), output));
+        Assert.IsTrue(new YarnCommandBridge(null).TryParse(new StageCommand(name, args, "test.yarn:1"), output));
         return output;
     }
 

@@ -7,20 +7,20 @@
 | 폴더 | 어셈블리 | 하는 일 | 참조 |
 |---|---|---|---|
 | `Core/` | `Ked.Presentation.Core` | 계산. 커맨드가 끝나면 노드가 어떤 값이어야 하는가(`NodeTargets` · `ShotIntents`), 커맨드를 정지 프레임으로 접는 리듀서, 대본 낱말(`12fr` · `2u`), 이징·모션 수학, 튜닝 형식. 순수 C#(엔진 참조 0)이라 저작 툴과 같은 코드를 쓴다 | 없음 |
-| `Stage/` | `Ked.Presentation.Stage` | 무대 실행. 캐릭터·무대 리그, 대본 문법의 뜻(`StageCommandParser`), 커맨드와 트윈, 샷, 화면 효과, 오디오. 리그 프리팹 · 셰이더 · 프리셋 기본값도 여기 있다 | Core · Ked.CommandExecutor · DOTween |
+| `Stage/` | `Ked.Presentation.Stage` | 무대 실행. 캐릭터·무대 리그, 커맨드와 트윈, 샷, 화면 효과, 오디오. 리그 프리팹 · 셰이더 · 프리셋 기본값도 여기 있다 | Core · Ked.CommandExecutor · DOTween |
 | `Playback/` | `Ked.Presentation.Playback` | 대사 재생. Yarn 연결, 대사창·줄 표시, 진행 입력·자동·스킵, 되감기·백로그(연출 기억), 등가성 하네스 | Core · Stage · Ked.CommandExecutor · Yarn Spinner · TMP · UGUI |
 | `Editor/` | `Ked.Presentation.Editor` | 에디터 도구. 튜닝·모션 내보내기, 초상 DB 빌더 | Core · Stage |
 | `Tests/EditMode/` | `Ked.Presentation.Tests.EditMode` | EditMode 테스트(Unity 계산과의 대조 포함) | Core · Stage · Editor |
 
 ## Stage 안 — 기능 하나에 폴더 하나
 
-시스템과 그것을 움직이는 커맨드가 같은 폴더에 산다. 예외는 대본 문법의 뜻 하나(`Grammar/`)다.
+시스템과 그것을 움직이는 커맨드가 같은 폴더에 산다. 대본의 커맨드를 스펙으로 푸는 곳은 `Playback/YarnBridge/`의 `YarnCommandBridge`다(표 `CommandBridge.Table.cs` + 영역별 함수).
 
 | 폴더 | 무엇 |
 |---|---|
 | `PresentationStage.cs` | 무대 하나의 상태 — 모든 기능의 입구 |
 | `IntentTransition.cs` | 의도 하나를 따라가는 전환 — 샷 · 화면 효과 · 블러 · 캐릭터 스타일이 함께 쓴다 |
-| `Grammar/` | 대본 → 스펙. `StageCommandParser`(표 + 기능별 partial), `Tokens/` 낱말 해석, 그림 팝업 프리셋(파서가 그림 리그로 풀 때 읽는다) |
+| `Grammar/` | `Tokens/` 낱말 해석(시간 · 거리 · 숫자 토큰), 그림 팝업 프리셋(브리지가 그림 리그로 풀 때 읽는다) |
 | `StageRig/` | 무대 리그 — Stage00/01/02 · 카메라 · 깊이 층 · 층의 어둡기 판 · 마운트, 마스크(`Mask/` — stage_mask), 그 커맨드(`Commands/`) |
 | `StageFrame/` | 무대 틀 — 무대 루트 바깥의 창(컷인의 팝 · 회전, `CutIn/`), 그 커맨드. 컷인 판 · 그림 팝업은 무대 안의 리그다 |
 | `Character/` | 캐릭터 리그 — `Rig/` 스키마·빌더·레지스트리 · `Portrait/` 초상 · `Placement/` 정착 장부·초점·배치·깊이 계산 · `Visual/` 비주얼 · `Motion/` 모션 클립 · `Commands/` |

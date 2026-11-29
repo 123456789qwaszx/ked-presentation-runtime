@@ -2,7 +2,7 @@ using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private const string DefaultDepthDurationToken = "13fr";
     
@@ -37,7 +37,7 @@ public sealed partial class StageCommandParser
             if (!CharacterDepthPresetParser.TryParse(depthArg, out CharacterDepthKey preset))
             {
                 Debug.LogWarning(
-                    $"[StageCommandParser] Unknown depth preset '{depthArg}'. " +
+                    $"[YarnCommandBridge] Unknown depth preset '{depthArg}'. " +
                     $"Fallback to '{CharacterDepthKey.Mid}'.");
 
                 preset = CharacterDepthKey.Mid;
@@ -49,14 +49,14 @@ public sealed partial class StageCommandParser
         Ease ease = YarnEaseParser.Parse(easeToken);
         spec.ease = ease;
 
-        Emit(spec);
+        Collect(spec);
     }
 
     private void EnqueueDepthResetSpec(string roleKey, float duration, string easeToken)
     {
         Ease ease = YarnEaseParser.Parse(easeToken);
 
-        Emit(new SetDepthCommandSpecCharR
+        Collect(new SetDepthCommandSpecCharR
         {
             roleKey = roleKey,
             preset = CharacterDepthKey.Mid,

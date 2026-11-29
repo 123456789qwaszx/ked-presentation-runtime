@@ -17,19 +17,19 @@ using UnityEngine;
 /// portrait를 다시 쓰면 초상 리그를 새로 세운다(인물을 바꾼다).
 /// 폴드 밖이다(outsideFold) — 코어는 초상 인물을 모른다. 컷인 판 · 팝업 그림과 같은 줄이다.
 /// </summary>
-public sealed partial class StageCommandParser
+public sealed partial class YarnCommandBridge
 {
     private void EnqueuePortraitOpenSpec(string characterKey, string variantKey, string emotionKey)
     {
         if (string.IsNullOrWhiteSpace(characterKey))
         {
-            Debug.LogWarning("[StageCommandParser] <<portrait>>에 캐릭터 키가 없다. 건너뛴다.");
+            Debug.LogWarning("[YarnCommandBridge] <<portrait>>에 캐릭터 키가 없다. 건너뛴다.");
             return;
         }
 
         string slotKey = PortraitStudio.SlotKey;
 
-        Emit(new SetupCharRigCommandSpec
+        Collect(new SetupCharRigCommandSpec
         {
             roleKey = slotKey,
             rigPrefab = _charRigPrefab,
@@ -41,7 +41,7 @@ public sealed partial class StageCommandParser
         EnqueueCastCharacterSpec(slotKey, characterKey.Trim(), variantKey, emotionKey, slotOnly: true);
 
         // 새 리그의 그림 루트는 알파 0으로 선다 — 바로 연다. 대사창이 보일 때만 화면에 나오므로 페이드는 대사창의 것이다.
-        Emit(new FadeCommandSpecCharR
+        Collect(new FadeCommandSpecCharR
         {
             roleKey = slotKey,
             node = CharacterRigNode.CharacterPortraitSprite_Root,
@@ -52,7 +52,7 @@ public sealed partial class StageCommandParser
 
     // 세우지 않고 닫으면 초상 리그가 없다 — 브리지의 대상 확인이 경고하고 건너뛴다.
     private void EnqueuePortraitCloseSpec()
-        => Emit(new FadeCommandSpecCharR
+        => Collect(new FadeCommandSpecCharR
         {
             roleKey = PortraitStudio.SlotKey,
             node = CharacterRigNode.CharacterPortraitSprite_Root,

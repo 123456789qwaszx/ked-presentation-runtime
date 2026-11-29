@@ -125,7 +125,7 @@ namespace Ked.Presentation.Tests
         private static List<CommandSpecBase> Parse(StageCommand cmd)
         {
             List<CommandSpecBase> output = new();
-            Assert.That(new StageCommandParser(null).TryParse(cmd, output), Is.True, cmd.Name);
+            Assert.That(new YarnCommandBridge(null).TryParse(cmd, output), Is.True, cmd.Name);
             return output;
         }
 
@@ -151,7 +151,7 @@ namespace Ked.Presentation.Tests
         public void emoji의_쪽이_모르는_낱말이면_소리_내고_세우지_않는다()
         {
             // left · right는 받지 않는다 — 기준이 정의 하나라 인물이 어느 쪽을 보든 뜻이 같은 flip만 둔다(PLAN_emoji-side.md Q1).
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("StageCommandParser.*쪽은 생략하거나 'flip'"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("YarnCommandBridge.*쪽은 생략하거나 'flip'"));
 
             Assert.That(Parse(Cmd("emoji", "harin", "star", "left")), Is.Empty);
         }

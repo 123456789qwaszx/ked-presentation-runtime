@@ -11,7 +11,7 @@ public class StageCommandParserTests
 {
     private static StageCommand Cmd(string name, params string[] args) => new(name, args, "test.yarn:1");
 
-    private static List<CommandSpecBase> Parse(StageCommandParser parser, StageCommand cmd)
+    private static List<CommandSpecBase> Parse(YarnCommandBridge parser, StageCommand cmd)
     {
         List<CommandSpecBase> output = new();
         Assert.IsTrue(parser.TryParse(cmd, output), $"{cmd}를 몰라서는 안 된다");
@@ -19,19 +19,19 @@ public class StageCommandParserTests
     }
 
     // 리그 프리팹 없이(모션도 없이) 세운다. 배경도 캐릭터 리그다.
-    private static StageCommandParser NewParser() => new(null);
+    private static YarnCommandBridge NewParser() => new(null);
 
     [Test]
     public void 표에_있는_이름을_안다()
     {
-        Assert.IsTrue(StageCommandParser.Knows("place"));
-        Assert.IsTrue(StageCommandParser.Knows("left"));
-        Assert.IsTrue(StageCommandParser.Knows("stage_mask"));
-        Assert.IsTrue(StageCommandParser.Knows("pause"));
-        Assert.IsFalse(StageCommandParser.Knows("1fr"), "프레임 별칭은 걷었다 — <<pause 1fr>>(docs/PLAN_line-beat.md D4)");
-        Assert.IsFalse(StageCommandParser.Knows("24fr"));
-        Assert.IsFalse(StageCommandParser.Knows("surface_reset"), "대사창은 무대 커맨드가 아니다");
-        Assert.IsFalse(StageCommandParser.Knows(null));
+        Assert.IsTrue(NewParser().Knows("place"));
+        Assert.IsTrue(NewParser().Knows("left"));
+        Assert.IsTrue(NewParser().Knows("stage_mask"));
+        Assert.IsTrue(NewParser().Knows("pause"));
+        Assert.IsFalse(NewParser().Knows("1fr"), "프레임 별칭은 걷었다 — <<pause 1fr>>(docs/PLAN_line-beat.md D4)");
+        Assert.IsFalse(NewParser().Knows("24fr"));
+        Assert.IsFalse(NewParser().Knows("surface_reset"), "대사창은 무대 커맨드가 아니다");
+        Assert.IsFalse(NewParser().Knows(null));
     }
 
     // 인자 하나를 이름에 박아 다시 부르는 이름은 없다.
@@ -50,15 +50,15 @@ public class StageCommandParserTests
     [TestCase("ui_patch")]
     public void 걷은_별칭은_모른다(string name)
     {
-        Assert.IsFalse(StageCommandParser.Knows(name));
+        Assert.IsFalse(NewParser().Knows(name));
     }
 
     [Test]
     public void 리그를_다른_무대_층으로_옮기는_커맨드는_없다()
     {
         // 리그는 slot이 세운 무대 · 층에 산다. 다른 자리에 서려면 fade_out 뒤 새 slot(2026-11-06).
-        Assert.IsFalse(StageCommandParser.Knows("char_to"));
-        Assert.IsFalse(StageCommandParser.Knows("char_to_s1"));
+        Assert.IsFalse(NewParser().Knows("char_to"));
+        Assert.IsFalse(NewParser().Knows("char_to_s1"));
     }
 
     [TestCase("char_visual")]
@@ -71,7 +71,7 @@ public class StageCommandParserTests
     [TestCase("char_visual_clear")]
     public void 남긴_예외는_안다(string name)
     {
-        Assert.IsTrue(StageCommandParser.Knows(name));
+        Assert.IsTrue(NewParser().Knows(name));
     }
 
     [Test]
@@ -136,7 +136,7 @@ public class StageCommandParserTests
         // 무대를 읽어 값을 푸는 것 · 이름 하나가 여럿을 내는 것은 커맨드가 아니다. 노드와 함께 사라진 커맨드도 있다.
         // 블러의 초점은 depth_focus_on · depth_focus_clear로 이름을 바꿨다(docs/PLAN_rig-layers.md §4).
         // move_by · slide_in · slide_out은 별칭 없이 걷었다 — 자리는 place, 그 위의 움직임은 left · right · up · down(docs/PLAN_move-axes.md).
-        Assert.IsFalse(StageCommandParser.Knows(name));
+        Assert.IsFalse(NewParser().Knows(name));
     }
 
     [Test]
@@ -251,8 +251,8 @@ public class StageCommandParserTests
     [Test]
     public void depth_focus_on은_블러의_초점이다()
     {
-        Assert.IsTrue(StageCommandParser.Knows("depth_focus_on"));
-        Assert.IsTrue(StageCommandParser.Knows("depth_focus_clear"));
+        Assert.IsTrue(NewParser().Knows("depth_focus_on"));
+        Assert.IsTrue(NewParser().Knows("depth_focus_clear"));
         Assert.IsInstanceOf<DepthFocusCommandSpecCharR>(Parse(NewParser(), Cmd("depth_focus_on", "c1"))[0]);
     }
 
@@ -364,7 +364,7 @@ public class StageCommandParserTests
     {
         // 판 그림은 배경처럼 그 무대의 far 층에 서는 리그다 — 무대 안이라 마스크가 판까지 자른다(docs/PLAN_stage-visibility.md §3.2).
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage02", "pink_stars", "-16u", "1.25u", "0.86"));
-        string key = StageCommandParser.CutInPanelSlotKey("stage02");
+        string key = YarnCommandBridge.CutInPanelSlotKey("stage02");
 
         Assert.AreEqual(6, specs.Count);
 
@@ -475,7 +475,7 @@ public class StageCommandParserTests
     {
         // 팝업은 그림 하나다 — 배경처럼 그 무대의 close 층에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim으로 깐다.
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "stage02", "sample_letter", "2u", "-1.5u", "1.2"));
-        string key = StageCommandParser.PopupSlotKey("stage02");
+        string key = YarnCommandBridge.PopupSlotKey("stage02");
 
         Assert.AreEqual(5, specs.Count);
 
@@ -590,7 +590,7 @@ public class StageCommandParserTests
     [Test]
     public void 숫자가_아닌_숫자_인자는_경고하고_생략값으로_간다()
     {
-        LogAssert.Expect(LogType.Warning, new Regex("StageCommandParser.*숫자가 아니다"));
+        LogAssert.Expect(LogType.Warning, new Regex("YarnCommandBridge.*숫자가 아니다"));
 
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("rotate_by", "c1", "abc"));
 
@@ -602,7 +602,7 @@ public class StageCommandParserTests
     [Test]
     public void shot_축_명령은_그_축의_값을_절대값으로_싣는다()
     {
-        StageCommandParser parser = NewParser();
+        YarnCommandBridge parser = NewParser();
 
         Assert.AreEqual(3f, ((ShotZoomCommandSpec)Parse(parser, Cmd("shot_zoom", "3"))[0]).zoom, 1e-6f);
         Assert.AreEqual(new Vector2(80f, -20f), ((ShotPanCommandSpec)Parse(parser, Cmd("shot_pan", "2u", "-0.5u"))[0]).pan);
@@ -620,7 +620,7 @@ public class StageCommandParserTests
     [Test]
     public void shot_reset은_렌즈만_shot_reset_all은_통째로다()
     {
-        StageCommandParser parser = NewParser();
+        YarnCommandBridge parser = NewParser();
 
         Assert.IsFalse(((ShotResetCommandSpec)Parse(parser, Cmd("shot_reset", "0fr"))[0]).all);
         Assert.IsTrue(((ShotResetCommandSpec)Parse(parser, Cmd("shot_reset_all", "0fr"))[0]).all);
@@ -631,7 +631,7 @@ public class StageCommandParserTests
     public void 값이_빠진_shot_명령은_소리_내고_아무것도_내지_않는다()
     {
         // 뜻 없는 생략값(zoom 1 · x 2.5u)으로 조용히 가지 않는다. 코어 폴드도 같은 줄을 Unhandled로 남긴다.
-        StageCommandParser parser = NewParser();
+        YarnCommandBridge parser = NewParser();
 
         StageCommand[] broken =
         {
@@ -646,7 +646,7 @@ public class StageCommandParserTests
 
         foreach (StageCommand cmd in broken)
         {
-            LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*이 커맨드는 실행하지 않는다"));
+            LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*이 커맨드는 실행하지 않는다"));
 
             Assert.AreEqual(0, Parse(parser, cmd).Count, cmd.ToString());
         }
@@ -684,7 +684,7 @@ public class StageCommandParserTests
             ""channels"": [ { ""node"": ""CharacterPortrait_Track_Move"", ""kind"": ""position"",
             ""y"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 0.6, ""v"": 0 } ] } ] } ] }";
 
-        StageCommandParser parser = new(null, MotionLibrary.Parse(json, "test"));
+        YarnCommandBridge parser = new(null, MotionLibrary.Parse(json, "test"));
 
         List<CommandSpecBase> specs = Parse(parser, Cmd("motion", "c1", "nod"));
         MotionCommandSpecCharR spec = (MotionCommandSpecCharR)specs[0];
@@ -697,10 +697,10 @@ public class StageCommandParserTests
         MotionCommandSpecCharR absolute = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "absolute"))[0];
         Assert.AreEqual(MotionChannelMode.Absolute, absolute.mode);
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*Unknown motion"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*Unknown motion"));
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nope")), "기본 모션은 없다 — 아무것도 내지 않는다");
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*mode"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*mode"));
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "offset")), "모르는 mode 낱말은 재생하지 않는다");
     }
 
@@ -711,7 +711,7 @@ public class StageCommandParserTests
             ""channels"": [ { ""node"": ""CharacterPortrait_Track_Move"", ""kind"": ""position"",
             ""y"": [ { ""t"": 0, ""v"": 0 }, { ""t"": 0.6, ""v"": 0 } ] } ] } ] }";
 
-        StageCommandParser parser = new(null, MotionLibrary.Parse(json, "test"));
+        YarnCommandBridge parser = new(null, MotionLibrary.Parse(json, "test"));
 
         MotionCommandSpecCharR plain = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod"))[0];
         Assert.AreEqual(1f, plain.lengthScale, 0f);
@@ -729,14 +729,14 @@ public class StageCommandParserTests
         MotionCommandSpecCharR bridged = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "1.2", null, null, null))[0];
         Assert.AreEqual(1.2f, bridged.lengthScale, 0f);
 
-        LogAssert.Expect(LogType.Warning, new Regex("StageCommandParser.*motion 'nod'.*길이 배율"));
+        LogAssert.Expect(LogType.Warning, new Regex("YarnCommandBridge.*motion 'nod'.*길이 배율"));
         MotionCommandSpecCharR cut = (MotionCommandSpecCharR)Parse(parser, Cmd("motion", "c1", "nod", "5"))[0];
         Assert.AreEqual(MotionPlay.MaxScale, cut.lengthScale, 0f);
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*motion 'nod'.*absolute"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*motion 'nod'.*absolute"));
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "absolute", "flip")), "absolute에는 flip을 쓸 수 없다");
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*motion 'nod'.*남는 인자"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*motion 'nod'.*남는 인자"));
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "nod", "1", "1", "flip")), "낱말은 수 앞에 적는다");
     }
 
@@ -799,8 +799,8 @@ public class StageCommandParserTests
     [Test]
     public void 지운_bg_size와_bg_place는_모른다()
     {
-        Assert.IsFalse(StageCommandParser.Knows("bg_size"));
-        Assert.IsFalse(StageCommandParser.Knows("bg_place"));
+        Assert.IsFalse(NewParser().Knows("bg_size"));
+        Assert.IsFalse(NewParser().Knows("bg_place"));
 
         SetSpriteCommandSpecCharR sprite = (SetSpriteCommandSpecCharR)Parse(
             NewParser(), Cmd("bg_sprite", "bg_main", "studio_evening", "back"))[0];
@@ -820,7 +820,7 @@ public class StageCommandParserTests
     [Test]
     public void shot_shake는_카메라_리그의_클립과_세기를_싣는다()
     {
-        StageCommandParser parser = new(null, MotionLibrary.Parse(ShakeAndNod, "test", MotionLibrary.StageRigNodeIds));
+        YarnCommandBridge parser = new(null, MotionLibrary.Parse(ShakeAndNod, "test", MotionLibrary.StageRigNodeIds));
 
         ShotShakeCommandSpec spec = (ShotShakeCommandSpec)Parse(parser, Cmd("shot_shake", "hit"))[0];
         Assert.AreEqual("hit", spec.clip.Name);
@@ -832,15 +832,15 @@ public class StageCommandParserTests
     [Test]
     public void 흔들림과_캐릭터_모션은_서로의_명령으로_틀_수_없다()
     {
-        StageCommandParser parser = new(null, MotionLibrary.Parse(ShakeAndNod, "test", MotionLibrary.StageRigNodeIds));
+        YarnCommandBridge parser = new(null, MotionLibrary.Parse(ShakeAndNod, "test", MotionLibrary.StageRigNodeIds));
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*shot_shake 'nod'.*리그의 모션이다"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*shot_shake 'nod'.*리그의 모션이다"));
         Assert.IsEmpty(Parse(parser, Cmd("shot_shake", "nod")), "캐릭터 모션은 화면 흔들림이 아니다");
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*motion 'hit'.*캐릭터 슬롯에 틀 수 없다"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*motion 'hit'.*캐릭터 슬롯에 틀 수 없다"));
         Assert.IsEmpty(Parse(parser, Cmd("motion", "c1", "hit")), "흔들림 클립은 캐릭터 슬롯에 틀 수 없다");
 
-        LogAssert.Expect(LogType.Error, new Regex("StageCommandParser.*Unknown shake"));
+        LogAssert.Expect(LogType.Error, new Regex("YarnCommandBridge.*Unknown shake"));
         Assert.IsEmpty(Parse(parser, Cmd("shot_shake", "nope")), "기본 흔들림은 없다");
     }
 
