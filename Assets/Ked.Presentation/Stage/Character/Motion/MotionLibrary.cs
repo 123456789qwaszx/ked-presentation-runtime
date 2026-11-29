@@ -99,6 +99,28 @@ public sealed class MotionLibrary
     public static MotionLibrary Parse(
         string json, string sourceLabel, IReadOnlyDictionary<string, string[]> nodeIdsByRig = null)
     {
+        if (TryParse(json, sourceLabel, nodeIdsByRig, out MotionLibrary library, out string why))
+            return library;
+
+        Debug.LogError($"[MotionLibrary] {sourceLabel}: {why}. 모션 0개로 동작한다.");
+        return Empty;
+    }
+
+    /// <summary>
+    /// Parse와 같되, 문서를 못 읽은 것(깨진 JSON · 빈 문서)을 "모션이 0개인 문서"와 가려 알린다 — 못 읽었으면 false와 까닭(why).
+    /// 오류를 남기지 않는다: 어떻게 할지는 부른 쪽이 정한다(재생 중 다시 읽기는 옛 목록을 지킨다 — docs/PLAN_author-asset-reload.md).
+    /// 어긋난 모션 하나하나는 Parse와 똑같이 경고하고 거른다 — 그것은 못 읽은 것이 아니다.
+    /// </summary>
+    public static bool TryParse(
+        string json,
+        string sourceLabel,
+        IReadOnlyDictionary<string, string[]> nodeIdsByRig,
+        out MotionLibrary library,
+        out string why)
+    {
+        library = null;
+        why = null;
+
         FileDto file;
 
         try
@@ -107,14 +129,14 @@ public sealed class MotionLibrary
         }
         catch (Exception e)
         {
-            Debug.LogError($"[MotionLibrary] {sourceLabel}: JSON을 읽지 못했다 — {e.Message}. 모션 0개로 동작한다.");
-            return Empty;
+            why = $"JSON을 읽지 못했다 — {e.Message}";
+            return false;
         }
 
         if (file == null)
         {
-            Debug.LogError($"[MotionLibrary] {sourceLabel}: 빈 문서다. 모션 0개로 동작한다.");
-            return Empty;
+            why = "빈 문서다";
+            return false;
         }
 
         if (file.schema != ExpectedSchema)
@@ -141,9 +163,9 @@ public sealed class MotionLibrary
                     continue;
                 }
 
-                if (!MotionRules.TryValidate(clip, rigNodeIds, out string why))
+                if (!MotionRules.TryValidate(clip, rigNodeIds, out string invalidWhy))
                 {
-                    Warn(sourceLabel, clip.Name, why);
+                    Warn(sourceLabel, clip.Name, invalidWhy);
                     continue;
                 }
 
@@ -157,7 +179,8 @@ public sealed class MotionLibrary
             }
         }
 
-        return new MotionLibrary(clips);
+        library = new MotionLibrary(clips);
+        return true;
     }
 
     private static bool TryConvert(MotionDto dto, string sourceLabel, out MotionClip clip)

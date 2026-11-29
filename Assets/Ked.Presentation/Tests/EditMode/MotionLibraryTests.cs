@@ -147,6 +147,28 @@ public class MotionLibraryTests
         Assert.AreEqual(0, MotionLibrary.Parse(@"{ ""schema"": ""motions/2"" }", "test").Count);
     }
 
+    // 재생 중 다시 읽기가 옛 목록을 지키려면 "못 읽었다"와 "0개다"가 갈려야 한다(docs/PLAN_author-asset-reload.md).
+    [Test]
+    public void TryParse는_못_읽은_문서와_모션이_0개인_문서를_가린다()
+    {
+        // 못 읽은 문서 — false와 까닭. 오류는 남기지 않는다(어떻게 할지는 부른 쪽이 정한다).
+        Assert.IsFalse(MotionLibrary.TryParse("이건 JSON이 아니다 {", "test", null, out MotionLibrary broken, out string brokenWhy));
+        Assert.IsNull(broken);
+        StringAssert.Contains("JSON을 읽지 못했다", brokenWhy);
+
+        Assert.IsFalse(MotionLibrary.TryParse("", "test", null, out _, out string emptyWhy));
+        StringAssert.Contains("빈 문서", emptyWhy);
+
+        // 모션이 0개인 문서 — 읽은 것이다.
+        Assert.IsTrue(MotionLibrary.TryParse(@"{ ""schema"": ""motions/2"" }", "test", null, out MotionLibrary none, out string noneWhy));
+        Assert.AreEqual(0, none.Count);
+        Assert.IsNull(noneWhy);
+
+        // 읽은 문서 — Parse와 같은 것을 낸다.
+        Assert.IsTrue(MotionLibrary.TryParse(Doc(Nod), "test", null, out MotionLibrary read, out _));
+        Assert.IsTrue(read.TryGet("nod", out _));
+    }
+
     [Test]
     public void motions_1_문서는_스키마_경고와_함께_읽히고_채널의_mode는_무시된다()
     {

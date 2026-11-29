@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -16,6 +17,11 @@ public partial class SampleBootstrap
 
     private MotionLibrary _motions = MotionLibrary.Empty;
     private EmojiLibrary _emojis = EmojiLibrary.Empty;
+
+    // 모션 · 이모지 목록을 받아 쥐는 곳 — 에디터 재생 중 파일이 바뀌면 여기에 새 목록을 넘긴다(아래 "작가 자산 다시 읽기").
+    private YarnCommandBridge _commandBridge;
+    private EmojiRigCommandFactory _emojiFactory;
+    private StageEquivalenceHarness _equivalenceHarness;
 
     // 이모지의 재생 — 줄을 넘어 이어지므로 커맨드가 아니라 시스템이 든다. Update에서 시간을 넘긴다.
     private EmojiPlaybackSystem _emojiPlayback;
@@ -167,7 +173,7 @@ public partial class SampleBootstrap
             characterDepthTuning);
 
         // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
-        _emojis = LoadEmojis();
+        TryLoadEmojis(out _emojis);
 
         EmojiRigBuilder emojiRigBuilder = new();
         EmojiLocatorSystem emojiLocators = new(_presentationStage, emojiLocatorTuningDb, emojiDefaultRootSpace);
@@ -179,6 +185,7 @@ public partial class SampleBootstrap
             _emojis,
             _emojiPlayback,
             emojiLocators);
+        _emojiFactory = emojiFactory;
 
         ShotResponseCommandFactory presentationShotFactory = new(_presentationResponseRig);
 
@@ -248,7 +255,7 @@ public partial class SampleBootstrap
             _portraitStudio);
         _dialogueBoxPresentation = dialogueBoxPresentationController;
 
-        _motions = LoadMotions();
+        TryLoadMotions(out _motions);
 
         // 배경(bg_*)도 캐릭터 리그로 선다 — 캐스팅하지 않은 슬롯. 리그 프리팹은 하나다.
         // 그림 팝업은 브리지가 그림 리그로 푼다 — 프리셋(배율 · 페이드 길이)은 브리지가 읽는다.
@@ -263,6 +270,7 @@ public partial class SampleBootstrap
             rigPrefab,
             _motions,
             popupPreset);
+        _commandBridge = commandBridge;
 
         commandBridge.Bind(
             dialogueRunner,
@@ -397,6 +405,7 @@ public partial class SampleBootstrap
         harnessGo.transform.SetParent(transform, false);
 
         StageEquivalenceHarness harness = harnessGo.AddComponent<StageEquivalenceHarness>();
+        _equivalenceHarness = harness;
 
         harness.Initialize(
             _rollbackHistory,
@@ -436,43 +445,83 @@ public partial class SampleBootstrap
 
     // ── 작가 자산 — TextAsset이 정본이다(빌드에서도 읽힌다). 안 꽂혀 있으면 에디터에서만 옛 경로의 파일을 읽는다 ──
 
-    private MotionLibrary LoadMotions()
+    // 읽기 함수 둘은 "다 읽었는가"를 돌려준다. 못 읽은 파일(깨진 JSON · 빈 문서)은 오류를 남기고 0개로 둔다.
+    //   시작할 때 — 돌려준 값을 보지 않는다. 읽힌 만큼으로 돈다.
+    //   재생 중 다시 읽을 때 — false면 옛 목록을 지킨다(아래 "작가 자산 다시 읽기").
+
+    private bool TryLoadMotions(out MotionLibrary motions)
     {
-        MotionLibrary motions = LoadFirstMotions();
+        bool allRead = TryLoadFirstMotions(out motions);
 
         // 더 읽을 파일 — 꽂은 차례대로 더한다. 겹친 이름은 MotionLibrary.With가 소리 낸다.
         if (moreMotionsJson != null)
         {
             foreach (TextAsset more in moreMotionsJson)
             {
-                if (more != null)
-                    motions = motions.With(MotionLibrary.Parse(more.text, more.name, MotionLibrary.StageRigNodeIds), more.name);
+                if (more == null)
+                    continue;
+
+                if (!TryParseMotions(more.text, more.name, out MotionLibrary parsed))
+                    allRead = false;
+
+                motions = motions.With(parsed, more.name);
             }
         }
 
-        return motions;
+        return allRead;
     }
 
-    private MotionLibrary LoadFirstMotions()
+    private bool TryLoadFirstMotions(out MotionLibrary motions)
     {
-        // 무대가 모션을 트는 리그 둘의 스키마로 검증한다 — 캐릭터(motion)와 카메라(shot_shake).
         if (motionsJson != null)
-            return MotionLibrary.Parse(motionsJson.text, motionsJson.name, MotionLibrary.StageRigNodeIds);
+            return TryParseMotions(motionsJson.text, motionsJson.name, out motions);
 
         string json = ReadBundleFileEditorOnly(MotionLibrary.BundleFileName);
 
-        return json == null
-            ? MotionLibrary.Empty
-            : MotionLibrary.Parse(json, MotionLibrary.BundleFileName, MotionLibrary.StageRigNodeIds);
+        if (json == null)
+        {
+            motions = MotionLibrary.Empty;
+            return true;
+        }
+
+        return TryParseMotions(json, MotionLibrary.BundleFileName, out motions);
     }
 
-    private EmojiLibrary LoadEmojis()
+    private static bool TryParseMotions(string json, string sourceLabel, out MotionLibrary motions)
+    {
+        // 무대가 모션을 트는 리그 둘의 스키마로 검증한다 — 캐릭터(motion)와 카메라(shot_shake).
+        if (MotionLibrary.TryParse(json, sourceLabel, MotionLibrary.StageRigNodeIds, out motions, out string why))
+            return true;
+
+        Debug.LogError($"[작가 자산] {sourceLabel}: {why}. 이 파일의 모션은 읽지 못했다.");
+        motions = MotionLibrary.Empty;
+        return false;
+    }
+
+    private bool TryLoadEmojis(out EmojiLibrary emojis)
     {
         if (emojisJson != null)
-            return EmojiLibrary.Parse(emojisJson.text, emojisJson.name);
+            return TryParseEmojis(emojisJson.text, emojisJson.name, out emojis);
 
         string json = ReadBundleFileEditorOnly(EmojiLibrary.BundleFileName);
-        return json == null ? EmojiLibrary.Empty : EmojiLibrary.Parse(json, EmojiLibrary.BundleFileName);
+
+        if (json == null)
+        {
+            emojis = EmojiLibrary.Empty;
+            return true;
+        }
+
+        return TryParseEmojis(json, EmojiLibrary.BundleFileName, out emojis);
+    }
+
+    private static bool TryParseEmojis(string json, string sourceLabel, out EmojiLibrary emojis)
+    {
+        if (EmojiLibrary.TryParse(json, sourceLabel, out emojis, out string why))
+            return true;
+
+        Debug.LogError($"[작가 자산] {sourceLabel}: {why}. 이 파일의 이모지는 읽지 못했다.");
+        emojis = EmojiLibrary.Empty;
+        return false;
     }
 
     /// <summary>
@@ -497,4 +546,119 @@ public partial class SampleBootstrap
         return null;
 #endif
     }
+
+#if UNITY_EDITOR
+    // ── 작가 자산 다시 읽기 — 에디터 재생 중에만 (docs/PLAN_author-asset-reload.md) ─────────────
+    // 저작 툴(모션 툴)이 저장한 모션 · 이모지를 재생을 멈추지 않고 본다. 대사가 재생 중에 바뀌어 보이는 것과 같은 일이다.
+    //
+    //   Update → WatchAuthorAssets: 인스펙터에 꽂힌 파일의 고친 시각을 0.5초마다 본다
+    //     → 바뀌었으면 유니티에 그 파일을 다시 들이게 하고, 시작할 때와 같은 함수로 다시 읽는다
+    //     → 다 읽었으면 목록을 받아 쥔 곳에 넘긴다. 못 읽은 파일이 있으면 옛 목록을 지킨다
+    //
+    // 새 목록은 그 뒤에 오는 motion · shot_shake · emoji부터 쓰인다 — 이미 도는 것은 제 것으로 끝까지 돈다.
+    // 고친 것을 보려면 되감아 그 줄을 다시 튼다.
+    // 빌드된 게임은 시작할 때 한 번 읽는다 — 이 구역은 빌드에 없다.
+    // 목록을 받아 쥐는 곳을 더하면 ReloadMotions · ReloadEmojis에도 더한다.
+
+    private const float AuthorAssetWatchInterval = 0.5f;
+
+    // 경로 → 마지막으로 본 고친 시각.
+    private readonly Dictionary<string, DateTime> _authorAssetWriteTimes = new(StringComparer.Ordinal);
+    private float _nextAuthorAssetWatchTime;
+
+    private void WatchAuthorAssets()
+    {
+        // 조립이 서지 않았으면(진행 데이터가 없어 Awake가 일찍 끝남) 넘길 곳이 없다.
+        if (_commandBridge == null)
+            return;
+
+        if (Time.unscaledTime < _nextAuthorAssetWatchTime)
+            return;
+
+        _nextAuthorAssetWatchTime = Time.unscaledTime + AuthorAssetWatchInterval;
+
+        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
+        bool motionsChanged = HasChangedOnDisk(motionsJson);
+
+        if (moreMotionsJson != null)
+        {
+            foreach (TextAsset more in moreMotionsJson)
+            {
+                if (HasChangedOnDisk(more))
+                    motionsChanged = true;
+            }
+        }
+
+        bool emojisChanged = HasChangedOnDisk(emojisJson);
+
+        if (motionsChanged)
+            ReloadMotions();
+
+        if (emojisChanged)
+            ReloadEmojis();
+    }
+
+    // 꽂힌 파일이 지난번에 본 뒤로 디스크에서 바뀌었는가. 바뀌었으면 유니티에 다시 들이게 한다 — TextAsset의 글이 새 내용이 된다.
+    // 처음 보는 파일은 시각만 적어 둔다(시작할 때 읽은 것이 그 내용이다).
+    private bool HasChangedOnDisk(TextAsset asset)
+    {
+        if (asset == null)
+            return false;
+
+        string path = UnityEditor.AssetDatabase.GetAssetPath(asset);
+
+        if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
+            return false;
+
+        DateTime writeTime = System.IO.File.GetLastWriteTimeUtc(path);
+
+        if (!_authorAssetWriteTimes.TryGetValue(path, out DateTime seen))
+        {
+            _authorAssetWriteTimes[path] = writeTime;
+            return false;
+        }
+
+        if (writeTime == seen)
+            return false;
+
+        _authorAssetWriteTimes[path] = writeTime;
+        UnityEditor.AssetDatabase.ImportAsset(path);
+        return true;
+    }
+
+    private void ReloadMotions()
+    {
+        if (!TryLoadMotions(out MotionLibrary motions))
+        {
+            // 툴이 쓰는 도중의 파일일 수 있다 — 파일이 다시 바뀌면 다시 읽는다.
+            Debug.LogError("[작가 자산] 모션 파일을 다 읽지 못했다 — 옛 목록을 그대로 쓴다.", this);
+            return;
+        }
+
+        _motions = motions;
+        _commandBridge.UseMotions(_motions);
+
+        if (_equivalenceHarness != null)
+            _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
+
+        Debug.Log($"[작가 자산] 모션을 다시 읽었다 — {_motions.Count}개. 이 뒤에 오는 motion · shot_shake부터 새 것이다.", this);
+    }
+
+    private void ReloadEmojis()
+    {
+        if (!TryLoadEmojis(out EmojiLibrary emojis))
+        {
+            Debug.LogError("[작가 자산] 이모지 파일을 다 읽지 못했다 — 옛 목록을 그대로 쓴다.", this);
+            return;
+        }
+
+        _emojis = emojis;
+        _emojiFactory.UseLibrary(_emojis);
+
+        if (_equivalenceHarness != null)
+            _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
+
+        Debug.Log($"[작가 자산] 이모지를 다시 읽었다 — {_emojis.Count}개. 이 뒤에 오는 emoji부터 새 것이다.", this);
+    }
+#endif
 }

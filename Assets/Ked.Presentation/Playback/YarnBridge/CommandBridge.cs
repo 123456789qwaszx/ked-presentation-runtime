@@ -22,7 +22,9 @@ public sealed partial class YarnCommandBridge
     // ── 커맨드를 푸는 데 쓰는 것 ─────────────────────────────────────────
     // 배경(bg_*)도 이 리그로 선다 — 캐스팅하지 않은 슬롯.
     private readonly RectTransform _charRigPrefab;
-    private readonly MotionLibrary _motions;
+
+    // motion · shot_shake가 이름으로 찾는 목록. 재생 중에 바뀔 수 있다 — UseMotions.
+    private MotionLibrary _motions;
 
     // 팝업을 그림 리그로 풀 때 읽는다(배율 · 페이드 길이). 없으면 기본값 — 연결 확인은 조립이 한다.
     private readonly PopupPresetDBSO _popupPreset;
@@ -49,6 +51,15 @@ public sealed partial class YarnCommandBridge
         _motions = motions ?? MotionLibrary.Empty;
         _popupPreset = popupPreset;
         _table = BuildTable();
+    }
+
+    /// <summary>
+    /// 모션 목록을 바꿔 든다 — 이 뒤에 오는 motion · shot_shake부터 새 목록에서 찾는다. 이미 도는 모션은 제 클립으로 끝까지 돈다.
+    /// 부르는 곳은 조립 루트의 "작가 자산 다시 읽기" 하나다(에디터 재생 중 — docs/PLAN_author-asset-reload.md).
+    /// </summary>
+    public void UseMotions(MotionLibrary motions)
+    {
+        _motions = motions ?? MotionLibrary.Empty;
     }
 
     /// <summary>재생에 잇는다 — Yarn에 커맨드를 등록하고, 모은 스펙을 넘길 곳을 받는다.</summary>

@@ -1,0 +1,76 @@
+# 작가 자산 다시 읽기 — 저작 툴이 저장한 모션 · 이모지를 재생을 멈추지 않고 본다 (2026-11-29)
+
+| | |
+|---|---|
+| 브랜치 | `ked-presentation-runtime` · `dev` @ `08779889` 위 |
+| 왜 | 연출은 두 단계다 — ked-story-tools에서 어디서 · 언제 · 어떤 의도를 놓고(블로킹), ked-motion-tool-characterRig에서 캐릭터의 움직임을 곡선으로 다듬는다(폴리싱). 폴리싱은 그 장면의 화면을 보며 같은 구간을 여러 번 다시 보는 일인데, 모션 툴이 저장한 것은 재생을 껐다 켜야 보였다 |
+| 원칙 | 유니티는 두 툴이 함께 보는 화면이다. 저작 툴이 저장한 것은 어느 툴의 것이든 재시작 없이 보인다 — 대사(Yarn)는 이미 그렇다 |
+| 결정 | 아미야(소유자) 2026-11-29: 목적과 차례를 확인했고, 구조(받는 곳마다 함수 하나)는 Claude의 추천에 맡겼다 |
+
+## 목표 한 문장
+
+> 에디터 재생 중에 인스펙터에 꽂힌 모션 · 이모지 파일이 디스크에서 바뀌면, 조립 루트가 다시 읽어 목록을 받아 쥔 곳에 넘긴다.
+
+## 흐름
+
+```
+SampleBootstrap.Update → WatchAuthorAssets            (에디터에서만 · 0.5초마다)
+    꽂힌 파일(motionsJson · moreMotionsJson · emojisJson)의 고친 시각을 본다
+        │ 바뀌었다 → AssetDatabase.ImportAsset(그 파일)
+        ▼
+    TryLoadMotions / TryLoadEmojis                    (시작할 때와 같은 함수)
+        ├─ 못 읽은 파일이 있다 → 옛 목록 그대로 + 오류 한 줄 (파일이 다시 바뀌면 다시 읽는다)
+        ▼ 다 읽었다
+    ReloadMotions → YarnCommandBridge.UseMotions · StageEquivalenceHarness.UseAuthorAssets
+    ReloadEmojis  → EmojiRigCommandFactory.UseLibrary · StageEquivalenceHarness.UseAuthorAssets
+        │ 콘솔: "[작가 자산] 모션을 다시 읽었다 — 17개"
+        ▼
+    이 뒤에 오는 motion · shot_shake · emoji부터 새 것
+```
+
+## 모양
+
+| 파일 | 하는 일 |
+|---|---|
+| `Samples/…/SampleBootstrap.Presentation.cs` | 읽기 함수가 "다 읽었는가"를 돌려준다(`TryLoadMotions` · `TryLoadEmojis`). 끝의 `#if UNITY_EDITOR` 구역 "작가 자산 다시 읽기" — `WatchAuthorAssets` · `HasChangedOnDisk` · `ReloadMotions` · `ReloadEmojis` |
+| `Samples/…/SampleBootstrap.cs` | `Update`가 에디터에서 `WatchAuthorAssets`를 부른다 |
+| `Stage/…/MotionLibrary.cs` · `EmojiLibrary.cs` | `TryParse` — 못 읽은 문서(깨진 JSON · 빈 문서)를 0개인 문서와 가려 알린다. `Parse`는 그것을 부르고 전과 같이 동작한다 |
+| `Playback/YarnBridge/CommandBridge.cs` | `UseMotions` — 모션 목록을 바꿔 든다 |
+| `Stage/Emoji/Commands/EmojiRigCommandFactory.cs` | `UseLibrary` — 이모지 목록을 바꿔 든다 |
+| `Playback/Host/StageEquivalenceHarness.cs` | `UseAuthorAssets` — 폴드가 보는 목록(`_tuning.Motions` · `Emojis`)을 재생과 같게 맞춘다 |
+
+## 정한 것과 까닭
+
+- **자리는 조립 루트다.** 파일을 읽는 곳, 목록을 처음 넘기는 곳이 이미 거기다 — 읽는 곳과 다시 읽는 곳이 한 파일이다. 재생 도구 훅(`PLAN_playback-tool-hook.md`)은 읽기 전용 묶음만 내준다는 결정 그대로다.
+- **받는 곳마다 함수 하나.** 목록 클래스는 한 번 만들면 안 바뀌는 값으로 둔다. 견준 다른 길은 목록의 내용을 바꿔 넣는 것이었는데, 모두가 나눠 쓰는 `Empty`가 있고 `readonly`인 칸의 내용이 달라져 흐름을 읽기 어렵다. 바뀌는 순간은 `ReloadMotions` · `ReloadEmojis`에 적혀 있다.
+- **알아채는 것도 조립 루트가 한다**(고친 시각). 에디터 쪽 감시 파일을 따로 두지 않는다 — 유니티 창이 뒤에 있어 유니티가 스스로 파일을 들이지 않을 때에도 같은 길이 쓰인다.
+- **못 읽으면 옛 목록.** 툴이 쓰는 도중의 파일을 읽을 수 있다. 시작할 때의 규칙(못 읽은 파일은 0개로 두고 돈다)은 그대로다.
+- **모션과 이모지를 함께.** 모션 툴은 둘 다 쓴다.
+- **빌드는 바뀌지 않는다.** 다시 읽기는 `#if UNITY_EDITOR` 안에만 있다. 본체의 함수 셋(`UseMotions` · `UseLibrary` · `UseAuthorAssets`)은 빌드에서 아무도 부르지 않는다.
+
+## 알아 둘 것
+
+- 새 목록은 **그 뒤에 오는 커맨드**부터 쓰인다. 이미 도는 모션 · 떠 있는 이모지는 제 것으로 끝까지 돈다. 고친 것을 보려면 되감아 그 줄을 다시 튼다.
+- 목록을 받아 쥐는 곳을 더하면 `ReloadMotions` · `ReloadEmojis`에도 더한다 — 빠뜨리면 그곳만 옛 목록을 쓴다.
+- 인스펙터에 꽂지 않고 옛 경로(`Assets/Dialogue/motions.json`)로 읽는 길은 살피지 않는다.
+- 프로젝트 설정의 `runInBackground`가 꺼져 있어, 유니티 창이 뒤에 있으면 재생(과 이 살피기)이 멈춘다. 창으로 돌아오면 그때 읽는다.
+
+## 하지 않은 것 · 남은 것
+
+이 문서는 다섯 단계의 첫째다. 나머지는 하나씩 정하고 짓는다.
+
+1. **재생 중 다시 읽기** — 이 문서.
+2. 유니티 창이 뒤에 있어도 에디터 재생이 돈다.
+3. 지금 줄 다시 재생 — 지금은 한 줄 되감기뿐이다(지금 줄은 되감기의 표적이 아니다).
+4. 다시 읽은 뒤 그 구간을 알아서 다시 튼다 — 인스펙터 칸으로 끈다.
+5. 느린 배속(0.25 · 0.5) — 연출과 대사 전체.
+
+## Unity 확인 목록 (아미야)
+
+- [ ] 컴파일이 된다.
+- [ ] EditMode 시험이 통과한다 — 새 시험 셋: `MotionLibraryTests.TryParse는_못_읽은_문서와_모션이_0개인_문서를_가린다`, `EmojiCommandTests.TryParse는_못_읽은_문서와_읽은_문서를_가린다` · `Parse는_못_읽은_문서에_오류를_내고_빈_저장소를_준다`.
+- [ ] 재생을 시작하면 전과 같이 돈다(모션 · 이모지가 나온다).
+- [ ] 재생 중에 모션 툴에서 몸짓을 고쳐 저장하고 유니티로 돌아오면 콘솔에 `[작가 자산] 모션을 다시 읽었다 — N개`가 뜬다. 되감아 그 줄을 넘기면 고친 움직임이 나온다.
+- [ ] 이모지를 고쳐 저장하면 `[작가 자산] 이모지를 다시 읽었다 — N개`가 뜨고, 다음 `emoji`부터 고친 것이 나온다.
+- [ ] 재생 중에 모션 파일을 메모장으로 열어 깨뜨려 저장하면(괄호 하나를 지운다) 오류 두 줄이 뜨고 몸짓은 전과 같이 돈다. 되돌려 저장하면 다시 읽었다는 줄이 뜬다.
+- [ ] 등가성 하네스를 켠 채로 같은 일을 해도 새로 어긋난 줄이 생기지 않는다.

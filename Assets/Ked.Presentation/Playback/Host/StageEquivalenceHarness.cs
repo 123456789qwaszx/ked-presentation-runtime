@@ -151,6 +151,24 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// 재생이 모션 · 이모지 목록을 바꿔 들 때 함께 바꿔 든다 — 폴드가 재생과 다른 목록을 보면 대조가 거짓이다.
+    /// 폴드는 줄마다 노드 처음부터 다시 접으므로, 다음 대조부터 새 목록으로 접힌다.
+    /// 부르는 곳은 조립 루트의 "작가 자산 다시 읽기" 하나다(에디터 재생 중 — docs/PLAN_author-asset-reload.md).
+    /// </summary>
+    public void UseAuthorAssets(MotionLibrary motions, EmojiLibrary emojis)
+    {
+        _motions = motions ?? MotionLibrary.Empty;
+        _emojis = emojis ?? EmojiLibrary.Empty;
+
+        // 못 서서 빠진 하네스는 튜닝이 없다 — 대조하지 않으므로 바꿀 것도 없다.
+        if (_tuning == null)
+            return;
+
+        _tuning.Motions = _motions.Clips;
+        _tuning.Emojis = _emojis.Definitions;
+    }
+
     private void OnDestroy()
     {
         if (_dispatcher != null)

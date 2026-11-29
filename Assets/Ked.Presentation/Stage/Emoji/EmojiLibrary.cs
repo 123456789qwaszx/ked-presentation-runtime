@@ -37,6 +37,22 @@ public sealed class EmojiLibrary
     /// <summary>본문을 읽는다. 파일을 어디서 가져오는지(TextAsset · 경로)는 호스트가 정한다.</summary>
     public static EmojiLibrary Parse(string json, string sourceLabel)
     {
+        if (TryParse(json, sourceLabel, out EmojiLibrary library, out string why))
+            return library;
+
+        Debug.LogError($"[EmojiLibrary] {sourceLabel}: {why}. 이모지 0개로 동작한다.");
+        return Empty;
+    }
+
+    /// <summary>
+    /// Parse와 같되, 문서를 못 읽은 것(깨진 JSON · 빈 문서)을 "이모지가 0개인 문서"와 가려 알린다 — 못 읽었으면 false와 까닭(why).
+    /// 오류를 남기지 않는다: 어떻게 할지는 부른 쪽이 정한다(재생 중 다시 읽기는 옛 목록을 지킨다 — docs/PLAN_author-asset-reload.md).
+    /// </summary>
+    public static bool TryParse(string json, string sourceLabel, out EmojiLibrary library, out string why)
+    {
+        library = null;
+        why = null;
+
         EmojisFileDto file;
 
         try
@@ -45,14 +61,14 @@ public sealed class EmojiLibrary
         }
         catch (Exception e)
         {
-            Debug.LogError($"[EmojiLibrary] {sourceLabel}: JSON을 읽지 못했다 — {e.Message}. 이모지 0개로 동작한다.");
-            return Empty;
+            why = $"JSON을 읽지 못했다 — {e.Message}";
+            return false;
         }
 
         if (file == null)
         {
-            Debug.LogError($"[EmojiLibrary] {sourceLabel}: 빈 문서다. 이모지 0개로 동작한다.");
-            return Empty;
+            why = "빈 문서다";
+            return false;
         }
 
         if (file.schema != EmojiDefinitionLoader.Schema)
@@ -64,8 +80,9 @@ public sealed class EmojiLibrary
 
         Dictionary<string, EmojiDefinition> emojis = EmojiDefinitionLoader.Build(
             file,
-            (name, why) => Debug.LogWarning($"[EmojiLibrary] {sourceLabel}: 이모지 '{name}'을 무시한다 — {why}."));
+            (name, invalidWhy) => Debug.LogWarning($"[EmojiLibrary] {sourceLabel}: 이모지 '{name}'을 무시한다 — {invalidWhy}."));
 
-        return new EmojiLibrary(emojis);
+        library = new EmojiLibrary(emojis);
+        return true;
     }
 }

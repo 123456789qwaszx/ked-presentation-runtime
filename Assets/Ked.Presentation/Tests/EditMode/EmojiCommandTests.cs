@@ -67,6 +67,31 @@ namespace Ked.Presentation.Tests
             Assert.That(library.TryGet("none", out _), Is.False);
         }
 
+        // 재생 중 다시 읽기가 옛 목록을 지키려면 "못 읽었다"와 "0개다"가 갈려야 한다(docs/PLAN_author-asset-reload.md).
+        [Test]
+        public void TryParse는_못_읽은_문서와_읽은_문서를_가린다()
+        {
+            // 못 읽은 문서 — false와 까닭. 오류는 남기지 않는다(어떻게 할지는 부른 쪽이 정한다).
+            Assert.That(EmojiLibrary.TryParse("이건 JSON이 아니다 {", "test", out EmojiLibrary broken, out string brokenWhy), Is.False);
+            Assert.That(broken, Is.Null);
+            Assert.That(brokenWhy, Does.Contain("JSON을 읽지 못했다"));
+
+            Assert.That(EmojiLibrary.TryParse("", "test", out _, out string emptyWhy), Is.False);
+            Assert.That(emptyWhy, Does.Contain("빈 문서"));
+
+            Assert.That(EmojiLibrary.TryParse(SampleJson, "test", out EmojiLibrary read, out string readWhy), Is.True);
+            Assert.That(read.Count, Is.EqualTo(2));
+            Assert.That(readWhy, Is.Null);
+        }
+
+        [Test]
+        public void Parse는_못_읽은_문서에_오류를_내고_빈_저장소를_준다()
+        {
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("EmojiLibrary.*이모지 0개로 동작한다"));
+
+            Assert.That(EmojiLibrary.Parse("이건 JSON이 아니다 {", "test"), Is.SameAs(EmojiLibrary.Empty));
+        }
+
         [Test]
         public void 리그의_기본_배율과_회전_생략하면_1과_0이다()
         {
