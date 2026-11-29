@@ -1,0 +1,145 @@
+# 대본은 런타임이 쥔다 — Yarn의 실행기를 걷는다 (계획, 2026-11-29)
+
+| | |
+|---|---|
+| 왜 | 되감기 · 지금 줄 다시 재생(T)을 할 때마다 앞의 배경 · 캐릭터가 만들어지고 사라지는 과정이 스쳐 보인다. 프로젝트를 시작한 때부터 있던 문제다 |
+| 원인 | Yarn의 실행기는 노드 처음부터 앞으로만 돈다. 어느 줄에 서려면 Runner를 끝내고 → 무대를 비우고 → 다시 열어 → 줄을 하나씩 실제로 돌려야 한다. 줄과 그 줄의 명령을 미리 알 수 있는 표가 없다 |
+| 결정 | 소유자 2026-11-29: ① 에피소드 하나는 곧은 줄의 목록이다 ② 갈림은 `detour`로 다른 에피소드에 보내고 그 에피소드 전체를 `if`로 감싼다 ③ 줄과 명령을 모두 구워 런타임이 쥔다 ④ 에디터에서 미리 굽는다(재생 중 다시 굽기는 편의로 더한다) ⑤ 별도 브랜치에서, 아래 다섯 단계의 차례로 한다 |
+| 상태 | **계획** — 지은 것이 없다. 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
+| 기준 | 이 문서의 "확인한 사실"은 `ae293587`의 코드다 |
+
+## 목표 한 문장
+
+> 런타임이 에피소드를 **줄의 목록**으로 들고 제 커서로 돈다. 어느 줄에 서는 것은 기본 동작이고, 되감기는 Runner를 끝내고 다시 여는 일이 아니다.
+
+## 1. 약속
+
+| | 약속 | 누가 정했나 |
+|---|---|---|
+| S1 | 에피소드 하나는 곧은 줄의 목록이다 — 에피소드 안에서 줄이 갈리지 않는다 | 소유자 |
+| S2 | 갈림의 꼴은 하나다 — 조건이 맞으면 다른 에피소드에 들렀다 돌아온다(`detour`). 조건은 줄이 아니라 들르는 에피소드 전체에 걸린다 | 소유자 |
+| S3 | 줄과 그 줄의 명령은 재생 전에 구워져 있다. 런타임은 구운 표만 읽는다 | 소유자 |
+| S4 | 조건은 구울 때가 아니라 에피소드에 들어설 때 푼다. 풀고 나면 들름까지 펼친 곧은 목록 하나다 | 추천에 맡김 |
+| S5 | `.yarn` 글 형식은 툴과 주고받는 파일로 남긴다. 형식을 바꾸는 일은 이 계획 밖이다 | Claude의 제안 — 소유자가 따로 정하지 않았다 |
+
+S4가 서는 까닭: 조건이 읽는 스탯은 대사 도중에 바뀌지 않는다 — 쓰기는 에피소드 사이의 진행만 한다(`ProgressionStatFunction`의 주석).
+
+## 2. 지금과 뒤
+
+```
+지금   .yarn ─(Yarn Spinner 임포터)─▶ YarnProject ─▶ DialogueRunner ──줄 하나씩──▶ CustomLinePresenter ─▶ LinePresentationFlow
+                                                        │ <<at>> · <<gap>> 을 받는 대로 모은다(YarnPlaybackDriver)
+                                                        └ 되감기 = Stop → 무대 비움 → StartDialogue → 표적 줄까지 줄 시크
+
+뒤     .yarn ─(우리 굽기 · 에디터)─▶ 구운 표 ─▶ 에피소드 재생기(커서) ──줄──▶ LinePresentationFlow
+                                                        └ 되감기 = 커서를 옮긴다
+```
+
+## 3. 확인한 사실
+
+**Yarn에 닿는 곳** — 파일 23개(`Playback` 80개 중 16개 · 예제 92개 중 7개). `Stage` · `Core` · `Ked.CommandExecutor` · `Ked.Progression`은 Yarn을 모른다.
+
+| Yarn에 기대는 것 | 기대는 곳 | 새 자리 |
+|---|---|---|
+| 줄을 차례로 내준다 · 멈춘다 | `YarnEpisodeNodeRunner`(계약 `IEpisodeNodeRunner` — `RunNodeAsync` · `StopAsync` · `IsRunning`) | 에피소드 재생기. **계약이 이미 있어 갈아 끼우는 자리가 하나다** |
+| 줄을 받는다 | `CustomLinePresenter`(`DialoguePresenterBase`) → `LinePresentationFlow.RunAsync` | 재생기가 `LinePresentationFlow`를 바로 부른다 |
+| 줄의 생김새 | `LocalizedLine`(`TextID` · `CharacterName` · `TextWithoutCharacterName` · `Metadata`) — `LinePresentationContext` · `YarnLineBoundary` · 대사창 | 구운 줄(우리 타입) |
+| 넘김 · 서두르기 | `DialogueAdvanceDispatcher` → `RequestNextLine` · `RequestHurryUpLine` · `IsDialogueRunning`, 줄마다의 `LineCancellationToken` | 재생기가 같은 신호를 낸다 |
+| 글의 표지 | `MarkupParseResult` · `MarkupAttribute` — `InlineCommandTrack`(`[beat=…/]`의 자리) · `EllipsisBreathTypewriter` · `AutoAdvanceScheduler`(`IActionMarkupHandler`) | 구울 때 푼다 — 코어의 `BeatMarker`(이름 · 글자 자리)가 이미 그 꼴이다 |
+| 줄에 붙는 명령 | `YarnCommandBridge.BindLineStructure`가 `at` · `gap`을 Yarn에 등록 → `YarnPlaybackDriver`가 모았다가 줄에 붙인다 | 구운 줄의 앵커에 이미 붙어 있다 |
+| 바로 실행하는 명령 | `BindImmediate` — `surface_layout` · `surface_reset`(포크는 `messenger_open` · `messenger_close`) | 구운 표의 줄 사이 칸 |
+| 조건 | `ProgressionStatFunction`(`stat()` 하나) | 들름의 조건을 진행의 상태에서 직접 읽는다 |
+| 화자의 표시 이름 | `YarnSpeakerNames`(`YarnProject` · `LineProvider.LocaleCode`) | 4단계에서 정한다 |
+| 비동기의 타입 | `YarnTask` · `YarnTaskCompletionSource` — 40곳 남짓(대사창 페이드 · 타자기 · 줄의 흐름) | 4단계에서 정한다 |
+| 개발 도구에 내주는 것 | `PlaybackToolServices.DialogueRunner` · `StageEquivalenceHarness`(`onNodeStart`) | 4단계 — 재생 도구 훅의 결정(`PLAN_playback-tool-hook.md`)에 닿는다 |
+
+- Yarn에 등록한 명령은 넷(`at` · `gap` · `surface_layout` · `surface_reset`)뿐이다. 연출 명령은 `<<at …>>` 안의 글자로 지나가 `YarnCommandBridge`의 표가 푼다 — 표는 바뀌지 않는다.
+- 공개 대본(`Assets/Dialogue/RealTest/real_test_Mirage_Tavern.yarn`): 선택지 · `if` · 변수 · `jump` 0건, `<<at>>` 58건, `#line` 태그 0건. `detour`를 쓰는 대본은 이 저장소에 없다.
+- Yarn 프로젝트(`Assets/Dialogue/YarnProject.yarnproject`): `**/*.yarn`, 번역 표 없음(`"localisation": {}`), 기준 언어 `ko`.
+
+**굽기의 바탕** — 코어에 이미 있다(Yarn 패키지 없이 돈다).
+
+- `YarnCommandTextExtractor.ExtractNodes(원문)` → 노드마다 `YarnNodeGroups`(이름 · `YarnLineGroup` 목록) → 줄마다 `LineId` · `LineText` · `Body`(화자와 표지를 뺀 글) · `Anchors`.
+- 앵커(`LineAnchor`)는 갈래(앞 · start · 글 · end) · 글자 자리 · 간격 · 명령 목록을 든다. 차례는 `LineBeatSchedule.BuildAnchors`가 짓는다 — **재생(`InlineCommandTrack`)이 부르는 것과 같은 함수다.**
+- 모자란 것: 화자 이름, 줄의 꼬리표(`#auto` · 박스 태그), 태그 없는 줄의 ID, 바로 실행하는 명령의 자리, 들름과 조건. `detour`는 지금 묶음을 끊기만 하고 따라가지 않는다. 주석이 "등가성 하네스 전용 · Yarn 문법 해석기가 아니다"라고 적는다 — 재생의 정본으로 올리면 그 한정을 고쳐 적어야 한다.
+
+**되감기의 길** — `PlaybackFeatureController.RequestRollbackTo` → `PlaybackUnit.RestartFromRootAsync` → `ScenePresentation.PrepareReplay` → `SceneRunner.RestartReplayAsync`(장면의 첫 에피소드부터) → `LinePresentationFlow.RunSeekPassThrough`. 프레임이 넘어가는 자리는 `CustomLinePresenter.OnDialogueCompleteAsync`와 `YarnEpisodeNodeRunner.RunNodeAsync`의 양보다. 줄마다 기억하는 것은 줄 ID와 몇 번째 등장인지뿐이다(`RollbackPoint`).
+
+## 4. 단계
+
+단계마다 재생이 돌아간다. 소유자가 유니티에서 확인한 뒤 커밋하고, 그 뒤에 다음 단계로 간다.
+
+### 1단계 — 굽는다. 재생은 아직 Yarn이 한다
+
+| | |
+|---|---|
+| 만드는 것 | ① 코어: 원문 읽기를 넓혀 **구운 표**를 낸다 — 에피소드마다 줄의 목록, 줄마다 ID · 화자 · 글 · 꼬리표 · 앵커(명령 · 간격), 줄 사이의 바로 실행하는 명령, 들름(가는 에피소드 · 조건) ② 에디터: `.yarn`에서 구운 파일을 만든다 ③ 견주기: 재생하며 Yarn이 내준 줄과 구운 표의 같은 차례 줄을 줄마다 맞대어 콘솔에 적는다(인스펙터 칸으로 켠다) |
+| 닿는 곳 | `Core/Reduce`(읽기 · 새 타입) · `Ked.Presentation.Editor`(굽기) · `Playback`의 줄 진입 한 곳(견주기) · 조립 루트(구운 파일을 꽂는 칸) · EditMode 시험 |
+| 못 굽는 것 | S1 · S2를 깨는 대본(줄을 가르는 `if` · 선택지 · `jump` · 변수 쓰기)은 **굽지 않고 까닭을 적는다.** 조용히 넘기지 않는다 |
+| 유니티에서 볼 것 | 재생이 전과 같다(재생의 길은 바꾸지 않았다) · 콘솔 `[대본 견주기] <에피소드> — N줄 모두 같다` · 어긋나면 어느 줄의 무엇(ID · 화자 · 글 · 꼬리표 · 앵커의 명령)이 다른지 |
+| 끝 | 지금 있는 대본 전부에서 한 줄도 어긋나지 않는다 |
+
+먼저 하는 까닭: 구운 표가 Yarn과 한 줄도 다르지 않다는 것을 확인하고 넘어가야, 2단계에서 문제가 생겼을 때 표를 의심하지 않는다.
+
+### 2단계 — 런타임이 구운 표로 줄을 낸다
+
+| | |
+|---|---|
+| 만드는 것 | **에피소드 재생기** — 구운 표를 들고 커서로 줄을 낸다. `IEpisodeNodeRunner`의 새 구현이다. 줄의 생김새 · 넘김과 서두르기 신호 · 글의 표지 · 줄에 붙는 명령 · 바로 실행하는 명령 · 들름과 조건을 Yarn 없이 낸다(§3의 표) |
+| 닿는 곳 | `Playback/Host`(재생기) · `Playback/DialoguePresenter/Line`(줄의 타입을 받는 곳 — `LinePresentationFlow` · `LinePresentationContext` · `InlineCommandTrack` · 타자기 · `YarnLineBoundary`) · `DialogueAdvanceDispatcher` · `AutoAdvanceScheduler` · 대사창 · 조립 루트 |
+| 두 길 | 이 단계와 다음 단계 동안은 인스펙터 칸으로 Yarn의 길과 구운 표의 길을 고른다 — 나란히 놓고 견주려는 것이다. 4단계에서 칸과 Yarn의 길을 함께 걷는다 |
+| 되감기 | 아직 옛 길이다(멈춤 → 비움 → 처음부터 → 줄 시크). 재생기가 같은 계약 뒤에 있어 그대로 돈다 |
+| 유니티에서 볼 것 | 앞으로 가는 재생이 전과 같다 — 글 · 화자 · 줄 안의 박자(`[beat]` · `<<gap>>`) · 넘김 · 글 서두르기 · 스텝 서두르기 · `#auto` · 빨리 넘기기(좌 Ctrl) · 빠르게 재생(S) · 느린 배속(D) · 자동 진행 · 백로그 · 목소리 · 저장과 이어하기 · 작가 자산 다시 읽기 · 장면과 챕터의 끝 |
+| 끝 | 구운 표의 길로 지금 있는 대본이 처음부터 끝까지 돈다 |
+
+### 3단계 — 되감기 · T · 이어하기를 커서로 한다
+
+| | |
+|---|---|
+| 만드는 것 | 커서를 표적 줄로 옮기는 길. **그 줄의 무대를 어떻게 세우는지는 이 단계를 시작할 때 정한다**(§6의 Q3) |
+| 닿는 곳 | `PlaybackUnit` · `ScenePresentation` · `SeekState` · `LineRecordPolicy` · `RollbackHistory` · `PlaybackFeatureController` · `PlaybackMemory` · 예제의 `SceneRunner` |
+| 유니티에서 볼 것 | **되감기 · T · 백로그 점프에서 앞의 것이 스쳐 보이지 않는다** · 표적 줄의 연출이 그 줄 처음부터 다시 돈다 · 선택을 지난 뒤의 되감기 · 에피소드를 넘는 되감기 · 이어하기 · 저장한 뒤 작가 자산을 고쳐 다시 틀기 |
+| 끝 | 스쳐 보임이 없다 — 소유자가 포크의 `Story.unity`에서도 확인한다 |
+
+### 4단계 — Yarn의 실행기와 그것을 메우던 것을 걷는다
+
+| | |
+|---|---|
+| 걷는 것 | `YarnEpisodeNodeRunner` · `CustomLinePresenter` · `BindLineStructure` · `BindImmediate` · `YarnPlaybackDriver`의 모으기 · 줄 시크의 지나가기(3단계에서 쓸모가 없어진 만큼) · 멈춤과 노드 끝의 프레임 양보 · `ProgressionStatFunction`의 Yarn 등록 · 2단계의 고르는 칸 · 1단계의 견주기 · 씬의 DialogueRunner |
+| 정해야 걷는 것 | `YarnTask`의 새 타입 · 화자의 표시 이름(`YarnSpeakerNames`) · 재생 도구 훅이 내주던 `DialogueRunner` · 등가성 하네스 · **Yarn Spinner 패키지 자체를 지울지**(§6의 Q5 ~ Q8) |
+| 유니티에서 볼 것 | 2 · 3단계의 확인 목록이 그대로 통과한다 · 컴파일 오류가 없다 |
+
+### 5단계 — 재생 중에 `.yarn`이 바뀌면 다시 굽는다
+
+| | |
+|---|---|
+| 만드는 것 | 에디터 재생 중에 대본이 바뀌면 다시 굽고, 재생기가 새 표를 들고, 지금 줄을 다시 튼다. 작가 자산 다시 읽기(`PLAN_author-asset-reload.md`)와 같은 꼴이다 — 조립 루트가 알아채고 받는 곳에 넘긴다 |
+| 유니티에서 볼 것 | story-tools에서 고친 대사 · 연출이 재생을 멈추지 않고 보인다 · 깨진 대본이면 옛 표 그대로 + 콘솔에 까닭 |
+| 차례 | 4단계에서 Yarn Spinner의 임포터를 걷기 전에는 지금의 편의가 살아 있다. 패키지를 지운다면 4단계와 함께 넣는다 |
+
+## 5. 닿는 다른 저장소
+
+| | 닿는 것 |
+|---|---|
+| 포크(작업공간 `runtime/`) | 단계마다 패치로 들인다. 포크의 바로 실행하는 명령(`messenger_open` · `messenger_close`)이 구운 표의 같은 칸에 실려야 한다 |
+| ked-story-tools | 줄 읽기(`YarnLineReader`)가 코어의 `LineBeatSchedule`을 함께 쓴다 — 코어의 읽기를 넓힐 때 그 사본이 어긋나지 않게 본다. `.yarn`을 쓰는 것은 그대로다(S5) |
+| ked-story-director | 내보내는 `.yarn`과 진행 JSON은 그대로다(S5). `detour`와 조건이 실제로 어떤 꼴로 나오는지는 **보지 않았다** — 1단계에서 그 파일로 굽기를 확인한다 |
+
+## 6. 정할 것 (그 단계에 들어설 때 하나씩 묻는다)
+
+| | 무엇 | 언제 |
+|---|---|---|
+| Q1 | 구운 파일의 자리와 꼴 — 에피소드마다 파일 하나인가 · `.yarn` 곁인가 · JSON인가 · 누가 만드는가(임포터 · 메뉴 · 저장할 때) | 1단계 |
+| Q2 | 태그 없는 줄의 ID 규칙 — 백로그 · 롤백 기록 · 저장의 재개 지점이 줄 ID에 기댄다. Yarn이 지어 주던 ID와 달라지면 옛 저장의 재개 지점은 맞지 않는다 | 1단계 |
+| Q3 | 그 줄의 무대를 세우는 방식 | 3단계 |
+| Q4 | 되감기의 단위 — 지금은 장면의 첫 에피소드부터다. 커서가 에피소드를 넘는 방식 | 3단계 |
+| Q5 | `YarnTask`를 무엇으로 바꾸나 | 4단계 |
+| Q6 | 화자의 표시 이름 · 번역 — 지금 번역 표는 비어 있다 | 4단계 |
+| Q7 | 재생 도구 훅 · 등가성 하네스가 받던 `DialogueRunner`의 자리 | 4단계 |
+| Q8 | Yarn Spinner 패키지를 지우나 — 지우면 `.yarn`은 유니티가 모르는 파일이 되고, VS Code의 자동완성 정의(ysls)도 나오지 않는다 | 4단계 |
+
+## 7. 하지 않는 것
+
+- `.yarn` 글 형식을 바꾸는 일(S5).
+- 명령이 무대를 미는 방식 — `Stage`와 `YarnCommandBridge`의 표는 건드리지 않는다. 3단계의 Q3에서 필요가 드러나면 그때 따로 정한다.
+- 코어의 리듀서로 재생의 무대를 세우는 일. 리듀서는 툴이 유니티와 같은 화면을 짓는 자리에 둔다.
