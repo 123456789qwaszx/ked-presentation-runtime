@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -8,6 +9,29 @@ namespace Ked.Samples.UI
 {
     public static class KedUIUtil
     {
+        // CanvasGroup의 알파를 from에서 to로 duration 동안 옮긴다. 취소되면 멈추고 끝값을 놓는다 — 던지지 않는다.
+        // Yarn의 Effects.FadeAlphaAsync를 같은 꼴로 옮겼다.
+        public static async Awaitable FadeAlphaAsync(CanvasGroup canvas, float from, float to, float duration, CancellationToken token)
+        {
+            if (duration == 0)
+            {
+                canvas.alpha = to;
+                return;
+            }
+
+            canvas.alpha = from;
+
+            float accumulator = 0;
+            while (!token.IsCancellationRequested && accumulator < duration)
+            {
+                accumulator += Time.deltaTime;
+                canvas.alpha = Mathf.Lerp(from, to, accumulator / duration);
+                await Awaitable.NextFrameAsync();
+            }
+
+            canvas.alpha = to;
+        }
+
         // 클릭(포인터·키보드 Submit 모두)을 한 번 묶는다. 화면의 OnInitialize에서만 부른다 — 열 때마다 묶지 않는다.
         public static void OnClick(Button button, Action action)
         {

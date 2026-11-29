@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using Ked.Presentation.Core;
-using Yarn.Unity;
+using UnityEngine;
 
 /// <summary>
 /// 줄을 보이는 자리 — 구운 줄(EpisodeLine) 하나를 줄 흐름(LinePresentationFlow)에 넘기고, 그 줄의 화면 수명을 든다.
@@ -22,7 +22,7 @@ public sealed class LinePresentationHost : ILineAborter
 
     private CancellationTokenSource _lifetimeCts = new();
     private CancellationTokenSource _lineVisualCts;
-    private YarnTaskCompletionSource _lineDrain;
+    private AwaitableCompletionSource _lineDrain;
 
     // 버린 횟수 — 줄은 들어설 때의 값을 쥐고, 다르면 버려진 것이다.
     private int _generation;
@@ -34,9 +34,9 @@ public sealed class LinePresentationHost : ILineAborter
     }
 
     /// <summary>줄 하나를 보인다 — 넘어가거나(다음 줄) 끊길 때까지.</summary>
-    public async YarnTask RunLineAsync(EpisodeLine line, LineAdvanceTokens tokens)
+    public async Awaitable RunLineAsync(EpisodeLine line, LineAdvanceTokens tokens)
     {
-        YarnTaskCompletionSource drain = new();
+        AwaitableCompletionSource drain = new();
         _lineDrain = drain;
 
         try
@@ -89,15 +89,15 @@ public sealed class LinePresentationHost : ILineAborter
     public bool HasLineInFlight => _lineDrain != null;
 
     /// <summary>재생이 끝났다 — 화면 작업과 넘김 기다림을 놓고, 도는 줄이 빠져나올 때까지 기다린다.</summary>
-    public async YarnTask EndAsync()
+    public async Awaitable EndAsync()
     {
         CancelLineVisual();
         ResetLifetime();
 
-        YarnTaskCompletionSource drain = _lineDrain;
+        AwaitableCompletionSource drain = _lineDrain;
 
         if (drain != null)
-            await drain.Task;
+            await drain.Awaitable;
     }
 
     /// <summary>조립 루트가 사라질 때 — 남은 기다림을 모두 놓는다.</summary>
@@ -119,12 +119,12 @@ public sealed class LinePresentationHost : ILineAborter
         return new LinePresentationRun(_lineVisualCts.Token);
     }
 
-    private async YarnTask WaitForAdvanceAsync(LineAdvanceTokens tokens)
+    private async Awaitable WaitForAdvanceAsync(LineAdvanceTokens tokens)
     {
         using CancellationTokenSource cts =
             CancellationTokenSource.CreateLinkedTokenSource(tokens.NextContentToken, _lifetimeCts.Token);
 
-        await YarnTask.WaitUntilCanceled(cts.Token).SuppressCancellationThrow();
+        await AwaitableTasks.WaitUntilCanceled(cts.Token);
     }
 
     private void ResetLifetime()

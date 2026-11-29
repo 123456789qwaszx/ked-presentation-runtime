@@ -1,6 +1,5 @@
 using System.Threading;
 using UnityEngine;
-using Yarn.Unity;
 
 /// <summary>
 /// 진행 예제의 선택지 상자 — 에피소드 끝 선택지(ChapterOptionsView)가 항목을 세울 자리와 나타나는 방식.
@@ -18,5 +17,5 @@ public interface IChapterOptionsBoxView
 
     void PrepareHidden();
 
-    YarnTask FadeInAsync(float duration, CancellationToken token);
+    Awaitable FadeInAsync(float duration, CancellationToken token);
 }

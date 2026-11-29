@@ -1,5 +1,5 @@
 using System;
-using Yarn.Unity;
+using UnityEngine;
 
 // 줄 하나를 정해진 차례(phase)로 보인다. 받는 줄은 구운 줄(EpisodeLine)이다 — 두 길(구운 표 · Yarn)이 같다.
 
@@ -40,10 +40,10 @@ public sealed class LinePresentationFlow
         _lineHurrySpeed = lineHurrySpeed;
     }
 
-    public async YarnTask RunAsync(
+    public async Awaitable RunAsync(
         LinePresentationContext ctx,
         Func<LinePresentationRun> beginRun,
-        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
@@ -210,9 +210,9 @@ public sealed class LinePresentationFlow
         _lineDisplayState.MarkLineDisplayCompleted("passThrough");
     }
 
-    private async YarnTask CompleteStaleAfterBoxAsync(
+    private async Awaitable CompleteStaleAfterBoxAsync(
         LinePresentationContext ctx,
-        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
         if (Abandon(ctx))
             return;
@@ -228,9 +228,9 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
 
-    private async YarnTask CompleteStaleAfterTypewriterAsync(
+    private async Awaitable CompleteStaleAfterTypewriterAsync(
         LinePresentationContext ctx,
-        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
         if (Abandon(ctx))
             return;

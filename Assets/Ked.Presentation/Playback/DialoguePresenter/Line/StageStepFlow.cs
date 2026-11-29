@@ -1,4 +1,4 @@
-using Yarn.Unity;
+using UnityEngine;
 
 // 줄의 앞 앵커 — 대사창이 열리기 전, 글 없이 명령만 도는 구간(docs/PLAN_line-anchor.md A5).
 // 줄이 도착한 뒤 그 줄의 것으로 돈다 — 첫 글자 앞의 표지([beat] + <<at>>). 대사창을 닫고, 앵커마다 그 명령이 다 시작될 때까지
@@ -45,7 +45,7 @@ public sealed class StageStepFlow
     // 앞 앵커를 차례로 열고, 앵커마다 그 명령이 다 시작되고(AR3 ①) 간격이 찰 때까지(②) 기다린다. 대사창은 닫는다. 넘김 입력은 필요 없다.
     // 입력은 남은 앞 앵커를 서두른다(A12) — 끝값으로 놓이고, 그 줄의 도는 전환도 함께 마무리된다(A13). start부터는 제 속도다.
     // run이 무효가 되면(정지 · 되감기 · 대화 끝) 기다림을 놓는다 — 남은 것은 실행하지 않는다(정지가 버린다).
-    public async YarnTask RunLinePreludeAsync(LinePresentationRun run)
+    public async Awaitable RunLinePreludeAsync(LinePresentationRun run)
     {
         _lineDisplayState.MarkLinePreludeEntered();
 
@@ -65,11 +65,11 @@ public sealed class StageStepFlow
                     immediate: rapidSkip || _playbackState.IsSpeedUpMode);
 
                 while (run.IsValid && IsForegroundPlaying(scope))
-                    await YarnTask.Yield();
+                    await Awaitable.NextFrameAsync();
 
                 // AR3 ② — 표지로 연 앞 앵커의 간격(<<gap>>). 서두르거나 빨리 넘기면 없다.
                 while (run.IsValid && _inlineCommands.IsGapPending)
-                    await YarnTask.Yield();
+                    await Awaitable.NextFrameAsync();
             }
 
             if (run.IsValid && _playbackState.IsStepHurried)

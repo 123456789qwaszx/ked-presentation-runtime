@@ -3,7 +3,6 @@ using System.Threading;
 using Ked.Presentation.Core;
 using TMPro;
 using UnityEngine;
-using Yarn.Unity;
 
 // 대사 줄의 앵커 — 글의 표지 [beat=a/]와 줄 앞의 <<at a 명령>> · <<gap a 길이>>를 이어, 그 줄의 앵커를 열리는 차례로 든다.
 // docs/PLAN_line-anchor.md §3 · §4 (앞선 계획: docs/PLAN_line-beat.md).
@@ -130,7 +129,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // 그 뒤 end의 간격만큼 머문다(AR4 — 넘김을 받기 전의 최소 시간). end의 기다리는 명령은 넘김 문이 본다(AdvanceGate).
     // 다 보이기 전에 넘어간 줄(cancel)은 기다리지 않고 남은 것을 연다 — 끝 상태가 접힘과 같아야 한다.
     // 끊긴 줄(run 무효)은 열지 않는다.
-    public async YarnTask OpenRemainingAsync(LinePresentationRun run, CancellationToken cancel)
+    public async Awaitable OpenRemainingAsync(LinePresentationRun run, CancellationToken cancel)
     {
         int serial = _lineSerial;
 
@@ -145,7 +144,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         }
 
         while (serial == _lineSerial && run.IsValid && !cancel.IsCancellationRequested && IsGapPending)
-            await YarnTask.Yield();
+            await Awaitable.NextFrameAsync();
     }
 
     // 남은 앵커를 기다리지 않고 모두 연다 — 시크가 지나가는 줄(명령이 압축된다).
@@ -202,14 +201,14 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         return !IsGapPending;
     }
 
-    private async YarnTask WaitGateAsync(int serial, CancellationToken cancel)
+    private async Awaitable WaitGateAsync(int serial, CancellationToken cancel)
     {
         while (serial == _lineSerial && !IsGateOpen(cancel))
-            await YarnTask.Yield();
+            await Awaitable.NextFrameAsync();
     }
 
     // 이 글자 자리까지의 앵커를 연다 — 그 글자가 드러나기 직전에, 앵커마다 관문을 지나서.
-    private async YarnTask OpenUpToAsync(int characterIndex, CancellationToken cancel)
+    private async Awaitable OpenUpToAsync(int characterIndex, CancellationToken cancel)
     {
         int serial = _lineSerial;
 
@@ -229,14 +228,14 @@ public sealed class InlineCommandTrack : ILineRevealHandler
 
     void ILineRevealHandler.OnLineDisplayBegin(string text, TMP_Text view) { }
 
-    YarnTask ILineRevealHandler.OnCharacterWillAppear(
+    Awaitable ILineRevealHandler.OnCharacterWillAppear(
         int currentCharacterIndex,
         string text,
         CancellationToken cancellationToken)
     {
         // 이 글자에 닿은 앵커가 없다 — 거의 모든 글자가 그렇다.
         if (_next >= _anchors.Count || _anchors[_next].Position > currentCharacterIndex)
-            return YarnTask.CompletedTask;
+            return AwaitableTasks.Completed;
 
         return OpenUpToAsync(currentCharacterIndex, cancellationToken);
     }

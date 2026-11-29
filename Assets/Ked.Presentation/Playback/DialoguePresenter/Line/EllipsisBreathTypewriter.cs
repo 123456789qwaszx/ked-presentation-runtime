@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using TMPro;
 using UnityEngine;
-using Yarn.Unity;
 using Random = UnityEngine.Random;
 
 // typewriter only controls TMP's maxVisibleCharacters.
@@ -93,7 +92,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     // hardCancelToken:
     //  - 이 line visual run 자체가 무효화됐다는 신호.
     //  - reveal-all 하지 않고 즉시 중단.
-    public YarnTask RunTypewriter(
+    public Awaitable RunTypewriter(
         string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken)
@@ -109,7 +108,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     // VN presentation flow용 진입점.
     // hurryToken cancel을 reveal-all/flush가 아니라 "현재 라인 끝까지 가속"으로 해석.
     // InLineAdvance처리를 편하게 하기 위함.
-    public YarnTask RunTypewriter(
+    public Awaitable RunTypewriter(
         string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
@@ -123,7 +122,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             revealAllOnHurry: false);
     }
 
-    private async YarnTask RunTypewriter(
+    private async Awaitable RunTypewriter(
         string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
@@ -316,7 +315,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         }
 
                         double t0 = _clock.Now;
-                        await YarnTask.Yield();
+                        await Awaitable.NextFrameAsync();
                         double t1 = _clock.Now;
 
                         waited += t1 - t0;

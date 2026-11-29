@@ -2,7 +2,6 @@ using System;
 using System.Threading;
 using TMPro;
 using UnityEngine;
-using Yarn.Unity;
 
 namespace Ked.Samples.UI
 {
@@ -47,7 +46,7 @@ namespace Ked.Samples.UI
 
         public void PrepareHidden() => _box.PrepareHidden();
 
-        public async YarnTask FadeInAsync(float duration, CancellationToken token)
+        public async Awaitable FadeInAsync(float duration, CancellationToken token)
         {
             if (token.IsCancellationRequested)
                 return;
@@ -59,9 +58,7 @@ namespace Ked.Samples.UI
 
             _box.Group.alpha = 0f;
 
-            await Effects
-                .FadeAlphaAsync(_box.Group, 0f, 1f, duration, token)
-                .SuppressCancellationThrow();
+            await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, 1f, duration, token);
 
             if (token.IsCancellationRequested)
                 return;
@@ -69,16 +66,14 @@ namespace Ked.Samples.UI
             _box.SetShown(true);
         }
 
-        public async YarnTask FadeOutAsync(float duration, CancellationToken token)
+        public async Awaitable FadeOutAsync(float duration, CancellationToken token)
         {
             if (token.IsCancellationRequested || _box.Group == null)
                 return;
 
             KedUIUtil.SetActive(_box.Root, true);
 
-            await Effects
-                .FadeAlphaAsync(_box.Group, _box.Group.alpha, 0f, duration, token)
-                .SuppressCancellationThrow();
+            await KedUIUtil.FadeAlphaAsync(_box.Group, _box.Group.alpha, 0f, duration, token);
 
             if (token.IsCancellationRequested)
                 return;

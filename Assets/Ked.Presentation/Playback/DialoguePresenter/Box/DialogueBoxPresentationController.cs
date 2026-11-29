@@ -1,5 +1,5 @@
 using TMPro;
-using Yarn.Unity;
+using UnityEngine;
 
 public partial class DialogueBoxPresentationController
 {
@@ -37,7 +37,7 @@ public partial class DialogueBoxPresentationController
     // ShowLineAsync가 레이아웃을 얹은 뒤에 읽어야 함.
     public TMP_Text LineTextTarget => _box.GetLineText();
 
-    public async YarnTask ShowLineAsync(
+    public async Awaitable ShowLineAsync(
         DialogueBoxPresentationContext ctx)
     {
         DialogueSpeakerPresentationPolicyDBSO.Entry speakerPolicy = default;
@@ -149,7 +149,7 @@ public partial class DialogueBoxPresentationController
         _box.SetPortrait(_portraitStudio.Texture, _portraitStudio.ReadCellRect);
     }
 
-    private async YarnTask ApplyTransitionAsync(
+    private async Awaitable ApplyTransitionAsync(
         DialogueBoxTransitionKind transitionKind,
         DialogueBoxKind nextBoxKind,
         string displayCharacterName,
@@ -233,7 +233,7 @@ public partial class DialogueBoxPresentationController
 
     // 무대 스텝 — 대사창을 닫는다. 내용은 건드리지 않는다(얹을 줄이 없다).
     // 중단되면(run 무효) 상태를 적지 않는다 — 부른 쪽이 CleanupStale로 정리한다.
-    public async YarnTask HideForStageStepAsync(LinePresentationRun run, bool immediate)
+    public async Awaitable HideForStageStepAsync(LinePresentationRun run, bool immediate)
     {
         if (!_boxState.IsVisible)
             return;

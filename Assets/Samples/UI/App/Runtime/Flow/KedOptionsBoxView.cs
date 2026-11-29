@@ -1,6 +1,5 @@
 using System.Threading;
 using UnityEngine;
-using Yarn.Unity;
 
 namespace Ked.Samples.UI
 {
@@ -28,7 +27,7 @@ namespace Ked.Samples.UI
 
         public void PrepareHidden() => _box.PrepareHidden();
 
-        public async YarnTask FadeInAsync(float duration, CancellationToken token)
+        public async Awaitable FadeInAsync(float duration, CancellationToken token)
         {
             _box.SetVisibleImmediate(true);
             _box.SetInputEnabled(false);
@@ -38,9 +37,7 @@ namespace Ked.Samples.UI
 
             _box.Group.alpha = 0f;
 
-            await Effects
-                .FadeAlphaAsync(_box.Group, 0f, 1f, duration, token)
-                .SuppressCancellationThrow();
+            await KedUIUtil.FadeAlphaAsync(_box.Group, 0f, 1f, duration, token);
 
             if (token.IsCancellationRequested)
                 return;

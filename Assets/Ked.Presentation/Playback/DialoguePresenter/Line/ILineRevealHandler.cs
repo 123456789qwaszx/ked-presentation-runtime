@@ -1,6 +1,6 @@
 using System.Threading;
 using TMPro;
-using Yarn.Unity;
+using UnityEngine;
 
 // 타자기가 글을 보이는 동안 부르는 쪽 — 글자 자리의 앵커(InlineCommandTrack) · 자동 진행(AutoAdvanceScheduler).
 // 글은 화자 이름과 자리 표지를 뺀 글이다(EpisodeLine.Body) — 글자 자리가 앵커의 자리와 같다.
@@ -13,7 +13,7 @@ public interface ILineRevealHandler
     void OnLineDisplayBegin(string text, TMP_Text view);
 
     /// <summary>characterIndex번째 글자가 드러나기 직전. 돌려준 작업이 끝날 때까지 그 글자는 기다린다.</summary>
-    YarnTask OnCharacterWillAppear(int characterIndex, string text, CancellationToken cancellationToken);
+    Awaitable OnCharacterWillAppear(int characterIndex, string text, CancellationToken cancellationToken);
 
     /// <summary>글이 다 보였다.</summary>
     void OnLineDisplayComplete();
