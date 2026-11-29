@@ -19,6 +19,14 @@ namespace Ked.Presentation.Tests
             return spec;
         }
 
+        // 범위는 칸마다 견준다 — 유니티의 옛 NUnit은 (float?, float?)와 (float, float) 튜플을 같다고 보지 않는다.
+        private static void AssertRange(string name, int index, float min, float max)
+        {
+            CommandArgSpec arg = Spec(name).Args[index];
+            Assert.That(arg.Min, Is.EqualTo(min), $"<<{name}>> {arg.Name} 최소");
+            Assert.That(arg.Max, Is.EqualTo(max), $"<<{name}>> {arg.Name} 최대");
+        }
+
         [Test]
         public void 줄의_구조는_표_밖이다()
         {
@@ -212,7 +220,7 @@ namespace Ked.Presentation.Tests
                         continue;
 
                     ranged++;
-                    Assert.That(arg.Kind, Is.AnyOf(ArgKind.Distance, ArgKind.Angle, ArgKind.Scale, ArgKind.Number), $"<<{spec.Name}>> {arg.Name}");
+                    Assert.That(new[] { ArgKind.Distance, ArgKind.Angle, ArgKind.Scale, ArgKind.Number }, Has.Member(arg.Kind), $"<<{spec.Name}>> {arg.Name}");
                     Assert.That(arg.Choices, Is.Empty, $"<<{spec.Name}>> {arg.Name}");
 
                     // 생략값은 범위 안이다 — 적지 않은 칸의 손잡이가 설 자리다. 단위(u)는 떼고 견준다.
@@ -227,10 +235,10 @@ namespace Ked.Presentation.Tests
             Assert.That(ranged, Is.GreaterThan(20));
 
             // 몇 곳을 값으로 못 박는다 — 자리 · 움직임 · 불투명도 · 카메라.
-            Assert.That((Spec("place").Args[1].Min, Spec("place").Args[1].Max), Is.EqualTo((-24f, 24f)));
-            Assert.That((Spec("left").Args[1].Min, Spec("left").Args[1].Max), Is.EqualTo((0f, 16f)));
-            Assert.That((Spec("fade").Args[1].Min, Spec("fade").Args[1].Max), Is.EqualTo((0f, 1f)));
-            Assert.That((Spec("shot_dolly").Args[0].Min, Spec("shot_dolly").Args[0].Max), Is.EqualTo((-2f, 12f)));
+            AssertRange("place", 1, -24f, 24f);
+            AssertRange("left", 1, 0f, 16f);
+            AssertRange("fade", 1, 0f, 1f);
+            AssertRange("shot_dolly", 0, -2f, 12f);
             Assert.That(Spec("left").Args[1].Default, Is.Null, "범위를 적어도 거리에는 생략값이 없다");
             Assert.That(Spec("left").Args[1].Optional, Is.False);
             Assert.That(Spec("place").Args.Skip(3).All(a => a.Min == null), Is.True, "길이 · 이징에는 범위가 없다");
