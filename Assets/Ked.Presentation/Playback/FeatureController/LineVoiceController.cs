@@ -32,24 +32,28 @@ public sealed class LineVoiceController
 
     // 줄의 보이스 = 그 줄의 start에서 실행할 마지막 voice(<<at start voice 키>>). 뒤에 stop_voice가 있으면 없다.
     // 다른 앵커의 voice는 줄의 보이스가 아니다 — 줄 가운데서 트는 소리다.
-    public static string FindLineVoiceKey(IReadOnlyList<AtCommand> lineAts)
+    public static string FindLineVoiceKey(IReadOnlyList<LineAnchor> anchors)
     {
         string key = null;
 
-        if (lineAts == null)
+        if (anchors == null)
             return null;
 
-        for (int i = 0; i < lineAts.Count; i++)
+        for (int a = 0; a < anchors.Count; a++)
         {
-            if (lineAts[i].Beat != LineBeatSchedule.StartBeat)
+            if (anchors[a].Kind != LineAnchorKind.Start)
                 continue;
 
-            StageCommand command = lineAts[i].Command;
+            // start 앵커의 명령 — 쓴 순서(AR2).
+            foreach (AtCommand at in anchors[a].Commands)
+            {
+                StageCommand command = at.Command;
 
-            if (command.Name == VoiceCommand)
-                key = command.Arg(0);
-            else if (command.Name == StopVoiceCommand)
-                key = null;
+                if (command.Name == VoiceCommand)
+                    key = command.Arg(0);
+                else if (command.Name == StopVoiceCommand)
+                    key = null;
+            }
         }
 
         return string.IsNullOrWhiteSpace(key) ? null : key;

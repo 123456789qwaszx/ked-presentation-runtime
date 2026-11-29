@@ -32,7 +32,8 @@ public sealed class ProgressionStatFunction
     }
 
     // 깃발도 정수 0/1이다 — 별도 타입을 두지 않는다.
-    private int Read(string key)
+    // 구운 표의 길에서는 에피소드 재생기가 에피소드의 조건을 풀 때 이것을 부른다(같은 상태 · 같은 규칙).
+    public int Read(string key)
     {
         ChapterState state = _currentState();
 

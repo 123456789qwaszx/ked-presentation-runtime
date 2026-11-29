@@ -3,7 +3,6 @@ using System.Threading;
 using Ked.Presentation.Core;
 using TMPro;
 using UnityEngine;
-using Yarn.Markup;
 using Yarn.Unity;
 
 // 대사 줄의 앵커 — 글의 표지 [beat=a/]와 줄 앞의 <<at a 명령>> · <<gap a 길이>>를 이어, 그 줄의 앵커를 열리는 차례로 든다.
@@ -24,7 +23,7 @@ using Yarn.Unity;
 //   글자마다 타자기가 지나고, 줄 끝에 OpenRemainingAsync. 시크가 지나가는 줄은 PlayRemaining(기다리지 않는다).
 //   끊긴 줄(run 무효)의 남은 것은 실행하지 않는다 — 다음 Begin이 지운다.
 // - 명령 글은 닿았을 때 푼다 — 대상 슬롯은 그때의 무대로 판정한다.
-public sealed class InlineCommandTrack : IActionMarkupHandler
+public sealed class InlineCommandTrack : ILineRevealHandler
 {
     private readonly YarnCommandBridge _bridge;
     private readonly YarnPlaybackDriver _playbackDriver;
@@ -33,7 +32,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     private readonly PlaybackClock _clock;
 
     // 이 줄의 앵커 — 열리는 차례: 앞 앵커 → start → 글 표지 → end. start · end는 언제나 있다.
-    private List<LineAnchor> _anchors = new();
+    private IReadOnlyList<LineAnchor> _anchors = new List<LineAnchor>();
 
     // start의 자리 — 그 앞이 앞 앵커다.
     private int _startIndex;
@@ -55,8 +54,6 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     private double _openedAt;
     private float _gap;
 
-    private readonly List<BeatMarker> _markers = new();
-    private readonly List<string> _problems = new();
     private readonly List<CommandSpecBase> _batch = new();
 
     public InlineCommandTrack(
@@ -73,24 +70,15 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
         _playbackState = playbackState;
     }
 
-    // 줄에 들어갈 때 — 이 줄의 표지와 쌓인 <<at>> · <<gap>>을 이어 앵커를 짓는다. 앞 줄의 남은 것은 지운다.
-    public void Begin(MarkupParseResult text, CancellationToken hurryToken)
+    // 줄에 들어갈 때 — 이 줄의 앵커를 든다(구운 줄에 이미 지어져 있다 — 굽기 · Yarn 어댑터가 LineBeatSchedule.BuildAnchors로). 앞 줄의 남은 것은 지운다.
+    public void Begin(EpisodeLine line, CancellationToken hurryToken)
     {
         _lineSerial++;
         _hurryToken = hurryToken;
         _openedAt = _clock.Now;
         _gap = 0f;
 
-        _markers.Clear();
-        _problems.Clear();
-
-        CollectMarkers(text);
-
-        _anchors = LineBeatSchedule.BuildAnchors(
-            _markers,
-            _playbackDriver.TakeCollectedAt(),
-            _playbackDriver.TakeCollectedGaps(),
-            _problems);
+        _anchors = line.Anchors ?? new List<LineAnchor>();
 
         _startIndex = 0;
 
@@ -99,10 +87,6 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
 
         _nextPre = 0;
         _next = _startIndex + 1;
-
-        // 번역문이 표지를 빠뜨렸거나(AR9) 짝이 맞지 않는다(AR7) — 명령은 사라지지 않게 줄 끝에 남았다.
-        foreach (string problem in _problems)
-            Debug.LogWarning($"[줄의 자리] {problem}");
     }
 
     // 아직 열지 않은 앞 앵커가 있나 — 첫 글자 앞의 표지(A5).
@@ -241,47 +225,13 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
         }
     }
 
-    // 글 순서의 자리 표지 [beat=a/]. Yarn이 마커를 글 순서로 준다. 자리는 화자 이름을 뺀 글의 것이다 — 자리 0이 첫 글자 앞이다.
-    private void CollectMarkers(MarkupParseResult text)
-    {
-        List<MarkupAttribute> attributes = text.Attributes;
+    void ILineRevealHandler.OnPrepareForLine(string text, TMP_Text view) { }
 
-        if (attributes == null)
-            return;
+    void ILineRevealHandler.OnLineDisplayBegin(string text, TMP_Text view) { }
 
-        for (int i = 0; i < attributes.Count; i++)
-        {
-            MarkupAttribute attribute = attributes[i];
-
-            if (attribute.Name != LineBeatSchedule.MarkerName)
-                continue;
-
-            if (TryReadName(attribute, out string beat))
-                _markers.Add(new BeatMarker(beat, attribute.Position));
-            else
-                Debug.LogWarning("[줄의 자리] [beat=이름/]에 이름이 없다 — 무시한다.");
-        }
-    }
-
-    // 따옴표 없는 이름은 Yarn이 숫자 · 참거짓으로 읽기도 한다 — 글로 돌려 받는다(표지 이름 12 · a).
-    private static bool TryReadName(MarkupAttribute attribute, out string name)
-    {
-        name = null;
-
-        if (attribute.Properties == null || !attribute.Properties.TryGetValue(LineBeatSchedule.MarkerName, out MarkupValue value))
-            return false;
-
-        name = value.Type == MarkupValueType.String ? value.StringValue : value.ToString();
-        return !string.IsNullOrWhiteSpace(name);
-    }
-
-    void IActionMarkupHandler.OnPrepareForLine(MarkupParseResult line, TMP_Text text) { }
-
-    void IActionMarkupHandler.OnLineDisplayBegin(MarkupParseResult line, TMP_Text text) { }
-
-    YarnTask IActionMarkupHandler.OnCharacterWillAppear(
+    YarnTask ILineRevealHandler.OnCharacterWillAppear(
         int currentCharacterIndex,
-        MarkupParseResult line,
+        string text,
         CancellationToken cancellationToken)
     {
         // 이 글자에 닿은 앵커가 없다 — 거의 모든 글자가 그렇다.
@@ -291,7 +241,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
         return OpenUpToAsync(currentCharacterIndex, cancellationToken);
     }
 
-    void IActionMarkupHandler.OnLineDisplayComplete() { }
+    void ILineRevealHandler.OnLineDisplayComplete() { }
 
-    void IActionMarkupHandler.OnLineWillDismiss() { }
+    void ILineRevealHandler.OnLineWillDismiss() { }
 }

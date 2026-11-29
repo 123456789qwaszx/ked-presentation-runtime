@@ -99,6 +99,27 @@ public sealed partial class YarnCommandBridge
             "surface_reset", ResetSurfaceLayout);
     }
 
+    /// <summary>
+    /// 바로 실행하는 명령을 그 자리에서 한다 — 구운 표의 길에서 에피소드 재생기가 부른다(Yarn의 길은 BindImmediate가 Yarn에 등록한 같은 함수다).
+    /// 모르는 이름이면 false. 이름의 목록은 코어 YarnCommandTextExtractor.ImmediateCommands와 같아야 한다.
+    /// </summary>
+    public bool TryRunImmediate(in StageCommand command)
+    {
+        switch (command.Name)
+        {
+            case "surface_layout":
+                SetSurfaceLayout(command.Arg(0));
+                return true;
+
+            case "surface_reset":
+                ResetSurfaceLayout();
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
     /// <summary>표에 있는 커맨드인가.</summary>
     public bool Knows(string commandName)
         => commandName != null && _table.ContainsKey(commandName);

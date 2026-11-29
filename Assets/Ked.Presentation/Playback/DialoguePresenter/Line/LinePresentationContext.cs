@@ -1,6 +1,5 @@
+using Ked.Presentation.Core;
 using TMPro;
-using Yarn.Markup;
-using Yarn.Unity;
 
 public enum SeekLineDecision
 {
@@ -11,9 +10,13 @@ public enum SeekLineDecision
 
 public sealed class LinePresentationContext
 {
-    // Input
-    public LocalizedLine Line { get; set; }
-    public LineCancellationToken Token { get; set; }
+    // Input — 구운 줄과 그 줄의 넘김 신호(docs/PLAN_runtime-owns-script.md 2단계)
+    public EpisodeLine Line { get; set; }
+
+    // 줄의 꼬리표 — Line.Tags를 배열로(넘김 · 대사창의 꼬리표 읽기가 배열을 받는다).
+    public string[] Tags { get; set; }
+
+    public LineAdvanceTokens Token { get; set; }
     public bool ShouldUseImmediateTransition { get; set; }
     public bool IsRapidSkip { get; set; }
 
@@ -34,7 +37,7 @@ public sealed class LinePresentationContext
 
     // Box Presentation
     public TMP_Text LineText { get; set; }
-    public MarkupParseResult Text { get; set; }
+    public string Text { get; set; }
 
     // Phase Tracking
     public LinePresentationPhase Phase { get; set; } = LinePresentationPhase.None;

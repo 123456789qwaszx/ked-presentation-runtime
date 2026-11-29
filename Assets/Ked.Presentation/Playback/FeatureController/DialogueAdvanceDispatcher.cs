@@ -1,15 +1,15 @@
-using Yarn.Unity;
-
+// 넘김 입력(사용자 · 자동 · 빨리 넘기기)을 받아 관문을 지나 지금 줄을 서두르거나 넘긴다.
+// 줄을 넘기는 것은 넘김의 계약(ILineAdvance)이다 — 구운 표의 길이면 에피소드 재생기, Yarn의 길이면 DialogueRunner.
 public sealed class DialogueAdvanceDispatcher
 {
     private AdvanceGate _gate;
-    private DialogueRunner _dialogueRunner;
+    private ILineAdvance _lines;
     private LineDisplayState _lineDisplayState;
     private PlaybackRuntimeState _playbackState;
 
     public bool IsDialogueRunning =>
-        _dialogueRunner != null &&
-        _dialogueRunner.IsDialogueRunning;
+        _lines != null &&
+        _lines.IsRunning;
     
     /// <summary>
     /// 다음 라인을 요청하기 직전, 등가성 하네스의 관측점으로 사용.
@@ -18,12 +18,12 @@ public sealed class DialogueAdvanceDispatcher
 
     public void Initialize(
         AdvanceGate gate,
-        DialogueRunner dialogueRunner,
+        ILineAdvance lines,
         LineDisplayState lineDisplayState,
         PlaybackRuntimeState playbackState)
     {
         _gate = gate;
-        _dialogueRunner = dialogueRunner;
+        _lines = lines;
         _lineDisplayState = lineDisplayState;
         _playbackState = playbackState;
     }
@@ -36,7 +36,7 @@ public sealed class DialogueAdvanceDispatcher
     // 관문이 막으면(연출 명령 · 시크 · 쿨다운) false — 다음 프레임에 다시. Yarn이 멈췄으면 넘길 것이 없다 — true.
     public bool TryDispatchLineAutoAdvance()
     {
-        if (!_dialogueRunner.IsDialogueRunning)
+        if (!_lines.IsRunning)
             return true;
 
         if (!_lineDisplayState.IsLineFullyShown)
@@ -64,12 +64,12 @@ public sealed class DialogueAdvanceDispatcher
         if (!_gate.TryAccept(kind))
             return;
 
-        if (!_dialogueRunner.IsDialogueRunning)
+        if (!_lines.IsRunning)
             return;
 
         if (!_lineDisplayState.IsLineFullyShown)
         {
-            _dialogueRunner.RequestHurryUpLine();
+            _lines.RequestHurryUpLine();
             _gate.AddCooldownSeconds(_gate.GetCooldownAfterHurryUp(kind));
         }
         else
@@ -89,7 +89,7 @@ public sealed class DialogueAdvanceDispatcher
     {
         bool stageStep = IsTextlessStretch;
 
-        if (!stageStep && !_dialogueRunner.IsDialogueRunning)
+        if (!stageStep && !_lines.IsRunning)
             return;
 
         if (!_gate.TryAcceptWhileBusy())
@@ -99,7 +99,7 @@ public sealed class DialogueAdvanceDispatcher
 
         if (!stageStep && !_lineDisplayState.IsLineFullyShown)
         {
-            _dialogueRunner.RequestHurryUpLine();
+            _lines.RequestHurryUpLine();
             return;
         }
 
@@ -116,7 +116,7 @@ public sealed class DialogueAdvanceDispatcher
     {
         BeforeNextLineDispatched?.Invoke();
 
-        _dialogueRunner.RequestNextLine();
+        _lines.RequestNextLine();
         _gate.AddCooldownSeconds(_gate.GetCooldownAfterNextLine(kind));
     }
 }

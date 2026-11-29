@@ -1,5 +1,4 @@
-using System;
-using Yarn.Unity;
+using Ked.Presentation.Core;
 
 public sealed class DialogueBoxPresentationContext
 {
@@ -11,17 +10,19 @@ public sealed class DialogueBoxPresentationContext
     public bool HasCharacterName { get; }
     public string[] Metadata { get; }
 
+    /// <param name="tags">줄의 꼬리표(LinePresentationContext.Tags — #line: 제외). 대사창의 종류 · 전환을 여기서 읽는다.</param>
     public DialogueBoxPresentationContext(
-        LocalizedLine line,
+        EpisodeLine line,
+        string[] tags,
         LinePresentationRun run,
         bool useImmediateTransition)
     {
         Run = run;
         UseImmediateTransition = useImmediateTransition;
 
-        Text = line.TextWithoutCharacterName.Text ?? string.Empty;
-        CharacterName = line.CharacterName ?? string.Empty;
+        Text = line.Body ?? string.Empty;
+        CharacterName = line.Speaker ?? string.Empty;
         HasCharacterName = !string.IsNullOrWhiteSpace(CharacterName);
-        Metadata = line.Metadata ?? Array.Empty<string>();
+        Metadata = tags ?? System.Array.Empty<string>();
     }
 }

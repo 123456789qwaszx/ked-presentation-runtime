@@ -59,6 +59,12 @@ public partial class SampleBootstrap
     private YarnPlaybackDriver _yarnPlaybackDriver;
     private InlineCommandTrack _inlineCommands;
 
+    // 줄을 보이는 자리 — 두 길(구운 표 · Yarn)이 같이 쓴다. 정지가 지금 줄을 끊는 자리(ILineAborter)이기도 하다.
+    private LinePresentationHost _lineHost;
+
+    // 넘김의 계약 — 고른 길의 것(SampleBootstrap.Script.cs의 CreateEpisodeNodeRunner).
+    private ILineAdvance _lineAdvance;
+
     // 화면(_kedUI)이 먼저 서 있어야 한다 — 대사창 · 선택지 상자 · 재생 화면 전환을 화면 쪽에서 받는다.
     private PresentationRuntime AssemblePresentation()
     {
@@ -332,12 +338,20 @@ public partial class SampleBootstrap
             inlineCommands,
             lineHurrySpeed);
 
+        _lineHost = new LinePresentationHost(_linePresentationFlow, _playbackState);
+
+        // 타자기가 글을 보이는 동안 부르는 쪽 — 자동 진행, 글자 자리의 앵커.
+        ellipsisBreathTypewriter.RevealHandlers = new List<ILineRevealHandler>
+        {
+            autoAdvanceScheduler,
+            inlineCommands,
+        };
+
+        // Yarn의 길 — Yarn이 낸 줄을 구운 줄로 바꿔 같은 자리에 넘긴다. 구운 표의 길에서는 줄이 오지 않는다.
         customLinePresenter.Initialize(
             dialogueRunner,
-            _linePresentationFlow,
-            inlineCommands,
-            ellipsisBreathTypewriter,
-            _playbackState);
+            _lineHost,
+            yarnPlaybackDriver);
 
 
         //    선택지 상자(_kedUI.OptionsBox)와 항목 프리팹은 진행 층의 ChapterOptionsView가 쓴다(InstallProgression).
@@ -345,14 +359,14 @@ public partial class SampleBootstrap
 
     private void CreateScenePresentation()
     {
-        IEpisodeNodeRunner nodeRunner =
-            new YarnEpisodeNodeRunner(dialogueRunner);
+        // 줄을 내는 길 — 구운 표 또는 Yarn(인스펙터의 Play From Baked Script).
+        IEpisodeNodeRunner nodeRunner = CreateEpisodeNodeRunner();
 
         _scenePresentation = new ScenePresentation(
             nodeRunner,
             _kedUI.Flow,
             _rollbackHistory,
-            customLinePresenter,
+            _lineHost,
             _presentationResponseRig,
             _rigBlur,
             _screenEffectRig,
@@ -407,7 +421,7 @@ public partial class SampleBootstrap
 
         _dialogueAdvanceDispatcher.Initialize(
             advanceGate,
-            dialogueRunner,
+            _lineAdvance,
             _lineDisplayState,
             _playbackState);
     }

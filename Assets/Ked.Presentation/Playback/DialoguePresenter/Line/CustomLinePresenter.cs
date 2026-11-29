@@ -1,126 +1,37 @@
 using System.Collections.Generic;
-using System.Threading;
-using UnityEngine;
+using Ked.Presentation.Core;
 using Yarn.Unity;
 
-public interface ILineAborter
+/// <summary>
+/// Yarn 어댑터 — Yarn이 내준 줄을 구운 줄(EpisodeLine)로 바꿔 줄을 보이는 자리(LinePresentationHost)에 넘긴다.
+/// Yarn의 길에서만 줄을 받는다(docs/PLAN_runtime-owns-script.md — 4단계에서 Yarn의 실행기와 함께 걷는다).
+/// 구운 표의 길에서는 에피소드 재생기(EpisodeScriptRunner)가 같은 자리에 줄을 넘긴다.
+/// </summary>
+public sealed class CustomLinePresenter : DialoguePresenterBase
 {
-    void AbortCurrentLine();
-}
-
-public sealed class CustomLinePresenter : DialoguePresenterBase, ILineAborter
-{
-    private LinePresentationFlow _linePresentationFlow;
-
-    private EllipsisBreathTypewriter _typewriter;
-    private PlaybackRuntimeState _playbackRuntimeState;
-
-    private CancellationTokenSource _presenterLifetimeCts = new();
-    private CancellationTokenSource _lineVisualCts;
-
-    // 진행 중인 RunLineAsync가 실제로 빠져나올 때까지 기다리기 위한 통로.
-    // 이게 없으면 정지 이후에도 라인 태스크가 살아남아,
-    // 다음 StartDialogue가 만든 새 dialogueCancellationSource를 보고
-    // Dialogue.Continue()를 한 번 더 씀.
-    private YarnTaskCompletionSource _lineDrain;
-
-    [SerializeField] private List<ActionMarkupHandler> eventHandlers = new();
-
-    private List<IActionMarkupHandler> ActionMarkupHandlers
-    {
-        get
-        {
-            var list = new List<IActionMarkupHandler>();
-            list.AddRange(eventHandlers);
-            return list;
-        }
-    }
+    private LinePresentationHost _lines;
+    private YarnPlaybackDriver _playbackDriver;
 
     public void Initialize(
         DialogueRunner dialogueRunner,
-        LinePresentationFlow linePresentationFlow,
-        InlineCommandTrack inlineCommands,
-        EllipsisBreathTypewriter typewriter,
-        PlaybackRuntimeState playbackRuntimeState)
+        LinePresentationHost lines,
+        YarnPlaybackDriver playbackDriver)
     {
         RegisterPresenter(dialogueRunner);
-        
-        _linePresentationFlow = linePresentationFlow;
 
-        _typewriter = typewriter;
-        List<IActionMarkupHandler> handlers = ActionMarkupHandlers;
-        handlers.Add(inlineCommands);
-        _typewriter.ActionMarkupHandlers = handlers;
-
-        _playbackRuntimeState = playbackRuntimeState;
+        _lines = lines;
+        _playbackDriver = playbackDriver;
     }
 
     public override async YarnTask RunLineAsync(
         LocalizedLine line,
         LineCancellationToken token)
     {
-        var drain = new YarnTaskCompletionSource();
-        _lineDrain = drain;
+        EpisodeLine episodeLine = YarnLineReader.Read(line, _playbackDriver);
 
-        try
-        {
-            var ctx = new LinePresentationContext
-            {
-                Line = line,
-                Token = token,
-                ShouldUseImmediateTransition = _playbackRuntimeState.IsSpeedUpMode,
-                IsRapidSkip = _playbackRuntimeState.IsRapidSkipMode
-            };
-
-            await _linePresentationFlow.RunAsync(
-                ctx,
-                beginRun: BeginLinePresentationRun,
-                waitForAdvance: WaitForLineAdvanceAsync);
-        }
-        finally
-        {
-            drain.TrySetResult();
-
-            if (ReferenceEquals(_lineDrain, drain))
-                _lineDrain = null;
-        }
-    }
-
-    private LinePresentationRun BeginLinePresentationRun()
-    {
-        CancelLineVisualToken();
-
-        _lineVisualCts =
-            CancellationTokenSource.CreateLinkedTokenSource(
-                _presenterLifetimeCts.Token);
-
-        return new LinePresentationRun(_lineVisualCts.Token);
-    }
-
-    private async YarnTask WaitForLineAdvanceAsync(LineCancellationToken token)
-    {
-        CancellationTokenSource cts = null;
-
-        try
-        {
-            cts = CancellationTokenSource.CreateLinkedTokenSource(
-                token.NextContentToken,
-                _presenterLifetimeCts.Token);
-
-            await YarnTask
-                .WaitUntilCanceled(cts.Token)
-                .SuppressCancellationThrow();
-        }
-        finally
-        {
-            cts?.Dispose();
-        }
-    }
-
-    // 지금 줄의 화면 작업을 끊는다. 그 줄의 run은 무효가 되어 stale 경로로 정리된다.
-    public void AbortCurrentLine()
-    {
-        CancelLineVisualToken();
+        await _lines.RunLineAsync(
+            episodeLine,
+            new LineAdvanceTokens(token.NextContentToken, token.HurryUpToken));
     }
 
     public override YarnTask OnDialogueStartedAsync()
@@ -129,20 +40,17 @@ public sealed class CustomLinePresenter : DialoguePresenterBase, ILineAborter
     }
 
     // DialogueRunner는 Stop()을 끝내기 전에 이 태스크를 기다린 뒤, Task를 닫는다.
-    // 순서: 먼저 취소해서 대기를 풀고, 그 다음 Task가 닫히길 기다림..
+    // 순서: 먼저 취소해서 대기를 풀고, 그 다음 줄이 빠져나오길 기다림.
     public override async YarnTask OnDialogueCompleteAsync()
     {
-        CancelLineVisualToken();
-        CancelPresenterLifetimeWaiters();
+        bool hadLine = _lines.HasLineInFlight;
 
-        YarnTaskCompletionSource drain = _lineDrain;
+        await _lines.EndAsync();
 
-        if (drain != null)
+        if (hadLine)
         {
-            await drain.Task;
-
-            // 스택 탈출용.
-            // drain은 RunLineAsync의 finally에서 닫혀 그 메서드의 SetResult()보다 앞섬.
+            // 스택 탈출용(Yarn의 길에만 있는 일이다).
+            // 줄의 빠져나옴은 RunLineAsync의 finally에서 닫혀 그 메서드의 SetResult()보다 앞섬.
             // (1) Stop() 반환과 StartDialogue()가 이 스택 안에서 실행,
             // (2) 새 dialogueCancellationSource가 먼저 설치,
             // (3) 뒤늦게 전파된 OnLineReceivedAsync가 그 소스를 보고 Continue() 발사,
@@ -150,23 +58,6 @@ public sealed class CustomLinePresenter : DialoguePresenterBase, ILineAborter
             // 양보하면 그 Continue()는 취소/null 소스를 보고 무시된다.
             await YarnTask.Yield();
         }
-    }
-
-    private void CancelPresenterLifetimeWaiters()
-    {
-        _presenterLifetimeCts?.Cancel();
-        _presenterLifetimeCts?.Dispose();
-        _presenterLifetimeCts = new CancellationTokenSource();
-    }
-
-    private void CancelLineVisualToken()
-    {
-        if (_lineVisualCts == null)
-            return;
-
-        _lineVisualCts.Cancel();
-        _lineVisualCts.Dispose();
-        _lineVisualCts = null;
     }
 
     private void RegisterPresenter(DialogueRunner dialogueRunner)
@@ -182,14 +73,5 @@ public sealed class CustomLinePresenter : DialoguePresenterBase, ILineAborter
 
         presenters.Insert(idx, this);
         dialogueRunner.DialoguePresenters = presenters;
-    }
-
-    private void OnDestroy()
-    {
-        CancelLineVisualToken();
-
-        _presenterLifetimeCts?.Cancel();
-        _presenterLifetimeCts?.Dispose();
-        _presenterLifetimeCts = null;
     }
 }

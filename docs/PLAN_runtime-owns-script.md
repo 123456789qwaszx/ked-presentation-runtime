@@ -5,7 +5,7 @@
 | 왜 | 되감기 · 지금 줄 다시 재생(T)을 할 때마다 앞의 배경 · 캐릭터가 만들어지고 사라지는 과정이 스쳐 보인다. 프로젝트를 시작한 때부터 있던 문제다 |
 | 원인 | Yarn의 실행기는 노드 처음부터 앞으로만 돈다. 어느 줄에 서려면 Runner를 끝내고 → 무대를 비우고 → 다시 열어 → 줄을 하나씩 실제로 돌려야 한다. 줄과 그 줄의 명령을 미리 알 수 있는 표가 없다 |
 | 결정 | 소유자 2026-11-29: ① 에피소드 하나는 곧은 줄의 목록이다 ② 갈림은 `detour`로 다른 에피소드에 보내고 그 에피소드 전체를 `if`로 감싼다 ③ 줄과 명령을 모두 구워 런타임이 쥔다 ④ 에디터에서 미리 굽는다(재생 중 다시 굽기는 편의로 더한다) ⑤ 별도 브랜치에서, 아래 다섯 단계의 차례로 한다 ⑥ 구운 것의 끝 모습은 "`.yarn`이 곧 구운 에셋"이고 그때까지는 에디터 재생을 시작할 때 굽는다(Q1) ⑦ 태그 없는 줄의 ID는 우리 규칙으로 짓는다(Q2) ⑧ Yarn Spinner 패키지는 걷는다(Q8) — ⑥ ~ ⑧은 추천에 맡김 ⑨ 에피소드 한가운데의 조건(줄 몇 개만 감싼 `if`) · `elseif` · 글 안의 `{stat("키")}`는 받지 않는다 — 디렉터에 있기만 하고 쓰지 않는 길이라 디렉터에서 내는 길을 없앤다 |
-| 상태 | **1단계 끝(견주기의 결과는 아직 — §4) · 2단계 설계 중** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
+| 상태 | **1단계 끝(견주기의 결과는 아직 — §4) · 2단계 끝 · 포크에 들이는 중** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
 | 기준 | 이 문서의 "확인한 사실"은 `ae293587`의 코드다 |
 
 ## 목표 한 문장
@@ -98,6 +98,33 @@ S4가 서는 까닭: 조건이 읽는 스탯은 대사 도중에 바뀌지 않�
 먼저 하는 까닭: 구운 표가 Yarn과 한 줄도 다르지 않다는 것을 확인하고 넘어가야, 2단계에서 문제가 생겼을 때 표를 의심하지 않는다.
 
 ### 2단계 — 런타임이 구운 표로 줄을 낸다
+
+**정한 것(11-30 — 모두 추천에 맡김)**
+
+1. **재생의 줄 흐름이 받는 줄은 구운 줄(`EpisodeLine`) 하나다.** `LocalizedLine` · `MarkupParseResult`를 받던 곳(줄 흐름 · 줄 경계 · 대사창 · 앵커 · 타자기)이 `EpisodeLine`을 받는다. 타자기는 글(문자열)만 받고, 글자마다 부르는 쪽의 계약은 우리 것(`ILineRevealHandler`)이다. Yarn의 길은 Yarn이 낸 줄을 `EpisodeLine`으로 바꾸는 어댑터 하나다 — 앵커를 짓는 일(표지 읽기 · `<<at>>` 모으기)이 `InlineCommandTrack`에서 그 어댑터로 옮겨 갔다. `YarnTask`는 그대로(Q5).
+2. **넘김 신호의 뜻은 그대로(다음 줄 · 서두르기 — 서두르기는 다음 줄에 이어짐), 내는 쪽만 재생기로.** 타입은 우리 것(`LineAdvanceTokens`). `DialogueAdvanceDispatcher`는 `DialogueRunner` 대신 넘김의 계약(`ILineAdvance` — 도는 중인가 · 다음 줄 · 서두르기)을 받는다. 두 길이 각각 구현한다.
+3. **조건은 굽기가 읽고, 에피소드에 들어설 때 한 번 푼다.** 꼴은 `true` · `false` · `stat("키") 비교 정수`를 ` && `로 이은 것(비교 `>=` · `<=` · `>` · `<` · `==` — 디렉터의 `ConditionYarnTranslator`와 같다). 못 읽는 식이면 굽지 않는다. 스탯을 읽는 함수는 조립 루트가 꽂는다 — Yarn의 `stat()`과 같은 상태 · 같은 규칙(`ProgressionStatFunction.Read`). 풀다 던지면(없는 키 · 진행 없음) 소리 내고 그 에피소드는 돌지 않는다.
+4. **두 길을 고르는 칸** — 인스펙터 **구운 대본 → Play From Baked Script**(기본 꺼짐 — Yarn의 길). 에디터 재생에서만 돈다(Q1 — 빌드는 Yarn의 길).
+5. **바로 실행하는 명령** — 재생기가 브리지에 넘긴다(`YarnCommandBridge.TryRunImmediate` — Yarn에 등록한 것과 같은 함수).
+
+미결로 적어 둔 것: 디렉터는 빈 식을 `false`로 내는데(`YarnSyntax.AppendCondition`) 계약 문서(`docs/runtime-contract.md` §5.1)는 "미정이면 `true`"라고 적는다 — 런타임은 쓰인 대로 읽는다. 디렉터의 길을 정리하는 세션에서 맞춘다.
+
+**지은 것(11-30 — 소유자가 유니티에서 확인)**
+
+| 자리 | 무엇 |
+|---|---|
+| `Core/Script/EpisodeCondition.cs` | 조건 — 읽기(`TryParse`) · 풀기(`IsMet(스탯을 읽는 함수)`) |
+| `Playback/Script/EpisodeScriptRunner.cs` | 에피소드 재생기 — `IEpisodeNodeRunner` · `ILineAdvance`. 칸을 차례로(줄 · 바로 실행 · 들름), 조건, 정지 |
+| `Playback/…/Line/LinePresentationHost.cs` | 줄을 보이는 자리 — 줄 하나를 줄 흐름에 넘기고 그 줄의 화면 수명 · 넘김 기다림 · 빠져나옴을 든다(옛 `CustomLinePresenter`의 몫). 정지가 지금 줄을 끊는 자리(`ILineAborter`) |
+| `Playback/…/Line/CustomLinePresenter.cs` | Yarn 어댑터로 줄었다 — Yarn의 줄 → `YarnLineReader` → 줄을 보이는 자리. 멈춤의 한 프레임 양보는 여기에만 남았다(Yarn의 일이다) |
+| `Playback/YarnBridge/YarnLineReader.cs` · `YarnLineAdvance.cs` | Yarn의 길 — 줄을 구운 줄로, 넘김을 DialogueRunner로 |
+| `LineAdvanceTokens` · `ILineAdvance` · `ILineRevealHandler` | 넘김 신호 · 넘김의 계약 · 글을 보이는 동안 부르는 쪽의 계약 |
+| 받는 곳 | `LinePresentationFlow` · `LinePresentationContext` · `YarnLineBoundary` · `StepHead`(보이스 키를 start 앵커에서) · `InlineCommandTrack` · `EllipsisBreathTypewriter`(`IAsyncTypewriter`를 걷었다) · `AutoAdvanceScheduler`(`ActionMarkupHandler` → `MonoBehaviour`) · `DialogueBoxPresentationContext` · `LineVoiceController` · `DialogueAdvanceDispatcher` |
+| 조립 | `SampleBootstrap.Script.cs`(길을 고른다 · 한 번만 굽는다) · 타자기의 부르는 쪽은 조립 루트가 꽂는다(옛 `CustomLinePresenter.eventHandlers`는 걷었다 — 씬에 남은 값은 다음 저장에서 빠진다) · 진행을 세운 뒤 스탯을 읽는 함수를 꽂는다 |
+| 시험 | 조건 셋을 더했다(16개). 세션에서 코어와 함께 컴파일 · 통과(.NET 8, NUnit 대역). `Playback` · `Samples`는 세션에서 컴파일하지 못했다 |
+
+구운 표의 길에서 아직 Yarn에 기대는 것: 백로그의 화자 이름(`YarnSpeakerNames` — 줄 ID로 Yarn 프로젝트를 찾는다. 태그 없는 줄은 우리가 지은 ID라 찾지 못한다 — Q6) · 등가성 하네스(`onNodeStart` — Q7) · 재생 도구 훅의 `DialogueRunner`(Q7) · 대본 견주기(짝이 없어 돌지 않는다).
+
 
 | | |
 |---|---|

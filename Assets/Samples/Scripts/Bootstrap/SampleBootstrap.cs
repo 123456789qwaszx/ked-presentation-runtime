@@ -145,6 +145,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
              "(콘솔 [대본 굽기] · [대본 견주기] — docs/PLAN_runtime-owns-script.md 1단계). 판정 전용 — 재생에 영향 없음. 빌드에서는 아무 일도 하지 않는다.")]
     [SerializeField] private bool compareBakedScript;
 
+    [Tooltip("켜면 에디터 재생에서 Yarn 대신 구운 대본으로 줄을 낸다(에피소드 재생기 — docs/PLAN_runtime-owns-script.md 2단계). " +
+             "재생을 시작할 때 대본 폴더를 굽는다. 빌드는 언제나 Yarn의 길이다.")]
+    [SerializeField] private bool playFromBakedScript;
+
     [Header("재생 도구")]
     [Tooltip("조립이 끝나면 부를 개발 도구(IPlaybackToolHook 구현 — 녹화기 등). 재생에 영향을 주지 않는다. 비우면 아무 일도 하지 않는다.")]
     [SerializeField] private MonoBehaviour[] playbackTools;
@@ -213,6 +217,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     {
         // 느린 배속은 DOTween의 전체 배율에 걸려 있다 — 재생을 떠날 때 보통으로 되돌린다.
         _playbackClock.SetRate(PlaybackClock.NormalRate);
+
+        _lineHost?.Dispose();
 
 #if UNITY_EDITOR
         RestoreRunInBackground();
@@ -395,8 +401,11 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
             _runtime.Memory);
 
         // 대사가 스탯을 읽는 길. 드라이버가 선 뒤에 등록해야 람다가 null을 잡지 않는다.
-        new ProgressionStatFunction(() => _progressionDriver.CurrentState)
-            .Register(dialogueRunner);
+        ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);
+        statFunction.Register(dialogueRunner);
+
+        // 구운 표의 길 — 에피소드의 조건도 같은 상태 · 같은 규칙으로 읽는다.
+        _episodeScriptRunner?.UseStatReader(statFunction.Read);
 
         return _progressionLauncher;
     }

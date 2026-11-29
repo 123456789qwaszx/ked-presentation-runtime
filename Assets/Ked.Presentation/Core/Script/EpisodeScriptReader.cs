@@ -55,10 +55,14 @@ namespace Ked.Presentation.Core
 
             if (wrapped)
             {
-                episode.Condition = ExpressionOf(steps[0].Raw);
+                string expression = ExpressionOf(steps[0].Raw);
 
-                if (episode.Condition.Length == 0)
+                if (expression.Length == 0)
                     episode.Refusals.Add($"{steps[0].Source} <<if>> — 조건의 식이 없다.");
+                else if (EpisodeCondition.TryParse(expression, out EpisodeCondition condition, out string error))
+                    episode.Condition = condition;
+                else
+                    episode.Refusals.Add($"{steps[0].Source} <<if {expression}>> — 조건을 읽지 못했다: {error}.");
             }
 
             for (int i = 0; i < steps.Count; i++)

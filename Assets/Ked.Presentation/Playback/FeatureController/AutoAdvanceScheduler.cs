@@ -1,10 +1,11 @@
 using System;
 using System.Threading;
 using TMPro;
-using Yarn.Markup;
+using UnityEngine;
 using Yarn.Unity;
 
-public sealed class AutoAdvanceScheduler : ActionMarkupHandler
+// 자동 진행 — 글이 다 보이면 대기 시간을 재고 다음 줄로 넘긴다. 타자기가 글을 보이는 동안 부르는 쪽 하나다(ILineRevealHandler).
+public sealed class AutoAdvanceScheduler : MonoBehaviour, ILineRevealHandler
 {
     private PlaybackRuntimeState _playbackSettings;
     private DialogueAdvanceDispatcher _dialogueAdvanceDispatcher;
@@ -26,27 +27,27 @@ public sealed class AutoAdvanceScheduler : ActionMarkupHandler
         Disarm();
     }
 
-    public override void OnPrepareForLine(MarkupParseResult line, TMP_Text text) { }
+    public void OnPrepareForLine(string text, TMP_Text view) { }
 
-    public override void OnLineDisplayBegin(MarkupParseResult line, TMP_Text text)
+    public void OnLineDisplayBegin(string text, TMP_Text view)
     {
         Disarm();
     }
 
-    public override YarnTask OnCharacterWillAppear(
+    public YarnTask OnCharacterWillAppear(
         int currentCharacterIndex,
-        MarkupParseResult line,
+        string text,
         CancellationToken cancellationToken)
     {
         return YarnTask.CompletedTask;
     }
 
-    public override void OnLineDisplayComplete()
+    public void OnLineDisplayComplete()
     {
         ArmAutoAdvance();
     }
 
-    public override void OnLineWillDismiss() { }
+    public void OnLineWillDismiss() { }
 
     public void Tick()
     {

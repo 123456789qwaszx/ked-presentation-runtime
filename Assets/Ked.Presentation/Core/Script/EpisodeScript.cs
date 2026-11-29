@@ -87,10 +87,10 @@ namespace Ked.Presentation.Core
         public string File;
 
         /// <summary>
-        /// 이 에피소드가 도는 조건의 식 — 쓴 그대로(예: stat("trust") >= 3). null이면 조건 없이 돈다.
-        /// 원문에서는 노드의 첫 칸 &lt;&lt;if 식&gt;&gt;과 마지막 칸 &lt;&lt;endif&gt;&gt;다. 식을 푸는 것은 에피소드에 들어설 때다(S4).
+        /// 이 에피소드가 도는 조건(예: stat("trust") >= 3). null이면 조건 없이 돈다.
+        /// 원문에서는 노드의 첫 칸 &lt;&lt;if 식&gt;&gt;과 마지막 칸 &lt;&lt;endif&gt;&gt;다. 굽기가 읽고, 푸는 것은 에피소드에 들어설 때다(S4).
         /// </summary>
-        public string Condition;
+        public EpisodeCondition Condition;
 
         /// <summary>칸 — 쓴 차례대로.</summary>
         public readonly List<EpisodeStep> Steps = new();

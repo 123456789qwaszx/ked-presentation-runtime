@@ -1,3 +1,5 @@
+using Ked.Presentation.Core;
+
 // 줄의 머리 — 줄에 들어서고, 앵커의 명령 묶음을 실행한 뒤를 맞춘다.
 //   Enter → (앵커마다 InlineCommandTrack이 명령을 실행 → Settle)
 public sealed class StepHead
@@ -22,8 +24,8 @@ public sealed class StepHead
         _rigBlur = rigBlur;
     }
 
-    // 이 줄이 낼 보이스의 키 — start의 <<at>>에서 읽는다. 줄에 들어서기 전에 읽는다 — 들어서면 앵커가 가져간다.
-    public string FindVoiceKey() => LineVoiceController.FindLineVoiceKey(_playbackDriver.CollectedAt);
+    // 이 줄이 낼 보이스의 키 — start 앵커의 명령에서 읽는다.
+    public string FindVoiceKey(EpisodeLine line) => LineVoiceController.FindLineVoiceKey(line.Anchors);
 
     // 줄에 들어선다 — 앞 줄의 서두르기와 보이스가 여기서 끝난다.
     // 이 줄이 처음 실행하는 묶음이 실행기의 스텝을 연다 — 앞 단위의 남은 전환을 마무리하는 경계는 여기 하나다(A13).

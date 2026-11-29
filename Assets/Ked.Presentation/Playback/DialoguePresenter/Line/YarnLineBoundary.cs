@@ -1,4 +1,4 @@
-using Yarn.Unity;
+using Ked.Presentation.Core;
 
 public readonly struct YarnLineMeta
 {
@@ -27,12 +27,13 @@ public sealed class YarnLineBoundary
         _rollbackHistory = rollbackHistory;
     }
 
-    public YarnLineMeta BuildLineMeta(LocalizedLine line)
+    public YarnLineMeta BuildLineMeta(EpisodeLine line)
     {
+        // 화자가 없으면 null — Yarn의 CharacterName과 같다.
         return new YarnLineMeta(
-            line.TextID,
-            line.CharacterName,
-            line.TextWithoutCharacterName.Text);
+            line.Id,
+            string.IsNullOrEmpty(line.Speaker) ? null : line.Speaker,
+            line.Body);
     }
 
     public void CommitLineEntered(YarnLineMeta meta, string voiceKey, LineRecordDecision decision)

@@ -102,8 +102,51 @@ namespace Ked.Presentation.Tests
                 "ep01_branch01");
 
             Assert.That(episode.IsBaked, Is.True, string.Join("\n", episode.Refusals));
-            Assert.That(episode.Condition, Is.EqualTo("stat(\"trust\") >= 1"));
+            Assert.That(episode.Condition.Text, Is.EqualTo("stat(\"trust\") >= 1"));
+            Assert.That(episode.Condition.IsMet(key => key == "trust" ? 1 : 0), Is.True);
+            Assert.That(episode.Condition.IsMet(key => 0), Is.False);
             Assert.That(episode.Steps.Select(s => s.Kind), Is.EqualTo(new[] { EpisodeStepKind.Line }));
+        }
+
+        [Test]
+        public void 조건은_항을_모두_견준다()
+        {
+            Assert.That(EpisodeCondition.TryParse("stat(\"a\") >= 3 && stat(\"호감도 (윌로우)\") < 2", out EpisodeCondition condition, out string error), Is.True, error);
+            Assert.That(condition.Terms, Has.Count.EqualTo(2));
+            Assert.That(condition.Terms[1].Key, Is.EqualTo("호감도 (윌로우)"));
+
+            Dictionary<string, int> stats = new() { ["a"] = 3, ["호감도 (윌로우)"] = 1 };
+            Assert.That(condition.IsMet(key => stats[key]), Is.True);
+
+            stats["a"] = 2;
+            Assert.That(condition.IsMet(key => stats[key]), Is.False);
+
+            Assert.That(EpisodeCondition.TryParse("stat(\"k\") == -1", out condition, out _), Is.True);
+            Assert.That(condition.IsMet(key => -1), Is.True);
+            Assert.That(EpisodeCondition.TryParse("stat(\"k\") > 0", out condition, out _) && condition.IsMet(key => 1), Is.True);
+            Assert.That(EpisodeCondition.TryParse("stat(\"k\") <= 0", out condition, out _) && condition.IsMet(key => 1), Is.False);
+        }
+
+        [Test]
+        public void 조건의_true_false는_스탯을_읽지_않는다()
+        {
+            Assert.That(EpisodeCondition.TryParse("true", out EpisodeCondition yes, out _), Is.True);
+            Assert.That(EpisodeCondition.TryParse("false", out EpisodeCondition no, out _), Is.True);
+            Assert.That(yes.IsMet(null), Is.True);
+            Assert.That(no.IsMet(null), Is.False);
+        }
+
+        [Test]
+        public void 읽지_못하는_조건의_에피소드는_굽지_않는다()
+        {
+            Assert.That(EpisodeCondition.TryParse("$trust >= 3", out _, out _), Is.False);
+            Assert.That(EpisodeCondition.TryParse("stat(\"a\") >= 3 || stat(\"b\") >= 1", out _, out _), Is.False);
+            Assert.That(EpisodeCondition.TryParse("stat(\"a\") != 3", out _, out _), Is.False);
+            Assert.That(EpisodeCondition.TryParse("stat(\"a\") >= x", out _, out _), Is.False);
+
+            EpisodeScript episode = ReadOne("<<if visited(\"a\")>>\n    가: 하나 #line:a01\n<<endif>>");
+            Assert.That(episode.IsBaked, Is.False);
+            Assert.That(episode.Refusals.Single(), Does.Contain("조건을 읽지 못했다"));
         }
 
         [Test]

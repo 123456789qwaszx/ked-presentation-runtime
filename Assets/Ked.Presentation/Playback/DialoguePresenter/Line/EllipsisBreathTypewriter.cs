@@ -7,7 +7,7 @@ using Yarn.Unity;
 using Random = UnityEngine.Random;
 
 // typewriter only controls TMP's maxVisibleCharacters.
-public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
+public sealed class EllipsisBreathTypewriter : MonoBehaviour
 {
     // ---- Inspector / Tuning ----
     [Header("Speed")]
@@ -35,7 +35,8 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
     [Min(0f)] [SerializeField] private float normalDelayCap = 0.35f;
     [Min(0f)] [SerializeField] private float speedupDelayCap = 0.08f;
 
-    public List<IActionMarkupHandler> ActionMarkupHandlers { get; set; } = new();
+    // 글을 보이는 동안 부르는 쪽 — 조립 루트가 꽂는다(글자 자리의 앵커 · 자동 진행).
+    public List<ILineRevealHandler> RevealHandlers { get; set; } = new();
 
     // ---- Runtime Binding ----
     public TMP_Text TextElement
@@ -71,7 +72,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
         _typewriterText.maxVisibleCharacters = 0;
     }
 
-    public void PrepareForContent(Yarn.Markup.MarkupParseResult line)
+    public void PrepareForContent(string text)
     {
         if (_typewriterText == null)
         {
@@ -80,21 +81,10 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
         }
 
         _typewriterText.maxVisibleCharacters = 0;
-        _typewriterText.SetText(line.Text);
+        _typewriterText.SetText(text);
         _typewriterText.ForceMeshUpdate(true, true);
 
-        InvokeHandlers(h => h.OnPrepareForLine(line, _typewriterText));
-    }
-
-    // IAsyncTypewriter 호환용.
-    // hard-cancel 개념이 필요한 VN flow는 아래 2-token overload를 직접 호출.
-    public YarnTask RunTypewriter(
-        Yarn.Markup.MarkupParseResult line,
-        CancellationToken cancellationToken)
-    {
-        Debug.Log(line.Text);
-        
-        return RunTypewriter(line, cancellationToken, CancellationToken.None);
+        InvokeHandlers(h => h.OnPrepareForLine(text, _typewriterText));
     }
 
     // hurryToken:
@@ -104,12 +94,12 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
     //  - 이 line visual run 자체가 무효화됐다는 신호.
     //  - reveal-all 하지 않고 즉시 중단.
     public YarnTask RunTypewriter(
-        Yarn.Markup.MarkupParseResult line,
+        string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken)
     {
         return RunTypewriter(
-            line,
+            text,
             hurryToken,
             hardCancelToken,
             onHurryStarted: null,
@@ -120,13 +110,13 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
     // hurryToken cancel을 reveal-all/flush가 아니라 "현재 라인 끝까지 가속"으로 해석.
     // InLineAdvance처리를 편하게 하기 위함.
     public YarnTask RunTypewriter(
-        Yarn.Markup.MarkupParseResult line,
+        string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
         Action onHurryStarted)
     {
         return RunTypewriter(
-            line,
+            text,
             hurryToken,
             hardCancelToken,
             onHurryStarted,
@@ -134,7 +124,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
     }
 
     private async YarnTask RunTypewriter(
-        Yarn.Markup.MarkupParseResult line,
+        string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
         Action onHurryStarted,
@@ -171,7 +161,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
 
         try
         {
-            InvokeHandlers(h => h.OnLineDisplayBegin(line, _typewriterText));
+            InvokeHandlers(h => h.OnLineDisplayBegin(text, _typewriterText));
 
             TMP_TextInfo textInfo = _typewriterText.textInfo;
             totalLineCharacterCount = textInfo.characterCount;
@@ -194,7 +184,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                     if (revealAllOnHurry)
                     {
                         RevealAllIfRunIsLive(
-                            line,
+                            text,
                             totalLineCharacterCount,
                             myRunId,
                             hardCancelToken);
@@ -222,7 +212,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                         if (revealAllOnHurry)
                         {
                             RevealAllIfRunIsLive(
-                                line,
+                                text,
                                 totalLineCharacterCount,
                                 myRunId,
                                 hardCancelToken);
@@ -242,12 +232,12 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                             ? hurryToken
                             : hardCancelToken;
 
-                    for (int i = 0; i < ActionMarkupHandlers.Count; i++)
+                    for (int i = 0; i < RevealHandlers.Count; i++)
                     {
                         try
                         {
-                            await ActionMarkupHandlers[i]
-                                .OnCharacterWillAppear(plainIndex, line, handlerToken);
+                            await RevealHandlers[i]
+                                .OnCharacterWillAppear(plainIndex, text, handlerToken);
                         }
                         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
                         {
@@ -256,7 +246,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                         catch (OperationCanceledException) when (revealAllOnHurry && hurryToken.IsCancellationRequested)
                         {
                             RevealAllIfRunIsLive(
-                                line,
+                                text,
                                 totalLineCharacterCount,
                                 myRunId,
                                 hardCancelToken);
@@ -314,7 +304,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                             if (revealAllOnHurry)
                             {
                                 RevealAllIfRunIsLive(
-                                    line,
+                                    text,
                                     totalLineCharacterCount,
                                     myRunId,
                                     hardCancelToken);
@@ -337,7 +327,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
             if (hardCancelToken.IsCancellationRequested)
                 return;
 
-            RevealAllAndComplete(line, totalLineCharacterCount, myRunId);
+            RevealAllAndComplete(text, totalLineCharacterCount, myRunId);
         }
         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
         {
@@ -346,7 +336,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
         catch (OperationCanceledException) when (revealAllOnHurry && hurryToken.IsCancellationRequested)
         {
             RevealAllIfRunIsLive(
-                line,
+                text,
                 totalLineCharacterCount,
                 myRunId,
                 hardCancelToken);
@@ -372,13 +362,13 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
         InvokeHandlers(h => h.OnLineWillDismiss());
     }
 
-    private void InvokeHandlers(Action<IActionMarkupHandler> action)
+    private void InvokeHandlers(Action<ILineRevealHandler> action)
     {
-        for (int i = 0; i < ActionMarkupHandlers.Count; i++)
+        for (int i = 0; i < RevealHandlers.Count; i++)
         {
             try
             {
-                action(ActionMarkupHandlers[i]);
+                action(RevealHandlers[i]);
             }
             catch (Exception ex)
             {
@@ -389,7 +379,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
 
     // 이 run이 아직 유효하고 hard cancel도 아닐 때만 reveal-all 한다.
     private void RevealAllIfRunIsLive(
-        Yarn.Markup.MarkupParseResult line,
+        string text,
         int count,
         int runId,
         CancellationToken hardCancelToken)
@@ -400,11 +390,11 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
         if (hardCancelToken.IsCancellationRequested)
             return;
 
-        RevealAllAndComplete(line, count, runId);
+        RevealAllAndComplete(text, count, runId);
     }
 
     private void RevealAllAndComplete(
-        Yarn.Markup.MarkupParseResult line,
+        string text,
         int count,
         int runId)
     {

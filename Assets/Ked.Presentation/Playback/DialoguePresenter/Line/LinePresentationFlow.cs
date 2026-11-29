@@ -1,6 +1,8 @@
 using System;
 using Yarn.Unity;
 
+// 줄 하나를 정해진 차례(phase)로 보인다. 받는 줄은 구운 줄(EpisodeLine)이다 — 두 길(구운 표 · Yarn)이 같다.
+
 // Runs one line presentation transaction through its explicit phase sequence.
 public sealed class LinePresentationFlow
 {
@@ -41,7 +43,7 @@ public sealed class LinePresentationFlow
     public async YarnTask RunAsync(
         LinePresentationContext ctx,
         Func<LinePresentationRun> beginRun,
-        Func<LineCancellationToken, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
     {
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
@@ -54,17 +56,17 @@ public sealed class LinePresentationFlow
 
         ctx.SeekDecision   = ResolveSeekDecision(ctx.EntrySeekKind);
         ctx.RecordDecision = LineRecordPolicy.Resolve(ctx.EntrySeekKind);
-        ctx.AdvanceMode    = LineAdvancePolicy.Resolve(ctx.EntrySeekKind, ctx.SeekDecision, ctx.Line.Metadata);
+        ctx.AdvanceMode    = LineAdvancePolicy.Resolve(ctx.EntrySeekKind, ctx.SeekDecision, ctx.Tags);
         SetPhase(ctx, LinePresentationPhase.LineRuntimeStateResolved);
         
         // Phase: LineEnteredCommitted
-        string voiceKey = _stepHead.FindVoiceKey();
+        string voiceKey = _stepHead.FindVoiceKey(ctx.Line);
         _yarnLineBoundary.CommitLineEntered(meta, voiceKey, ctx.RecordDecision);
         bool autoAdvance = ctx.AdvanceMode == LineAdvanceMode.AutoWhenShown;
         float autoHold = 0f;
 
         if (autoAdvance)
-            LineAdvanceTag.TryGetAuto(ctx.Line.Metadata, out autoHold);
+            LineAdvanceTag.TryGetAuto(ctx.Tags, out autoHold);
 
         bool seekPassThrough = ctx.SeekDecision == SeekLineDecision.SkipVisualAndDispatchSeekNext;
         bool seekArrived = ctx.SeekDecision == SeekLineDecision.TargetLineReached;
@@ -72,7 +74,7 @@ public sealed class LinePresentationFlow
         // 줄에 들어선다 — 앞 줄의 서두르기와 보이스가 끝나고, 글의 표지와 쌓인 <<at>>이 이 줄의 앵커가 된다.
         // 여기서부터 이 줄이 제 연출을 모두 실행한다: 앞 앵커 → start → 글 표지 → end(docs/PLAN_line-anchor.md §4).
         _stepHead.Enter();
-        _inlineCommands.Begin(ctx.Line.TextWithoutCharacterName, ctx.Token.HurryUpToken);
+        _inlineCommands.Begin(ctx.Line, ctx.Token.HurryUpToken);
 
         // 앞 앵커 — 대사창이 열리기 전. 시크가 지나가는 줄과 시크로 닿은 줄은 기다리지 않고 끝값으로 놓는다(A11).
         // 시크가 살아 있는 동안이라야 명령이 압축된다 — 시크를 끝내기 전에 한다.
@@ -121,6 +123,7 @@ public sealed class LinePresentationFlow
 
         DialogueBoxPresentationContext boxCtx = new(
             ctx.Line,
+            ctx.Tags,
             ctx.Run,
             ctx.ShouldUseImmediateTransition);
 
@@ -138,7 +141,7 @@ public sealed class LinePresentationFlow
         ctx.LineText = _boxPresentation.LineTextTarget;
         _typewriter.SetTextView(ctx.LineText);
 
-        ctx.Text = ctx.Line.TextWithoutCharacterName;
+        ctx.Text = ctx.Line.Body;
         _typewriter.PrepareForContent(ctx.Text);
         SetPhase(ctx, LinePresentationPhase.TypewriterReady);
         
@@ -202,7 +205,7 @@ public sealed class LinePresentationFlow
 
     private async YarnTask CompleteStaleAfterBoxAsync(
         LinePresentationContext ctx,
-        Func<LineCancellationToken, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
     {
         SetPhase(ctx, LinePresentationPhase.Stale);
 
@@ -217,7 +220,7 @@ public sealed class LinePresentationFlow
 
     private async YarnTask CompleteStaleAfterTypewriterAsync(
         LinePresentationContext ctx,
-        Func<LineCancellationToken, YarnTask> waitForAdvance)
+        Func<LineAdvanceTokens, YarnTask> waitForAdvance)
     {
         SetPhase(ctx, LinePresentationPhase.Stale);
 
