@@ -559,8 +559,27 @@ public partial class SampleBootstrap
     // 고친 것을 보려면 되감아 그 줄을 다시 튼다.
     // 빌드된 게임은 시작할 때 한 번 읽는다 — 이 구역은 빌드에 없다.
     // 목록을 받아 쥐는 곳을 더하면 ReloadMotions · ReloadEmojis에도 더한다.
+    //
+    // 저작 툴을 만지는 동안 유니티 창은 뒤에 있다. 그때에도 재생과 위의 살피기가 돌도록, 에디터 재생 동안만
+    // "Run In Background"를 켠다(KeepPlayingBehindOtherWindows) — 재생이 끝나면 프로젝트의 값으로 되돌린다.
+    // 빌드된 게임이 창 뒤에서 도는지는 프로젝트 설정이 정한다. 여기서 바꾸지 않는다.
 
     private const float AuthorAssetWatchInterval = 0.5f;
+
+    // 재생을 시작할 때의 프로젝트 값 — 끝날 때 되돌린다. 켜지 않았으면 null.
+    private bool? _runInBackgroundBeforePlay;
+
+    private void KeepPlayingBehindOtherWindows()
+    {
+        _runInBackgroundBeforePlay = Application.runInBackground;
+        Application.runInBackground = true;
+    }
+
+    private void RestoreRunInBackground()
+    {
+        if (_runInBackgroundBeforePlay.HasValue)
+            Application.runInBackground = _runInBackgroundBeforePlay.Value;
+    }
 
     // 경로 → 마지막으로 본 고친 시각.
     private readonly Dictionary<string, DateTime> _authorAssetWriteTimes = new(StringComparer.Ordinal);

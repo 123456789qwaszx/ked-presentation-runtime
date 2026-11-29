@@ -193,7 +193,19 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
         InstallProgressionSaves();
 
         ConfigureKedUI();
+
+#if UNITY_EDITOR
+        // 저작 툴을 만지는 동안에도 재생이 돌게 한다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
+        KeepPlayingBehindOtherWindows();
+#endif
     }
+
+#if UNITY_EDITOR
+    private void OnDestroy()
+    {
+        RestoreRunInBackground();
+    }
+#endif
 
     #region 화면
 
