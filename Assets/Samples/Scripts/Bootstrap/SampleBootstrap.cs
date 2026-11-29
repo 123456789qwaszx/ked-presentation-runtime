@@ -125,6 +125,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Dialogue/emojis.json을 읽는다.")]
     [SerializeField] private TextAsset emojisJson;
 
+    [Tooltip("에디터 재생 중에 모션 · 이모지 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +
+             "끄면 다시 읽기만 한다 — 고친 것은 T나 R로 직접 다시 본다. 빌드에서는 쓰이지 않는다.")]
+    [SerializeField] private bool replayLineWhenAuthorAssetsChange = true;
+
     [Tooltip("이모지 로케이터의 자리(RootSpace) — 캐릭터 + 포즈별 표. 비우면 모두 기본 자리에 선다.")]
     [SerializeField] private EmojiLocatorTuningDBSO emojiLocatorTuningDb;
 

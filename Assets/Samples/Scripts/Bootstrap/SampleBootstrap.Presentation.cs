@@ -554,9 +554,10 @@ public partial class SampleBootstrap
     //   Update → WatchAuthorAssets: 인스펙터에 꽂힌 파일의 고친 시각을 0.5초마다 본다
     //     → 바뀌었으면 유니티에 그 파일을 다시 들이게 하고, 시작할 때와 같은 함수로 다시 읽는다
     //     → 다 읽었으면 목록을 받아 쥔 곳에 넘긴다. 못 읽은 파일이 있으면 옛 목록을 지킨다
+    //     → 넘겼으면 지금 줄을 다시 재생한다(ReplayCurrentLine — 인스펙터의 칸으로 끈다)
     //
     // 새 목록은 그 뒤에 오는 motion · shot_shake · emoji부터 쓰인다 — 이미 도는 것은 제 것으로 끝까지 돈다.
-    // 고친 것을 보려면 되감아 그 줄을 다시 튼다.
+    // 그래서 지금 줄을 다시 재생해 고친 것을 보인다. 칸을 껐으면 T(지금 줄) · R(앞 줄)로 직접 다시 본다.
     // 빌드된 게임은 시작할 때 한 번 읽는다 — 이 구역은 빌드에 없다.
     // 목록을 받아 쥐는 곳을 더하면 ReloadMotions · ReloadEmojis에도 더한다.
     //
@@ -610,11 +611,39 @@ public partial class SampleBootstrap
 
         bool emojisChanged = HasChangedOnDisk(emojisJson);
 
-        if (motionsChanged)
-            ReloadMotions();
+        // 둘 다 바뀌었으면 둘 다 넘긴 뒤에 한 번만 다시 재생한다.
+        bool reloaded = false;
 
-        if (emojisChanged)
-            ReloadEmojis();
+        if (motionsChanged && ReloadMotions())
+            reloaded = true;
+
+        if (emojisChanged && ReloadEmojis())
+            reloaded = true;
+
+        if (reloaded && replayLineWhenAuthorAssetsChange)
+            ReplayCurrentLine();
+    }
+
+    // 지금 줄을 처음부터 다시 재생한다 — T 키와 같은 길이다(AdvanceInputPoller): 표적을 지금 줄로 정하고, 호스트가 장면을 다시 돈다.
+    // 재생 중이 아니거나(타이틀 · 메뉴) 이미 되감는 중이면 아무 일도 하지 않는다.
+    private async void ReplayCurrentLine()
+    {
+        try
+        {
+            IPlaybackHost host = _runtime.Host;
+
+            if (host == null || !host.IsRunning)
+                return;
+
+            if (!_runtime.Features.RequestReplayCurrentLine())
+                return;
+
+            await host.RequestReplayAsync();
+        }
+        catch (Exception error)
+        {
+            Debug.LogException(error, this);
+        }
     }
 
     // 꽂힌 파일이 지난번에 본 뒤로 디스크에서 바뀌었는가. 바뀌었으면 유니티에 다시 들이게 한다 — TextAsset의 글이 새 내용이 된다.
@@ -645,13 +674,14 @@ public partial class SampleBootstrap
         return true;
     }
 
-    private void ReloadMotions()
+    // 다시 읽어 넘겼으면 true.
+    private bool ReloadMotions()
     {
         if (!TryLoadMotions(out MotionLibrary motions))
         {
             // 툴이 쓰는 도중의 파일일 수 있다 — 파일이 다시 바뀌면 다시 읽는다.
             Debug.LogError("[작가 자산] 모션 파일을 다 읽지 못했다 — 옛 목록을 그대로 쓴다.", this);
-            return;
+            return false;
         }
 
         _motions = motions;
@@ -661,14 +691,16 @@ public partial class SampleBootstrap
             _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
 
         Debug.Log($"[작가 자산] 모션을 다시 읽었다 — {_motions.Count}개. 이 뒤에 오는 motion · shot_shake부터 새 것이다.", this);
+        return true;
     }
 
-    private void ReloadEmojis()
+    // 다시 읽어 넘겼으면 true.
+    private bool ReloadEmojis()
     {
         if (!TryLoadEmojis(out EmojiLibrary emojis))
         {
             Debug.LogError("[작가 자산] 이모지 파일을 다 읽지 못했다 — 옛 목록을 그대로 쓴다.", this);
-            return;
+            return false;
         }
 
         _emojis = emojis;
@@ -678,6 +710,7 @@ public partial class SampleBootstrap
             _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
 
         Debug.Log($"[작가 자산] 이모지를 다시 읽었다 — {_emojis.Count}개. 이 뒤에 오는 emoji부터 새 것이다.", this);
+        return true;
     }
 #endif
 }
