@@ -838,9 +838,11 @@ MonoBehaviour:
   motionsJson: {fileID: 4900000, guid: 37b1063b22b44e749aa45eff7720d772, type: 3}
   moreMotionsJson: []
   emojisJson: {fileID: 4900000, guid: fd55214dd01f8e045b30d13d326040b8, type: 3}
+  replayLineWhenAuthorAssetsChange: 1
   emojiLocatorTuningDb: {fileID: 11400000, guid: 504c1818619bd9141b4cffa5362e5fc0, type: 2}
   emojiDefaultRootSpace: {x: 0, y: 800}
   enableEquivalenceHarness: 0
+  compareBakedScript: 0
   playbackTools: []
   screenNoisePresetDb: {fileID: 11400000, guid: afb4892f90a1eff46b623bfa3c11a55d, type: 2}
   screenVignettePresetDb: {fileID: 11400000, guid: 53356775219299c42981714a7e8b025e, type: 2}
@@ -1684,8 +1686,10 @@ MonoBehaviour:
     rapidSkipRight: 305
     speedUpHold: 0
     speedUpToggle: 115
+    slowToggle: 100
     autoToggle: 97
     rollback: 114
+    replayLine: 116
 --- !u!4 &1315566988
 Transform:
   m_ObjectHideFlags: 0
