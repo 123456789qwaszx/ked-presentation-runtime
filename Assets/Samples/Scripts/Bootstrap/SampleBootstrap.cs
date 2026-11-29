@@ -477,7 +477,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     private void Update()
     {
         _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
-        _emojiPlayback?.Tick(Time.deltaTime);
+        _emojiPlayback?.Tick(_playbackClock.DeltaTime);
 
 #if UNITY_EDITOR
         // 저작 툴이 저장한 모션 · 이모지를 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").

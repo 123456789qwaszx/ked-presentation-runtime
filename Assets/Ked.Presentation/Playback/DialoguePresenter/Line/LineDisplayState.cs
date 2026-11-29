@@ -3,6 +3,13 @@ using UnityEngine;
 // 지금 줄의 표시 상태 — 다 보였나 · #auto 넘김 대기 · 앞 앵커 중 · 무대 스텝 중. 시크는 SeekState가 가진다.
 public sealed class LineDisplayState
 {
+    private readonly PlaybackClock _clock;
+
+    public LineDisplayState(PlaybackClock clock)
+    {
+        _clock = clock;
+    }
+
     public bool IsLineFullyShown { get; private set; } = true;
     
     // 지금 줄이 #auto이고 아직 넘기지 않았다(LineAdvanceTag). 다 보이면 재생 입력의 프레임이 넘기고 내린다.
@@ -10,12 +17,12 @@ public sealed class LineDisplayState
     public bool IsLineAutoAdvancePending { get; private set; }
 
     // #auto=길이 — start(대사창이 열리는 때)부터 이만큼 머문 뒤에 넘긴다(docs/PLAN_line-anchor.md AR11). 0이면 다 보이면 바로.
-    // 줄의 앞 앵커가 도는 동안은 머무름에 들지 않는다. 시계는 pause와 같은 실시간(WaitCommand — SetUpdate(true))이다.
+    // 줄의 앞 앵커가 도는 동안은 머무름에 들지 않는다. 시계는 pause와 같은 재생의 시계(PlaybackClock)다.
     public float LineAutoAdvanceHoldSeconds { get; private set; }
 
     private double _lineStartedAt;
 
-    public bool IsLineAutoHoldElapsed => Time.unscaledTimeAsDouble - _lineStartedAt >= LineAutoAdvanceHoldSeconds;
+    public bool IsLineAutoHoldElapsed => _clock.Now - _lineStartedAt >= LineAutoAdvanceHoldSeconds;
 
     // 줄의 앞 앵커가 도는 중이다(docs/PLAN_line-anchor.md A5) — 줄에는 들어섰지만 대사창이 열리기 전이다.
     // 입력은: 넘길 줄도 서두를 글도 없다 — 앞 앵커를 서두른다(A12).
@@ -27,7 +34,7 @@ public sealed class LineDisplayState
         IsLineFullyShown = false;
         IsLineAutoAdvancePending = false;
         LineAutoAdvanceHoldSeconds = 0f;
-        _lineStartedAt = Time.unscaledTimeAsDouble;
+        _lineStartedAt = _clock.Now;
         IsLinePreludeActive = false;
     }
 
@@ -44,7 +51,7 @@ public sealed class LineDisplayState
     // start — 대사창이 열리는 때. #auto=길이의 머무름은 여기서부터 잰다(AR11).
     public void MarkLineStarted()
     {
-        _lineStartedAt = Time.unscaledTimeAsDouble;
+        _lineStartedAt = _clock.Now;
     }
 
     // 줄마다 한 번, 넘김 정책(LineAdvancePolicy)이 정한 대로 — 머무름은 #auto=길이.

@@ -56,6 +56,11 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
 
     public void SetTextView(TMP_Text textView) => _typewriterText = textView;
 
+    // 글자 사이의 기다림을 재는 시계 — 연출과 같은 배율로 흐른다(느린 배속). 조립 루트가 꽂는다.
+    private PlaybackClock _clock;
+
+    public void UseClock(PlaybackClock clock) => _clock = clock;
+
     public void ContentDidDismiss()
     {
         _runId++;
@@ -320,9 +325,9 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour, IAsyncTypewriter
                             break;
                         }
 
-                        double t0 = Time.timeAsDouble;
+                        double t0 = _clock.Now;
                         await YarnTask.Yield();
-                        double t1 = Time.timeAsDouble;
+                        double t1 = _clock.Now;
 
                         waited += t1 - t0;
                     }

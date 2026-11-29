@@ -28,12 +28,12 @@ public partial class SampleBootstrap
 
     private readonly PlaybackRuntimeState _playbackState = new();
 
-    // 재생의 시계 — 느린 배속이 늦추는 배율 하나. 연출의 트윈이 이것을 따른다(docs/PLAN_playback-clock.md).
+    // 재생의 시계 — 느린 배속이 늦추는 배율 하나. 연출의 트윈 · 글 · 줄의 간격 · 이모지가 이것을 따른다(docs/PLAN_playback-clock.md).
     private readonly PlaybackClock _playbackClock = new();
 
     private readonly RollbackHistory _rollbackHistory = new();
     private readonly SeekState _seekState = new();
-    private readonly LineDisplayState _lineDisplayState = new();
+    private LineDisplayState _lineDisplayState;
 
     private readonly PresentationStage _presentationStage = new();
     private readonly DialogueSurfaceState _dialogueSurfaceState = new();
@@ -61,6 +61,10 @@ public partial class SampleBootstrap
     // 화면(_kedUI)이 먼저 서 있어야 한다 — 대사창 · 선택지 상자 · 재생 화면 전환을 화면 쪽에서 받는다.
     private PresentationRuntime AssemblePresentation()
     {
+        // 재생의 시계를 읽는 것들 — 줄의 머무름 · 글자 사이의 기다림. 줄의 간격(InlineCommandTrack)과 이모지(Update)도 같은 시계다.
+        _lineDisplayState = new LineDisplayState(_playbackClock);
+        ellipsisBreathTypewriter.UseClock(_playbackClock);
+
         BootstrapPresentationRoots();
 
         BootstrapAudioSystem();
@@ -301,7 +305,8 @@ public partial class SampleBootstrap
             commandBridge,
             yarnPlaybackDriver,
             _presentationScopeSession,
-            _playbackState);
+            _playbackState,
+            _playbackClock);
 
         // 글 없는 구간 — 줄의 앞 앵커와 노드 끝의 암묵 스텝. 줄이 앞 앵커를 제 것으로 실행한다.
         StageStepFlow stageStepFlow = new(

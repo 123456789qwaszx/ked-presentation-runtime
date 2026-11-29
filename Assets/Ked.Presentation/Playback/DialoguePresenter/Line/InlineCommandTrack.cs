@@ -30,6 +30,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     private readonly YarnPlaybackDriver _playbackDriver;
     private readonly ICommandRunScopeProvider _scopeProvider;
     private readonly PlaybackRuntimeState _playbackState;
+    private readonly PlaybackClock _clock;
 
     // 이 줄의 앵커 — 열리는 차례: 앞 앵커 → start → 글 표지 → end. start · end는 언제나 있다.
     private List<LineAnchor> _anchors = new();
@@ -47,7 +48,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     // 이 줄의 글 서두르기(첫 클릭) — 남은 간격을 없애고, 아직 도는 기다림은 스텝을 서둘러 끝낸다(A12).
     private CancellationToken _hurryToken;
 
-    // 관문의 ② — 마지막으로 연 앵커가 열린 때(실시간 — pause와 같은 시계)와 그 간격.
+    // 관문의 ② — 마지막으로 연 앵커가 열린 때(재생의 시계 — pause와 같은 배율로 흐른다)와 그 간격.
     private double _openedAt;
     private float _gap;
 
@@ -59,8 +60,10 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
         YarnCommandBridge bridge,
         YarnPlaybackDriver playbackDriver,
         ICommandRunScopeProvider scopeProvider,
-        PlaybackRuntimeState playbackState)
+        PlaybackRuntimeState playbackState,
+        PlaybackClock clock)
     {
+        _clock = clock;
         _bridge = bridge;
         _playbackDriver = playbackDriver;
         _scopeProvider = scopeProvider;
@@ -72,7 +75,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     {
         _lineSerial++;
         _hurryToken = hurryToken;
-        _openedAt = Time.unscaledTimeAsDouble;
+        _openedAt = _clock.Now;
         _gap = 0f;
 
         _markers.Clear();
@@ -125,7 +128,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
             if (scope == null || scope.IsCancelled || scope.ShouldCompressCommandExecution)
                 return false;
 
-            return Time.unscaledTimeAsDouble - _openedAt < _gap;
+            return _clock.Now - _openedAt < _gap;
         }
     }
 
@@ -173,7 +176,7 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
 
         PlayBatch();
 
-        _openedAt = Time.unscaledTimeAsDouble;
+        _openedAt = _clock.Now;
         _gap = anchor.Gap;
     }
 
