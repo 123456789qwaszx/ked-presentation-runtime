@@ -21,17 +21,13 @@ Yarn Spinner를 기반으로 제작한 **비주얼 노벨 화면 연출 런타�
 
 ## 사용법
 
-`Assets/Samples/Scenes/PresentationSample.unity`를 열고 재생한다. 두 예제 모두 타이틀의 **[처음부터] / [이어하기]**로 시작한다.
-재생은 언제나 **챕터 → 장면 → 에피소드**다 — 두 예제는 어느 챕터를 돌리는지만 다르고, 같은 진행 호스트·저장을 쓴다.
-시작 예제는 하이어라키 `[VNAppBootstrap]`(`SampleBootstrap`)의 **예제** 칸이고, 실행 중에는 타이틀의
-**[다른 예제로]**로 바꾼다 — 챕터와 저장 폴더는 조립 때 정해지므로 씬을 다시 연다.
+`Assets/Samples/Scenes/PresentationSample.unity`를 열고 재생한다. 재생은 언제나 **챕터 → 장면 → 에피소드**다.
 
-- **진행·저장** — **예제 › Festival Eve Chapter Json**의 챕터(`Assets/Dialogue/ChapterProgression/festival_eve.progression.json`).
-  여러 장면·선택·스탯이 있다.
-- **연출 데모** — **예제 › Presentation Demo Chapter Json**의 챕터(`presentation_demo.progression.json`).
-  챕터 하나 · 장면 하나 · 에피소드 하나가 `Demo_Presentation` 노드를 재생한다.
+재생할 것은 **스토리 폴더**가 정한다 — 하이어라키 `[VNAppBootstrap]`(`SampleBootstrap`)의 **Story Folder**(기본 `Assets/Dialogue/Story`)에 든
+`*.progression.json`이 모두 챕터 카드로 서고, 타이틀의 **[처음부터]**가 그 카드 화면을 연다. [ked-story-director](https://github.com/123456789qwaszx/ked-story-director)가 낸
+`exported/`(챕터 JSON과 Yarn)를 그 폴더에 넣으면 된다. 이 저장소에는 대본이 들어 있지 않다 — 폴더가 비어 있으면 시작할 때 알리고 아무것도 세우지 않는다.
 
-둘 다 장면 경계마다 확정해 저장하고, 슬롯 저장·불러오기와 백로그 줄에서 갈라지기가 있다. 저장 폴더는 예제마다 나뉜다.
+장면 경계마다 확정해 저장하고, 슬롯 저장·불러오기와 백로그 줄에서 갈라지기가 있다.
 
 | 키 | 동작 |
 |---|---|
@@ -51,111 +47,18 @@ Yarn Spinner를 기반으로 제작한 **비주얼 노벨 화면 연출 런타�
 
 프로젝트의 전체 동작을 확인할 수 있는 유일한 씬입니다.
 
-### 2. 연출 스크립트 예제
+### 2. 대본의 꼴
 
-`Assets/Dialogue/ChapterProgression/presentation_demo_Demo_Presentation.yarn` — 연출 데모 챕터의 에피소드 하나가 재생하는 노드 `Demo_Presentation`
-
-짧은 장면 하나에서 배경·BGM·등장, 배치·크기, 표정·포즈·모션, 포커스·카메라, 화면 효과·효과음,
-트랜지션을 한 번씩 지나갑니다. 공개된 예제 초상화(harin·sigure·kasmi)와 저장소에 있는 배경·음원만 씁니다.
+대사 줄 앞에 그 줄의 연출을 `<<at 앵커 명령 …>>`으로 적는다 — 연출 명령은 모두 `at`으로 줄에 붙는다.
 
 ```yarn
 <<at in bg_sprite bg_main class_day>>
 <<at in bg_fade_in bg_main 30fr>>
 <<at in bgm audio/bgm_idoberg-relaxing-guitar-loop-v5-245859 2s>>
-<<gap in 15fr>>
-<<at start place s1 0u 1.092u 0fr>>
-<<at start size s1 mid 0fr>>
-<<at start fade_in s1 23fr>>
-하린: [beat=in/]배경이 들어오고, 음악이 깔리고, 내가 걸어 들어왔어.
-```
-
-**한 줄이 제 연출을 모두 갖습니다.** 명령은 줄 앞에 `<<at 앵커 명령 한 줄>>`로 쓰고, 그 줄의 **앵커**가 열릴 때 쓴 순서로 실행됩니다.
-앵커는 열리는 차례로 넷입니다([PLAN_line-anchor.md](docs/PLAN_line-anchor.md)).
-
-| 앵커 | 쓰는 법 | 열리는 때 |
-|---|---|---|
-| 앞 앵커 | 첫 글자 **앞**의 표지 `[beat=이름/]` | 줄이 도착하면. 대사창이 닫혀 있다 — 대사 없이 연출만 보이는 자리다 |
-| `start` | 표지 없음 | 대사창이 열리며 |
-| 글 표지 | 글 안 · 글 끝의 `[beat=이름/]` | 타자기가 그 글자를 드러내기 직전 |
-| `end` | 표지 없음 | 타자기가 끝날 때 |
-
-- `pause` · `screen_cover`(기다리는 명령)는 그 앵커의 뒤 명령만 늦춥니다 — 어느 앵커에서나 씁니다. 다음 앵커는 앞 앵커의 명령이 모두 시작된 뒤에 열립니다.
-- `<<gap 앵커 길이>>`는 그 앵커가 열린 뒤 다음 앵커가 열리기까지의 최소 시간입니다. 글이 덜 쳐졌으면 타자기가 표지 앞에서 기다립니다.
-- 앞 연출 중에 클릭하면 남은 앞 연출이 끝값으로 놓이고 대사는 제 속도로 나옵니다. 빨리 넘기기 · 되감기로 지나가도 같은 차례로 끝값이 놓입니다.
-- 표지는 글에 남지 않고, 번역문은 표지만 옮깁니다 — 명령은 모든 언어에 하나입니다.
-- **`at` 없이 쓰는 것은 노드 끝뿐입니다.** 붙을 줄이 없이 남은 명령은 대사창을 닫고 쓴 순서로 실행된 뒤 노드가 끝납니다(백로그와 되감기에는 남지 않습니다).
-  대사 줄 앞의 `at` 없는 명령은 오류를 남기고 실행하지 않습니다. 예외는 쌓지 않고 바로 실행하는 명령(`surface_layout` · `surface_reset`)과 Yarn의 문(`set` · `wait` …)입니다.
-
-```yarn
-<<at in fade_out s1 15fr>>
-<<gap in 15fr>>
-<<at start fade_in s2 15fr>>
-<<at start face s2 3>>
-<<at a face_swap s2 05 13fr>>
-<<at end emoji s2 star>>
-시구레: [beat=in/]자리를 바꿨어요. [beat=a/]여기서 표정이 바뀌어요.
-```
-
-인물의 **본래 자리**는 `place 슬롯 x y`(절대값)가 놓고, 그 위의 움직임은 `left` · `right` · `up` · `down 슬롯 거리 [길이] [이징]`이 제 노드에 쌓아 갑니다(상대값).
-가로와 세로는 다른 노드라 나란히 적으면 대각선으로 함께 돕니다. `place`는 시작 자리를 정할 때만 씁니다 — 장면 머리, 퇴장했다가 다시 설 때,
-아예 다른 자리로 배정할 때. 그때는 쌓인 움직임을 먼저 걷습니다(`move_reset 슬롯 0fr` → `place`). 들어오는 움직임은 움직임 노드를 밀어 두었다가
-0으로 되돌리는 것이라 `place`의 값이 바뀌지 않습니다([PLAN_move-axes.md](docs/PLAN_move-axes.md) §4.2 · §4.3).
-
-```yarn
-<<at start move_reset s2 0fr>>
-<<at start place s2 -11.52u 1.092u 0fr>>
-<<at start left s2 2u 0fr>>
-<<at start fade_in s2 18fr>>
-<<at start right s2 2u 18fr>>
-시구레: 옆에서 들어와 제자리에 서요.
-<<at start right s2 3u>>
-시구레: 한 걸음 비켜설게요.
-```
-
-입력 없이 넘어가는 줄은 줄 태그 `#auto`입니다. 머무를 시간을 주려면 `#auto=1.8s` — 대사창이 열린 때부터 그만큼 머물고 글이 다 보이면 넘어갑니다.
-
-화면을 덮었다 걷는 일(암전)은 `screen_cover` · `screen_cover_clear`입니다. 덮개는 무대 셋과 컷인 · 팝업을 모두 덮고 대사창 · HUD는 덮지 않습니다.
-`screen_cover`는 다 덮일 때까지 기다리므로 그 뒤의 무대 정리는 늘 덮인 밑에서 일어나고, `screen_cover_clear`는 기다리지 않고 다음 줄로 넘어가도 제 길이로 걷힙니다.
-무대를 어둡게 하는 일은 `stage_dim <층|all> <세기> [길이] [이징] [무대]`입니다 — 층마다 선 검은 판의 투명도라 캐릭터는 그대로이고,
-`all`은 무대 전체(속말 · 회상), `far`는 배경만(인물을 띄울 때)입니다. 세기 0이 걷기, `stage_dim_reset`이 전부 걷기입니다([PLAN_screen-cover.md](docs/PLAN_screen-cover.md)).
-
-```yarn
-<<at in screen_cover black 0.6s>>
-<<at in bg_sprite bg_main street_day>>
-<<at in pause 0.4s>>
-<<at in screen_cover_clear 0.5s>>
-<<at start stage_dim all 0.45 0.27s>>
-[beat=in/](정말 괜찮을까……)
-<<at start stage_dim all 0 0.23s>>
-하린: 응, 괜찮아.
-```
-
-대사창 안에 인물의 초상을 띄우려면 `portrait <캐릭터> [포즈] [표정]`으로 초상 인물을 세웁니다. 초상은 화면 밖에서 찍은 그림이라
-무대의 마스크 · 어둡게 · 덮개를 받지 않고 대사창과 함께 보이고 숨습니다. 초상 칸이 켜지는 줄은 화자 정책 표가 고르고(예제의 화자 `나`),
-표에 없는 화자의 줄은 줄 태그 `#portrait`로 켭니다. 표정 · 몸짓은 슬롯 키 `portrait`에 보통 명령으로 씁니다 — 같은 캐릭터가 무대에 서 있어도
-캐릭터 키는 무대의 인물 것입니다. 속말은 줄 태그 `#thought`입니다 — 초상은 그대로 두고 창과 글자의 색만 바뀝니다.
-구도와 칸의 자리는 대본이 아니라 프리셋 에셋의 값이고, 초상 칸을 켜는지 · 창 색 · 글자색은 대사창 배치 항목의 값입니다([PLAN_portrait-capture.md](docs/PLAN_portrait-capture.md)).
-
-```yarn
-<<portrait harin a 1>>
-나: 내 얼굴이 대사창 안에 보여.
-<<face portrait 2>>
-나: 표정은 portrait에 쓰고,
-나: 속말은 태그 하나야. #thought
 하린: 무대의 나는 그대로야.
-<<portrait_close>>
 ```
 
-진행·저장 예제의 대본은 `Assets/Dialogue/ChapterProgression/festival_eve_*.yarn`(카드 하나에 파일 하나, 챕터 JSON은 곁의 `festival_eve.progression.json`)입니다.
-챕터 하나(축제 전날)에 장면 둘 — 진행 선택지와 스탯, 숨는 · 잠기는 선택지, 자동 간선,
-조건 분기(`<<detour>>`로 다녀가는 카드가 제 첫머리에서 스탯을 본다), 장면 확정과 지난 장면에서 갈라지기, 챕터 끝(끝 카드)을 한 번씩 지나갑니다.
-
-두 예제는 손으로 쓴 것이 아니라 **툴이 낸 것**입니다(2026-11-04) — 원고와 진행 JSON은
-[ked-story-director](https://github.com/123456789qwaszx/ked-story-director) `samples/RuntimeSamples`, 연출과 Yarn은
-[ked-story-compositor](https://github.com/123456789qwaszx/ked-story-compositor) `samples/RuntimeSamples`가 정본입니다.
-두 툴은 프로젝트 폴더의 `runtime.target.json`이 가리키는 **게임 폴더**(이 폴더)에 저장할 때마다 산출물을 바로 씁니다 — 파일 이름은 `{챕터}.progression.json` · `{챕터}_{노드}.yarn`입니다. 손으로 덮어쓸 일이 없습니다.
-
-선택지는 **에피소드 끝의 진행 선택지**(챕터 JSON의 `NextOptions`) 하나뿐입니다 — 두 툴은 대사 안 선택지(`->`)를 만들지 않습니다(2026-11-04). 런타임의 `->` 연출도 2026-11-05에 걷었습니다 — Yarn 대본에 `->`가 남아 있으면 받는 프리젠터가 없으므로 고르지 않은 채 조용히 지나갑니다(`allowOptionFallthrough`). 그래서 단위 루트부터의 재생(되감기 · 이어하기 · 갈라지기)은 줄 좌표 하나로 결정됩니다.
+커맨드의 이름 · 인자 자리 · 생략값은 `Assets/Ked.Presentation/Playback/YarnBridge/CommandBridge.Table.cs`에 있다.
 
 ### 3. 대사 실행 흐름
 

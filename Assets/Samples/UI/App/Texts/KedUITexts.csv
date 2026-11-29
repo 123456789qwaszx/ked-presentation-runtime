@@ -91,12 +91,6 @@ play.speed.on,{0}배속,{0}×
 common.ok,확인,OK
 common.cancel,취소,Cancel
 title.currentExample,현재 예제  /  {0},Current example  /  {0}
-example.presentationDemo.name,연출 데모,Presentation demo
-example.presentationDemo.title,연출 데모,Presentation demo
-example.presentationDemo.summary,대사 · 연출 · 선택 · 되감기 · 이어하기,Dialogue · Staging · Choices · Rewind · Continue
-example.progression.name,진행·저장,Progression & saves
-example.progression.title,챕터 진행,Chapter progression
-example.progression.summary,장면 저장 · 수동 슬롯 · 지난 장면에서 갈라지기,Scene saves · Manual slots · Branch from a past scene
 example.story.name,스토리,Story
 example.story.title,스토리 폴더,Story folder
 example.story.summary,폴더에 넣은 챕터를 카드로 골라 재생,Pick a chapter from the folder and play it

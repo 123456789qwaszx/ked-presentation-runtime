@@ -25,7 +25,6 @@ namespace Ked.Samples.UI
         private ManualSaveFlow _saves;
         private KedExampleCard _example;
         private Func<bool> _hasResumePoint;
-        private Action _switchExample;
 
         private bool _configured;
 
@@ -58,8 +57,7 @@ namespace Ked.Samples.UI
             ManualSaveFlow saves,
             KedExampleCard example,
             Func<bool> hasResumePoint,
-            Action switchExample,
-            ScenarioDefinition story = null)
+            ScenarioDefinition story)
         {
             if (_configured)
                 throw new InvalidOperationException("[Ked UI] 흐름은 한 번만 잇는다.");
@@ -74,7 +72,6 @@ namespace Ked.Samples.UI
             _saves = saves;
             _example = example;
             _hasResumePoint = hasResumePoint;
-            _switchExample = switchExample;
             _story = story;
             _configured = true;
 

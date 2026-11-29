@@ -7,55 +7,6 @@ using UnityEngine;
 // Unity의 챕터 JSON 에셋을 Progression 시나리오 정의로 변환한다.
 public static class ProgressionContentLoader
 {
-    public static ScenarioDefinition LoadSingleChapter(TextAsset chapterJson)
-    {
-        if (chapterJson == null)
-        {
-            Debug.LogError("[진행] 챕터 JSON이 지정되지 않았다.");
-            return null;
-        }
-
-        ChapterProgressionDto dto;
-
-        try
-        {
-            dto = JsonConvert.DeserializeObject<ChapterProgressionDto>(
-                chapterJson.text);
-        }
-        catch (JsonException error)
-        {
-            Debug.LogError(
-                $"[진행] 챕터 JSON 역직렬화 실패: " +
-                $"{chapterJson.name}\n{error.Message}");
-
-            return null;
-        }
-
-        if (dto == null)
-        {
-            Debug.LogError(
-                $"[진행] 챕터 JSON이 비어 있다: {chapterJson.name}");
-
-            return null;
-        }
-
-        ScenarioLoadResult result =
-            ProgressionLoader.LoadAsSingleChapterScenario(dto);
-
-        LogDiagnostics(result.Diagnostics, chapterJson.name);
-
-        if (!result.IsValid)
-        {
-            Debug.LogError(
-                $"[진행] 챕터를 싣지 못했다: " +
-                $"{chapterJson.name} — 위 진단을 볼 것.");
-
-            return null;
-        }
-
-        return result.Scenario;
-    }
-
     /// <summary>
     /// 챕터 JSON 여럿을 시나리오 하나로 — 스토리 폴더(챕터 카드 화면)의 길.
     /// 폴더에는 무엇이든 들어올 수 있으므로 챕터마다 따로 싣는다: 깨진 챕터 · ID가 겹친 챕터는 소리 내고 빼고,

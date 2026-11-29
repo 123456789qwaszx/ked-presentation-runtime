@@ -10,15 +10,10 @@ using KedUI = Ked.Samples.UI;
 
 /// <summary>
 /// 예제 씬의 진입점. 연출 런타임을 세우고, 진행 호스트(ProgressionLauncher)를 붙인다.
-/// 재생은 언제나 챕터 → 장면 → 에피소드다. 예제는 어느 챕터 JSON을 돌릴지만 고른다 —
-/// 인스펙터의 '예제' 칸이 기본이고, 타이틀의 [다른 예제로]를 누르면 그 예제로 씬을 다시 연다(SampleExampleSwitch).
-///
-/// - 진행·저장: 여러 장면·선택·스탯이 있는 챕터(FestivalEve).
-/// - 연출 데모: 챕터 하나 · 장면 하나 · 에피소드 하나(Demo_Presentation).
-/// - 스토리: 폴더 하나에 든 챕터 JSON 전부. 타이틀의 [처음부터]가 챕터 카드 화면을 열고, 카드를 누르면 그 챕터를 재생한다
-///   (docs/PLAN_story-example.md). ked-story-director가 낸 exported/를 그 폴더에 두면 된다.
-/// 모두 장면 경계 저장 → 슬롯·갈라지기를 쓰고, 연출 기억 문자열을 진행 저장의 HostState 칸에 둔다.
-/// 저장 폴더만 예제마다 나눈다 — 슬롯이 섞이지 않게.
+/// 재생은 언제나 챕터 → 장면 → 에피소드다. 재생할 것은 스토리 폴더가 정한다 —
+/// 폴더(하위 폴더 포함)에 든 챕터 JSON(*.progression.json)을 모두 챕터 카드로 세우고, 타이틀의 [처음부터]가 그 카드 화면을 연다
+/// (docs/PLAN_story-example.md). ked-story-director가 낸 exported/를 그 폴더에 두면 된다.
+/// 장면 경계 저장 → 슬롯·갈라지기를 쓰고, 연출 기억 문자열을 진행 저장의 HostState 칸에 둔다.
 ///
 /// 연출 런타임의 조립은 부분 파일 SampleBootstrap.Presentation.cs(AssemblePresentation)가 직렬화 필드를 바로 읽어 한다.
 /// 그 위에 진행 호스트와 저장을 얹는다.
@@ -39,13 +34,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
 {
     RectTransform IRigPrefabSource.CharacterRigPrefab => rigPrefab;
 
-    public enum SampleExample
-    {
-        FestivalEve = 0,
-        PresentationDemo = 1,
-        Story = 2,
-    }
-
     private PresentationRuntime _runtime;
 
     // 새 예제 UI(화면 전부).
@@ -65,22 +53,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     private ILocalSaveStore _localSaveStore;
     private string _saveRoot;
 
-    private TextAsset _chapterJson;
     private ScenarioDefinition _scenarioDef;
 
-    [Header("예제 — 어느 챕터를 돌릴지")]
-    [Tooltip("플레이를 시작할 때의 예제. 둘 다 진행 호스트로 돌고 타이틀에서 시작하며, 저장 폴더는 예제마다 따로다.\n" +
-             "타이틀의 [다른 예제로]로 바꾸면 그 플레이 동안은 그쪽이 이 값보다 우선한다(SampleExampleSwitch).")]
-    [SerializeField] private SampleExample example = SampleExample.FestivalEve;
-
-    [Tooltip("축제 전야 챕터 JSON — 여러 장면·선택·스탯. Assets/Dialogue/ChapterProgression/ 아래의 .json(툴이 낸 것).")]
-    [SerializeField] private TextAsset festivalEveChapterJson;
-
-    [Tooltip("연출 데모 챕터 JSON — 챕터·장면·에피소드 하나. 에피소드가 연출 데모 노드 Demo_Presentation" +
-             "(Assets/Dialogue/ChapterProgression/presentation_demo_Demo_Presentation.yarn — ked-story-compositor가 낸 것)을 재생한다.")]
-    [SerializeField] private TextAsset presentationDemoChapterJson;
-
-    [Header("스토리 예제 — 폴더의 챕터를 카드로")]
+    [Header("스토리 — 폴더의 챕터를 카드로")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
              "*.progression.json을 모두 모아 챕터 카드로 세운다 — 파일을 넣고 빼기만 하면 된다. 카드 순서는 ChapterId 순.\n" +
              "대사 Yarn은 Yarn 프로젝트(Assets/Dialogue/YarnProject)가 컴파일하는 자리에 있어야 한다 — Assets/Dialogue 아래면 된다.")]
@@ -194,17 +169,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Tooltip("화면 지점 덧그림(F1) — place에 적는 값의 격자(docs/PLAN_move-axes.md §10). 빌드에서는 비어 있다.")]
     [SerializeField] private ScreenFocusGridOverlay screenFocusGridOverlay;
 
-    // 이번 조립의 예제. 인스펙터 값 또는 타이틀에서 고른 것(SampleExampleSwitch).
-    private SampleExample _example;
-
-    private bool IsPresentationDemo => _example == SampleExample.PresentationDemo;
-
-    private bool IsStory => _example == SampleExample.Story;
-
     private void Awake()
     {
-        _example = SampleExampleSwitch.Resolve(example);
-
         // 진행 데이터를 먼저 확인한다 — 없으면 아무것도 세우지 않는다.
         if (!TryBootstrapProgressionData())
             return;
@@ -262,8 +228,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
 
     private void ConfigureKedUI()
     {
-        SampleExample next = SampleExampleSwitch.Next(_example);
-
         _kedUI.Flow.Configure(
             _runtime,
             _playbackState,
@@ -274,33 +238,19 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
             stage,
             _progressionLauncher,
             _manualSaveFlow,
-            ExampleCard(_example),
+            StoryCard(),
             HasProgressionResumePoint,
-            () => SampleExampleSwitch.SwitchTo(next),
-            IsStory ? _scenarioDef : null);
+            _scenarioDef);
     }
 
-    // 타이틀 오른쪽 카드. 글자는 UI 글자 표의 키, 그림은 그 예제 대본이 실제로 쓰는 배경.
-    private static KedUI.KedExampleCard ExampleCard(SampleExample example)
+    // 타이틀 오른쪽 카드. 글자는 UI 글자 표의 키. 스토리 폴더의 내용은 무엇이든 될 수 있어 고를 그림이 없다 — 중립 바탕.
+    private static KedUI.KedExampleCard StoryCard() => new()
     {
-        bool presentationDemo = example == SampleExample.PresentationDemo;
-        bool story = example == SampleExample.Story;
-
-        string prefix = story ? "example.story"
-            : presentationDemo ? "example.presentationDemo"
-            : "example.progression";
-
-        return new KedUI.KedExampleCard
-        {
-            NameKey = prefix + ".name",
-            TitleKey = prefix + ".title",
-            SummaryKey = prefix + ".summary",
-            // 스토리 폴더의 내용은 무엇이든 될 수 있어 고를 그림이 없다 — 중립 바탕.
-            Preview = story ? null : Resources.Load<Sprite>(presentationDemo
-                ? "Backgrounds/class_day"
-                : "Backgrounds/class_lunch"),
-        };
-    }
+        NameKey = "example.story.name",
+        TitleKey = "example.story.title",
+        SummaryKey = "example.story.summary",
+        Preview = null,
+    };
 
     #endregion
 
@@ -316,53 +266,20 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
             return false;
         }
 
-        // 스토리 예제 — 폴더의 챕터들로 시나리오를 세운다. 세울 것이 없으면 빈 화면 대신 진행·저장 예제로 연다
-        // (타이틀의 [다른 예제로]로 들어왔을 때 돌아갈 길이 없어지지 않게).
-        if (IsStory)
-        {
-            _scenarioDef = ProgressionContentLoader.LoadChapters(CollectStoryChapters(), "story", "스토리");
-
-            if (_scenarioDef == null)
-            {
-                Debug.LogError(
-                    $"[스토리] 스토리 폴더 '{storyFolder}'에서 재생할 챕터를 찾지 못했다 — 진행·저장 예제로 연다. " +
-                    "폴더에 *.progression.json(ked-story-director의 exported/)을 넣거나 SampleBootstrap의 Story Folder를 고친다.");
-
-                _example = SampleExample.FestivalEve;
-            }
-        }
-
-        // 예제가 챕터와 저장 폴더를 함께 정한다 — 실행 중 인스펙터를 바꿔도 둘이 엇갈리지 않게 여기서 한 번 읽는다.
-        _saveRoot = Path.Combine(
-            Application.persistentDataPath,
-            IsStory ? "saves-story"
-            : IsPresentationDemo ? "saves-presentation-demo"
-            : "saves");
-
-        if (IsStory)
-            return true;
-
-        _chapterJson = IsPresentationDemo ? presentationDemoChapterJson : festivalEveChapterJson;
-
-        if (_chapterJson == null)
-        {
-            Debug.LogError(
-                IsPresentationDemo ? "[연출 데모] Presentation Demo Chapter Json을 지정해야 한다."
-                : "[축제 전야] Festival Eve Chapter Json을 지정해야 한다.");
-
-            enabled = false;
-            return false;
-        }
-
-        _scenarioDef =
-            ProgressionContentLoader.LoadSingleChapter(_chapterJson);
+        // 스토리 폴더의 챕터들로 시나리오를 세운다. 세울 것이 없으면 아무것도 세우지 않는다.
+        _scenarioDef = ProgressionContentLoader.LoadChapters(CollectStoryChapters(), "story", "스토리");
 
         if (_scenarioDef == null)
         {
+            Debug.LogError(
+                $"[스토리] 스토리 폴더 '{storyFolder}'에서 재생할 챕터를 찾지 못했다. " +
+                "폴더에 *.progression.json(ked-story-director의 exported/)을 넣거나 SampleBootstrap의 Story Folder를 고친다.");
+
             enabled = false;
             return false;
         }
 
+        _saveRoot = Path.Combine(Application.persistentDataPath, "saves-story");
         return true;
     }
 

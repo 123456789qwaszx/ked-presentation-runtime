@@ -9,13 +9,11 @@ namespace Ked.Samples.UI
     // 챕터는 서로 독립이다(스탯은 그 챕터의 초기값부터, 잠김 · 클리어 표시 없음).
     public sealed partial class KedUIFlow
     {
-        // 스토리 예제일 때만 있다. 카드 순서 = Chapters 순서(호스트가 ChapterId로 줄 세웠다).
+        // 호스트가 넘긴 시나리오. 카드 순서 = Chapters 순서(호스트가 ChapterId로 줄 세웠다).
         private ScenarioDefinition _story;
 
         // 챕터 끝 카드에서 나갈 때 — 타이틀을 거쳐 챕터 카드 화면으로 돌아간다.
         private bool _reopenStory;
-
-        private bool IsStoryExample => _story != null;
 
         private void OpenStory()
         {

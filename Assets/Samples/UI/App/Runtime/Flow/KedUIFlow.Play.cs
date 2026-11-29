@@ -180,10 +180,9 @@ namespace Ked.Samples.UI
                 _playScreen.SetModes(state.IsAutoMode, state.IsSpeedUpMode, SettingsValues.SpeedUpMultiplier);
         }
 
-        // 대사창 위 꼬리표: 예제 이름.
-        // 스토리 예제는 지금 재생하는 챕터의 이름, 그 밖에는 예제 이름.
+        // 대사창 위 꼬리표: 지금 재생하는 챕터의 이름.
         private string ChapterLabel() =>
-            IsStoryExample && _launcher?.CurrentChapter != null
+            _launcher?.CurrentChapter != null
                 ? ChapterName(_launcher.CurrentChapter)
                 : Text(_example?.NameKey);
 

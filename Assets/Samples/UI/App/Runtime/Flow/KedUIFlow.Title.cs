@@ -45,10 +45,6 @@ namespace Ked.Samples.UI
                 r => r.ExtraClicked -= OpenExtra);
 
             AddBinding(root,
-                r => r.SwitchExampleClicked += HandleSwitchExampleClicked,
-                r => r.SwitchExampleClicked -= HandleSwitchExampleClicked);
-
-            AddBinding(root,
                 r => r.SettingsClicked += OpenSettings,
                 r => r.SettingsClicked -= OpenSettings);
 
@@ -59,26 +55,15 @@ namespace Ked.Samples.UI
 
         #region Handlers
 
-        // 스토리 예제는 챕터가 여럿이다 — 바로 시작하지 않고 챕터 카드 화면을 연다.
+        // 챕터가 여럿이다 — 바로 시작하지 않고 챕터 카드 화면을 연다.
         private void HandleStartClicked()
         {
-            if (IsStoryExample)
-            {
-                OpenStory();
-                return;
-            }
-
-            _launcher?.StartNew();
+            OpenStory();
         }
 
         private void HandleContinueClicked()
         {
             _launcher?.Resume();
-        }
-
-        private void HandleSwitchExampleClicked()
-        {
-            _switchExample?.Invoke();
         }
 
         private static void HandleQuitClicked()
@@ -101,7 +86,6 @@ namespace Ked.Samples.UI
                 Example = _example,
                 CanContinue = HasResumePoint(),
                 ShowLoad = _saves != null,
-                CanSwitchExample = _switchExample != null,
             });
         }
 
