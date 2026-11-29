@@ -111,6 +111,7 @@ namespace Ked.Presentation.Core
                 HasAuthoredId = authored,
                 Speaker = group.Speaker ?? string.Empty,
                 Body = group.Body ?? string.Empty,
+                Text = group.LineText ?? string.Empty,
                 Tags = group.Tags,
                 Anchors = group.Anchors,
                 Source = group.Source,

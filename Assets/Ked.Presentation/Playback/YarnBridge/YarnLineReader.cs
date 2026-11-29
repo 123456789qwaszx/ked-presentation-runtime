@@ -38,6 +38,7 @@ public static class YarnLineReader
             HasAuthoredId = true,
             Speaker = line.CharacterName ?? string.Empty,
             Body = text.Text ?? string.Empty,
+            Text = line.Text.Text ?? string.Empty,
             Tags = TagsOf(line.Metadata),
             Anchors = anchors,
             Source = line.TextID,

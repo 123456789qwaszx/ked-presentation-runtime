@@ -5,7 +5,7 @@
 | 왜 | 되감기 · 지금 줄 다시 재생(T)을 할 때마다 앞의 배경 · 캐릭터가 만들어지고 사라지는 과정이 스쳐 보인다. 프로젝트를 시작한 때부터 있던 문제다 |
 | 원인 | Yarn의 실행기는 노드 처음부터 앞으로만 돈다. 어느 줄에 서려면 Runner를 끝내고 → 무대를 비우고 → 다시 열어 → 줄을 하나씩 실제로 돌려야 한다. 줄과 그 줄의 명령을 미리 알 수 있는 표가 없다 |
 | 결정 | 소유자 2026-11-29: ① 에피소드 하나는 곧은 줄의 목록이다 ② 갈림은 `detour`로 다른 에피소드에 보내고 그 에피소드 전체를 `if`로 감싼다 ③ 줄과 명령을 모두 구워 런타임이 쥔다 ④ 에디터에서 미리 굽는다(재생 중 다시 굽기는 편의로 더한다) ⑤ 별도 브랜치에서, 아래 다섯 단계의 차례로 한다 ⑥ 구운 것의 끝 모습은 "`.yarn`이 곧 구운 에셋"이고 그때까지는 에디터 재생을 시작할 때 굽는다(Q1) ⑦ 태그 없는 줄의 ID는 우리 규칙으로 짓는다(Q2) ⑧ Yarn Spinner 패키지는 걷는다(Q8) — ⑥ ~ ⑧은 추천에 맡김 ⑨ 에피소드 한가운데의 조건(줄 몇 개만 감싼 `if`) · `elseif` · 글 안의 `{stat("키")}`는 받지 않는다 — 디렉터에 있기만 하고 쓰지 않는 길이라 디렉터에서 내는 길을 없앤다 |
-| 상태 | **1단계 끝(견주기의 결과는 아직 — §4) · 2단계 끝 · 포크에 들이는 중** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
+| 상태 | **1단계 끝(견주기의 결과는 아직 — §4) · 2단계 끝** — 브랜치 `refactor/runtime-owns-script`(`dev` `ae293587`에서) |
 | 기준 | 이 문서의 "확인한 사실"은 `ae293587`의 코드다 |
 
 ## 목표 한 문장
@@ -122,6 +122,8 @@ S4가 서는 까닭: 조건이 읽는 스탯은 대사 도중에 바뀌지 않�
 | 받는 곳 | `LinePresentationFlow` · `LinePresentationContext` · `YarnLineBoundary` · `StepHead`(보이스 키를 start 앵커에서) · `InlineCommandTrack` · `EllipsisBreathTypewriter`(`IAsyncTypewriter`를 걷었다) · `AutoAdvanceScheduler`(`ActionMarkupHandler` → `MonoBehaviour`) · `DialogueBoxPresentationContext` · `LineVoiceController` · `DialogueAdvanceDispatcher` |
 | 조립 | `SampleBootstrap.Script.cs`(길을 고른다 · 한 번만 굽는다) · 타자기의 부르는 쪽은 조립 루트가 꽂는다(옛 `CustomLinePresenter.eventHandlers`는 걷었다 — 씬에 남은 값은 다음 저장에서 빠진다) · 진행을 세운 뒤 스탯을 읽는 함수를 꽂는다 |
 | 시험 | 조건 셋을 더했다(16개). 세션에서 코어와 함께 컴파일 · 통과(.NET 8, NUnit 대역). `Playback` · `Samples`는 세션에서 컴파일하지 못했다 |
+
+포크에 들인 것(11-30): 패치가 맞지 않은 네 파일은 포크의 고침(메신저 · 쌓이는 글)을 두고 손으로 옮겼다 — 대사창의 `FullText`는 구운 줄의 `Text`(화자 이름까지 든 글 — 이 때 공개에도 더했다)에서, 메신저 기록의 꼬리표는 `ctx.Tags`에서, `TryRunImmediate`에 `messenger_open` · `messenger_close`. 소유자가 포크에서 두 길이 대략 도는 것을 확인했다 — 2단계 볼 것의 목록을 하나하나 맞대지는 않았다. **메신저와 쌓이는 글은 임시방편으로 지은 것이라 차후에 고친다(소유자 11-30)** — 레피아에는 메신저 구간이 없어 이번에 보지 못했다. 녹화기(`PlaybackRecorder`)도 Yarn의 이벤트를 들어 Yarn의 길에서만 돈다(Q7).
 
 구운 표의 길에서 아직 Yarn에 기대는 것: 백로그의 화자 이름(`YarnSpeakerNames` — 줄 ID로 Yarn 프로젝트를 찾는다. 태그 없는 줄은 우리가 지은 ID라 찾지 못한다 — Q6) · 등가성 하네스(`onNodeStart` — Q7) · 재생 도구 훅의 `DialogueRunner`(Q7) · 대본 견주기(짝이 없어 돌지 않는다).
 

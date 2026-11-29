@@ -34,6 +34,9 @@ namespace Ked.Presentation.Core
         /// <summary>화자 이름과 자리 표지를 뺀 글 — 앵커의 글자 자리가 이 글의 자리다.</summary>
         public string Body;
 
+        /// <summary>화자 이름까지 든 글(자리 표지는 뺐다) — 쓴 그대로의 "이름: 글". Yarn의 LocalizedLine.Text와 같다.</summary>
+        public string Text;
+
         /// <summary>꼬리표 — '#'을 뺀 글, 쓴 순서(#line: 제외).</summary>
         public IReadOnlyList<string> Tags;
 
