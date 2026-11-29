@@ -57,6 +57,7 @@ public partial class SampleBootstrap
     private DialogueBoxPresentationController _dialogueBoxPresentation;
     private ScenePresentation _scenePresentation;
     private YarnPlaybackDriver _yarnPlaybackDriver;
+    private InlineCommandTrack _inlineCommands;
 
     // 화면(_kedUI)이 먼저 서 있어야 한다 — 대사창 · 선택지 상자 · 재생 화면 전환을 화면 쪽에서 받는다.
     private PresentationRuntime AssemblePresentation()
@@ -78,6 +79,8 @@ public partial class SampleBootstrap
         BootstrapPlaybackControls();
 
         BootstrapEquivalenceHarness();
+
+        BootstrapScriptComparer();
 
         BootstrapPlaybackTools();
 
@@ -307,6 +310,7 @@ public partial class SampleBootstrap
             _presentationScopeSession,
             _playbackState,
             _playbackClock);
+        _inlineCommands = inlineCommands;
 
         // 글 없는 구간 — 줄의 앞 앵커와 노드 끝의 암묵 스텝. 줄이 앞 앵커를 제 것으로 실행한다.
         StageStepFlow stageStepFlow = new(

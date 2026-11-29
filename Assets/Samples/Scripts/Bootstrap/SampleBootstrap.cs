@@ -140,6 +140,11 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
              "종료 시 EquivalenceReports/*.json을 남긴다. 판정 전용 — 재생에 영향 없음.")]
     [SerializeField] private bool enableEquivalenceHarness;
 
+    [Header("구운 대본")]
+    [Tooltip("켜면 에디터 재생을 시작할 때 대본 폴더(Assets/Dialogue)의 .yarn을 구워, 재생하며 Yarn이 내주는 줄과 줄마다 견준다 " +
+             "(콘솔 [대본 굽기] · [대본 견주기] — docs/PLAN_runtime-owns-script.md 1단계). 판정 전용 — 재생에 영향 없음. 빌드에서는 아무 일도 하지 않는다.")]
+    [SerializeField] private bool compareBakedScript;
+
     [Header("재생 도구")]
     [Tooltip("조립이 끝나면 부를 개발 도구(IPlaybackToolHook 구현 — 녹화기 등). 재생에 영향을 주지 않는다. 비우면 아무 일도 하지 않는다.")]
     [SerializeField] private MonoBehaviour[] playbackTools;

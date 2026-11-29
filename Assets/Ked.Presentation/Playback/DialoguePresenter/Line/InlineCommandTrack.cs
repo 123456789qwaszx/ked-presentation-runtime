@@ -38,6 +38,9 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
     // start의 자리 — 그 앞이 앞 앵커다.
     private int _startIndex;
 
+    // 지금 줄의 앵커 — 읽기만. 대본 견주기(ScriptBookComparer — docs/PLAN_runtime-owns-script.md 1단계)가 구운 대본과 맞댄다.
+    public IReadOnlyList<LineAnchor> CurrentAnchors => _anchors;
+
     // 커서 둘, 앞으로만 간다 — 앞 앵커의 것과 start 뒤(글 표지 · end)의 것.
     private int _nextPre;
     private int _next;
