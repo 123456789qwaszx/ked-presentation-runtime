@@ -71,9 +71,7 @@ public sealed class LinePresentationFlow
 
         // 줄에 들어선다 — 앞 줄의 서두르기와 보이스가 끝나고, 글의 표지와 쌓인 <<at>>이 이 줄의 앵커가 된다.
         // 여기서부터 이 줄이 제 연출을 모두 실행한다: 앞 앵커 → start → 글 표지 → end(docs/PLAN_line-anchor.md §4).
-        // 쌓인 at 없는 명령은 이 줄의 것이 아니다 — 오류로 적고 실행하지 않는다(§9 N5).
         _stepHead.Enter();
-        _stepHead.DropUnanchored();
         _inlineCommands.Begin(ctx.Line.TextWithoutCharacterName, ctx.Token.HurryUpToken);
 
         // 앞 앵커 — 대사창이 열리기 전. 시크가 지나가는 줄과 시크로 닿은 줄은 기다리지 않고 끝값으로 놓는다(A11).

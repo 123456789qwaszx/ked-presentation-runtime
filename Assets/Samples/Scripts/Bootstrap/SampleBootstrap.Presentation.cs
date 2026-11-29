@@ -297,7 +297,6 @@ public partial class SampleBootstrap
             stepHead,
             inlineCommands,
             _lineDisplayState,
-            _seekState,
             dialogueBoxPresentationController,
             _playbackState,
             _presentationScopeSession);
@@ -316,7 +315,6 @@ public partial class SampleBootstrap
         customLinePresenter.Initialize(
             dialogueRunner,
             _linePresentationFlow,
-            stageStepFlow,
             inlineCommands,
             ellipsisBreathTypewriter,
             _playbackState);
@@ -334,7 +332,6 @@ public partial class SampleBootstrap
             nodeRunner,
             _kedUI.Flow,
             _rollbackHistory,
-            customLinePresenter,
             customLinePresenter,
             _presentationResponseRig,
             _rigBlur,

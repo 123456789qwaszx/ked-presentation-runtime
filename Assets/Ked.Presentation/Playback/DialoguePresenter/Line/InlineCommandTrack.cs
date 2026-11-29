@@ -165,33 +165,6 @@ public sealed class InlineCommandTrack : IActionMarkupHandler
             Open(_anchors[_next++]);
     }
 
-    // 노드 끝의 스텝, 남은 at 없는 명령 뒤 — <<at>> 다음에 대사 줄이 없었다(AR10). 사라지지 않게, 그 명령보다 앞서지 않게 쓴 순서로 덧붙인다.
-    public void PlayStrayAt()
-    {
-        if (_playbackDriver.CollectedAt.Count == 0)
-            return;
-
-        List<AtCommand> ats = _playbackDriver.TakeCollectedAt();
-
-        Debug.LogWarning(
-            $"[줄의 자리] <<at>> {ats.Count}개 다음에 대사 줄이 없다(노드 끝) — " +
-            $"붙을 줄이 없어 남은 명령 뒤에 실행한다: {ats[0]}{(ats.Count > 1 ? " …" : "")}");
-
-        foreach (AtCommand at in ats)
-            _bridge.TryParseInline(at.Command, at.ToString(), _batch);
-
-        PlayBatch();
-    }
-
-    // 노드 끝 — <<gap>> 다음에 대사 줄이 없었다(AR10). 붙을 앵커가 없어 버린다.
-    public void DropStrayGaps()
-    {
-        int count = _playbackDriver.TakeCollectedGaps().Count;
-
-        if (count > 0)
-            Debug.LogWarning($"[줄의 자리] <<gap>> {count}개 다음에 대사 줄이 없다(노드 끝) — 붙을 앵커가 없어 버린다.");
-    }
-
     // 앵커 하나를 연다 — 그 명령을 풀어 이 줄의 스텝에 덧붙이고, 관문의 시계를 여기서부터 다시 잰다.
     private void Open(LineAnchor anchor)
     {

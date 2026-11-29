@@ -112,7 +112,7 @@ Ked.Presentation.Editor (에디터 전용) ────────────�
 
 `YarnCommandBridge` 하나가 대본의 커맨드를 받아 `CommandSpec`으로 푼다. 커맨드 표(`CommandBridge.Table.cs`)가
 이름 · 인자 자리 · 생략값을 갖고, 영역별 파일(`CommandBridge.<영역>.cs`)의 함수가 글자를 값으로 읽어 스펙을 모은다.
-`<<at 앵커 명령>>`도, at 없이 쓴 명령(노드 끝)도 같은 표를 지난다. 실행은 기능 폴더마다 있는 커맨드와 팩토리가 한다(`Stage/Character/Commands/` 등).
+대본의 연출 명령은 모두 `<<at 앵커 명령>>`으로 줄에 붙고, 그 명령이 이 표를 지난다 — at 없이 쓴 무대 커맨드는 Yarn에 등록되어 있지 않다(2026-11-29에 노드 끝의 암묵 스텝을 걷었다). 실행은 기능 폴더마다 있는 커맨드와 팩토리가 한다(`Stage/Character/Commands/` 등).
 커맨드 하나를 더하려면 표에 한 줄, 함수 하나를 적는다.
 
 2026-10-27 ~ 11-29 사이에는 뜻이 `Stage/Grammar/`의 `StageCommandParser`에 있고 브리지는 등록 · 전달(Forward)만 했다 —

@@ -18,13 +18,9 @@ public sealed class LineDisplayState
     public bool IsLineAutoHoldElapsed => Time.unscaledTimeAsDouble - _lineStartedAt >= LineAutoAdvanceHoldSeconds;
 
     // 줄의 앞 앵커가 도는 중이다(docs/PLAN_line-anchor.md A5) — 줄에는 들어섰지만 대사창이 열리기 전이다.
-    // 입력은 무대 스텝처럼 받는다: 넘길 줄도 서두를 글도 없다 — 앞 앵커를 서두른다(A12).
+    // 입력은: 넘길 줄도 서두를 글도 없다 — 앞 앵커를 서두른다(A12).
     // 되감기는 줄처럼 받는다: 이미 이 줄에 서 있으므로 표적은 앞 줄이다.
     public bool IsLinePreludeActive { get; private set; }
-
-    // 노드 끝의 암묵 스텝이 도는 중이다. 줄이 아니다 — 넘길 줄도 서두를 글도 없다.
-    // 앞 줄의 "다 보임"이 남아 있으면 자동 진행이 한 번 더 넘기므로 들어갈 때 내린다.
-    public bool IsStageStepActive { get; private set; }
 
     public void MarkLineEntered()
     {
@@ -33,7 +29,6 @@ public sealed class LineDisplayState
         LineAutoAdvanceHoldSeconds = 0f;
         _lineStartedAt = Time.unscaledTimeAsDouble;
         IsLinePreludeActive = false;
-        IsStageStepActive = false;
     }
 
     public void MarkLinePreludeEntered()
@@ -52,18 +47,6 @@ public sealed class LineDisplayState
         _lineStartedAt = Time.unscaledTimeAsDouble;
     }
 
-    public void MarkStageStepEntered()
-    {
-        IsLineFullyShown = false;
-        IsLineAutoAdvancePending = false;
-        IsStageStepActive = true;
-    }
-
-    public void MarkStageStepExited()
-    {
-        IsStageStepActive = false;
-    }
-    
     // 줄마다 한 번, 넘김 정책(LineAdvancePolicy)이 정한 대로 — 머무름은 #auto=길이.
     // 전경 중의 클릭(DialogueAdvanceDispatcher)도 부른다 — 머무름 없이(0), 전경이 끝나는 대로 넘긴다.
     public void SetLineAutoAdvance(bool autoAdvance, float holdSeconds = 0f)

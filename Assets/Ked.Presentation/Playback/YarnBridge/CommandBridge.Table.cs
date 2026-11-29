@@ -11,7 +11,7 @@ public sealed partial class YarnCommandBridge
     //   c.Arg(0)            대본에 쓴 첫째 인자(글자 그대로). 꼭 적어야 하는 칸
     //   c.Arg(2, "0.4s")    셋째 인자 — 적지 않으면 "0.4s"
     //   Float(c, 1, 1f)     둘째 인자를 숫자로 — 적지 않으면 1
-    // <<at 앵커 명령 …>>도, at 없이 쓴 명령도 이 표를 지난다(CommandBridge.cs).
+    // 대본의 <<at 앵커 명령 …>>이 이 표를 지난다(CommandBridge.cs의 TryParseInline).
     //
     // 정본만 둔다. 같은 일을 인자 하나만 고정해 다시 부르는 이름(slotNN · bg_slotNN ·
     // stage_blur_sN · place_* · size_<라벨> · stage_mask_<프리셋>)은 두지 않는다 —

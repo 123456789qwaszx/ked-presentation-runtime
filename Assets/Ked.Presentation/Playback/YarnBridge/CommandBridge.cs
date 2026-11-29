@@ -11,11 +11,11 @@ using Yarn.Unity;
 ///   1. CommandBridge.Table.cs      표에 한 줄 — 이름 · 인자 자리 · 생략값
 ///   2. CommandBridge.&lt;영역&gt;.cs    함수 하나 — 글자를 값으로 읽어 Collect(new …CommandSpec)
 ///
-/// 커맨드가 들어오는 길은 둘이고, 둘 다 같은 표를 지난다(TryParse):
-///   &lt;&lt;at 앵커 명령 …&gt;&gt;   줄의 앵커에 놓인 명령. CollectAt이 모아 두고, 그 자리에 닿았을 때 TryParseInline이 푼다
-///   &lt;&lt;명령 …&gt;&gt;           at 없이 쓴 명령(노드 끝). Yarn이 RunFromYarn을 부른다
+/// 대본의 연출 명령은 모두 줄의 앵커에 붙는다 — &lt;&lt;at 앵커 명령 …&gt;&gt;. 들어오는 길은 이것 하나다:
+///   CollectAt이 모아 두고 → 줄이 그 앵커에 닿으면 TryParseInline이 표에서 이름을 찾아 함수를 부른다.
+/// at 없이 쓴 무대 커맨드는 Yarn에 등록되어 있지 않다 — Yarn이 모르는 커맨드라고 알린다.
 ///
-/// 표 밖: 줄의 구조(at · gap)와 바로 실행하는 명령(surface_layout · surface_reset) — Bind가 Yarn에 따로 등록한다.
+/// Yarn에 등록하는 것(Bind): 줄의 구조(at · gap)와 바로 실행하는 명령(surface_layout · surface_reset).
 /// </summary>
 public sealed partial class YarnCommandBridge
 {
@@ -62,16 +62,8 @@ public sealed partial class YarnCommandBridge
         _roleGate = new CommandRoleGate(stage);
         _dialogueBoxPresentation = dialogueBoxPresentation;
 
-        BindTable(runner);
         BindLineStructure(runner);
         BindImmediate(runner);
-    }
-
-    // 표의 커맨드를 Yarn에 등록한다 — at 없이 쓴 명령(노드 끝)이 이 길로 온다.
-    private void BindTable(DialogueRunner runner)
-    {
-        foreach (string commandName in _table.Keys)
-            runner.AddCommandHandler<string[]>(commandName, new YarnEntry(this, commandName).Run);
     }
 
     // 줄의 구조 — 커맨드가 아니다. 다음 대사 줄의 앵커에 붙는다.
@@ -94,22 +86,6 @@ public sealed partial class YarnCommandBridge
 
         runner.AddCommandHandler(
             "surface_reset", ResetSurfaceLayout);
-    }
-
-    // Yarn은 처리기를 부를 때 커맨드 이름을 넘겨주지 않는다 — 이름을 쥔 처리기를 커맨드마다 하나씩 등록한다.
-    // 인자는 대본에 쓴 글자 그대로 받는다(params) — 자리 · 생략값 · 숫자 읽기는 표가 정한다.
-    private sealed class YarnEntry
-    {
-        private readonly YarnCommandBridge _bridge;
-        private readonly string _commandName;
-
-        public YarnEntry(YarnCommandBridge bridge, string commandName)
-        {
-            _bridge = bridge;
-            _commandName = commandName;
-        }
-
-        public void Run(params string[] args) => _bridge.RunFromYarn(_commandName, args);
     }
 
     /// <summary>표에 있는 커맨드인가.</summary>
@@ -144,28 +120,6 @@ public sealed partial class YarnCommandBridge
 
     // 함수들이 만든 스펙을 지금 풀고 있는 커맨드의 것으로 모은다.
     private void Collect(CommandSpecBase spec) => _output.Add(spec);
-
-    // at 없이 쓴 명령 — Yarn이 부른다. 노드 끝의 것이다(대사 줄이 오면 버린다 — StepHead.DropUnanchored).
-    private void RunFromYarn(string commandName, string[] args)
-    {
-        StageCommand command = new(commandName, args);
-        _parsed.Clear();
-
-        if (!TryParse(command, _parsed))
-        {
-            Debug.LogError($"[YarnCommandBridge] 표에 없는 커맨드 '{commandName}'.");
-            return;
-        }
-
-        // 앞서 쌓인 선언(actor · slot · cast)을 대상 판정이 본다.
-        if (!_roleGate.TryAccept(_playbackDriver.Collected, _parsed, out string reason))
-        {
-            Debug.LogError($"[YarnCommandBridge] {AuthoredText(commandName, args)} — {reason}. 실행하지 않는다.");
-            return;
-        }
-
-        _playbackDriver.Enqueue(command, _parsed);
-    }
 
     // <<at 표지 명령 …>> — 모으기만 한다. 명령 글은 닿았을 때 푼다(TryParseInline) — 대상 슬롯은 그때의 무대로 판정한다.
     private void CollectAt(string beat, params string[] command)

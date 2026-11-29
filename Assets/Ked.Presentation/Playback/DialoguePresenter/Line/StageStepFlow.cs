@@ -1,15 +1,13 @@
 using Yarn.Unity;
 
-// 글 없이 명령만 도는 구간 — 대사창을 닫고, 묶음마다 그 명령이 다 시작될 때까지(전경 — pause가 끝날 때까지) 기다린다.
-//   줄의 앞 앵커(docs/PLAN_line-anchor.md A5)   줄이 도착한 뒤, 그 줄의 것으로 — 첫 글자 앞의 표지([beat] + <<at>>).
-//   노드 끝의 암묵 스텝(A6)                     붙을 줄이 없이 남은 명령. 줄이 아니다 — 백로그 · 되감기 기준점 · 줄 좌표에 들지 않는다.
-// PLAN_stage-step-inline-markup.md §3의 무대 스텝에서 왔다 — 그 <<step>>은 걷었다(줄의 앵커 §9 N5).
+// 줄의 앞 앵커 — 대사창이 열리기 전, 글 없이 명령만 도는 구간(docs/PLAN_line-anchor.md A5).
+// 줄이 도착한 뒤 그 줄의 것으로 돈다 — 첫 글자 앞의 표지([beat] + <<at>>). 대사창을 닫고, 앵커마다 그 명령이 다 시작될 때까지
+// (전경 — pause가 끝날 때까지) 기다린다.
 public sealed class StageStepFlow
 {
     private readonly StepHead _stepHead;
     private readonly InlineCommandTrack _inlineCommands;
     private readonly LineDisplayState _lineDisplayState;
-    private readonly SeekState _seekState;
     private readonly DialogueBoxPresentationController _boxPresentation;
     private readonly PlaybackRuntimeState _playbackState;
     private readonly ICommandRunScopeProvider _scopeProvider;
@@ -18,7 +16,6 @@ public sealed class StageStepFlow
         StepHead stepHead,
         InlineCommandTrack inlineCommands,
         LineDisplayState lineDisplayState,
-        SeekState seekState,
         DialogueBoxPresentationController boxPresentation,
         PlaybackRuntimeState playbackState,
         ICommandRunScopeProvider scopeProvider)
@@ -26,7 +23,6 @@ public sealed class StageStepFlow
         _stepHead = stepHead;
         _inlineCommands = inlineCommands;
         _lineDisplayState = lineDisplayState;
-        _seekState = seekState;
         _boxPresentation = boxPresentation;
         _playbackState = playbackState;
         _scopeProvider = scopeProvider;
@@ -96,70 +92,6 @@ public sealed class StageStepFlow
             return false;
 
         _stepHead.Settle(snap, seekPassThrough);
-        return true;
-    }
-
-    // ── 노드 끝의 암묵 스텝 ─────────────────────────────────────────────────
-
-    // 기다릴 것이 없는 스텝은 그 자리에서 끝낸다. 끝냈으면 true.
-    // - 쌓인 명령이 없다: 스텝이 아니다.
-    // - 시크 중: 표적은 언제나 줄이므로 지나가는 것이다 — 명령만 압축 실행한다(시크 통과 줄과 같다).
-    public bool TryPlayWithoutWaiting()
-    {
-        // 붙을 줄이 없는 <<gap>>은 버린다 — 다음 노드의 줄로 새지 않게.
-        _inlineCommands.DropStrayGaps();
-
-        if (!_stepHead.HasPending)
-            return true;
-
-        if (!_seekState.IsSeeking)
-            return false;
-
-        TryPlayTail(snap: true, seekPassThrough: true);
-        return true;
-    }
-
-    // 남은 명령을 실행하고 대사창을 닫은 뒤 전경(pause)이 끝날 때까지 기다린다. 넘김 입력은 필요 없다.
-    // 줄이 아니라서 실행기의 스텝 하나다(앞 줄의 남은 전환을 마무리한다).
-    // run이 무효가 되면(정지 · 되감기 · 대화 끝) 기다림을 놓는다.
-    public async YarnTask RunAsync(LinePresentationRun run)
-    {
-        _lineDisplayState.MarkStageStepEntered();
-
-        try
-        {
-            CommandRunScope scope = _scopeProvider.CurrentScope;
-
-            bool rapidSkip = _playbackState.IsRapidSkipMode;
-
-            if (run.IsValid && TryPlayTail(snap: rapidSkip, seekPassThrough: false))
-            {
-                await _boxPresentation.HideForStageStepAsync(
-                    run,
-                    immediate: rapidSkip || _playbackState.IsSpeedUpMode);
-
-                while (run.IsValid && IsForegroundPlaying(scope))
-                    await YarnTask.Yield();
-            }
-
-            if (!run.IsValid)
-                _boxPresentation.CleanupStale();
-        }
-        finally
-        {
-            _lineDisplayState.MarkStageStepExited();
-        }
-    }
-
-    // 남은 명령을 쓴 순서로, 그 뒤에 붙을 줄이 없던 <<at>>(AR10). 실행할 것이 없으면 false.
-    private bool TryPlayTail(bool snap, bool seekPassThrough)
-    {
-        if (!_stepHead.HasPending)
-            return false;
-
-        _stepHead.Enter();
-        _stepHead.Play(snap, seekPassThrough);
-        _inlineCommands.PlayStrayAt();
         return true;
     }
 

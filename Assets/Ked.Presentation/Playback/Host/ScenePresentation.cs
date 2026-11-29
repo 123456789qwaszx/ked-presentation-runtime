@@ -10,7 +10,6 @@ public sealed class ScenePresentation : IPlaybackStage
     private readonly IPresentationView _presentationView;
     private readonly RollbackHistory _rollbackHistory;
     private readonly ILineAborter _linePresentationAborter;
-    private readonly IStageStepRunner _stageStep;
     private readonly PresentationShotResponseSystem _shotResponseSystem;
     // 블러 의도(depth_focus_on·stage_blur)도 샷처럼 정지에서 비운다 — 리플레이가 다시 건다.
     private readonly RigBlurIntentSystem _rigBlur;
@@ -41,7 +40,6 @@ public sealed class ScenePresentation : IPlaybackStage
         IPresentationView presentationView,
         RollbackHistory rollbackHistory,
         ILineAborter linePresentationAborter,
-        IStageStepRunner stageStep,
         PresentationShotResponseSystem shotResponseSystem,
         RigBlurIntentSystem rigBlur,
         ScreenEffectRig screenEffects,
@@ -61,7 +59,6 @@ public sealed class ScenePresentation : IPlaybackStage
         _presentationView = presentationView;
         _rollbackHistory = rollbackHistory;
         _linePresentationAborter = linePresentationAborter;
-        _stageStep = stageStep;
         _shotResponseSystem = shotResponseSystem;
         _rigBlur = rigBlur;
         _screenEffects = screenEffects;
@@ -104,9 +101,9 @@ public sealed class ScenePresentation : IPlaybackStage
         {
             await _nodeRunner.RunNodeAsync(nodeName);
 
-            // 노드 끝에 남은 명령은 암묵 무대 스텝으로 실행한다 — 줄이 없어도 버리지 않는다.
+            // 노드가 끝까지 갔는데 붙을 대사 줄이 없이 남은 <<at>>은 대본의 오류다 — 다음 노드의 줄로 새지 않게 여기서 버린다.
             if (!_stopRequested)
-                await _stageStep.RunStageStepAsync();
+                DiscardStrayAnchors();
         }
         finally
         {
@@ -175,6 +172,15 @@ public sealed class ScenePresentation : IPlaybackStage
         _presentationScope.End();
     }
 
+    private void DiscardStrayAnchors()
+    {
+        if (_playbackDriver == null || !_playbackDriver.TryDiscardPending(out _, out string summary))
+            return;
+
+        Debug.LogError(
+            $"[줄의 자리] '{_currentNodeName}' 끝 — <<at>> 다음에 대사 줄이 없다. 연출 명령은 대사 줄에 붙는다 — 실행하지 않고 버린다: {summary}.");
+    }
+
     private void DiscardPendingCommands()
     {
         if (_playbackDriver == null || !_playbackDriver.TryDiscardPending(out int count, out string summary))
@@ -182,6 +188,6 @@ public sealed class ScenePresentation : IPlaybackStage
 
         string node = string.IsNullOrEmpty(_currentNodeName) ? "(노드 없음)" : $"'{_currentNodeName}'";
 
-        Debug.Log($"[연출 명령] {node} 정지 — 다음 스텝을 기다리던 명령 {count}개를 버렸다: {summary}.");
+        Debug.Log($"[연출 명령] {node} 정지 — 다음 줄을 기다리던 명령 {count}개를 버렸다: {summary}.");
     }
 }

@@ -57,7 +57,7 @@ public sealed class DialogueAdvanceDispatcher
             return;
         }
 
-        // 글 없는 구간(줄의 앞 앵커 · 노드 끝의 스텝) — 넘길 줄도 서두를 글도 없다. 스스로 끝난다.
+        // 글 없는 구간(줄의 앞 앵커) — 넘길 줄도 서두를 글도 없다. 스스로 끝난다.
         if (IsTextlessStretch)
             return;
 
@@ -109,9 +109,8 @@ public sealed class DialogueAdvanceDispatcher
             _lineDisplayState.SetLineAutoAdvance(true);
     }
 
-    // 글 없이 명령만 도는 구간인가 — 줄의 앞 앵커(대사창이 열리기 전)와 노드 끝의 암묵 스텝.
-    private bool IsTextlessStretch =>
-        _lineDisplayState.IsStageStepActive || _lineDisplayState.IsLinePreludeActive;
+    // 글 없이 명령만 도는 구간인가 — 줄의 앞 앵커(대사창이 열리기 전).
+    private bool IsTextlessStretch => _lineDisplayState.IsLinePreludeActive;
 
     private void RequestNextLine(AdvanceRequestKind kind)
     {
