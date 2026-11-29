@@ -15,6 +15,10 @@ public sealed class AdvanceInputBindings
     public KeyCode speedUpHold = KeyCode.None;
     public KeyCode speedUpToggle = KeyCode.S;
 
+    [Header("Slow Playback")]
+    [Tooltip("느린 배속 — 누를 때마다 보통 → 0.5 → 0.25 → 보통. 쓰지 않으려면 None.")]
+    public KeyCode slowToggle = KeyCode.D;
+
     [Header("VN Features")]
     public KeyCode autoToggle = KeyCode.A;
     public KeyCode rollback = KeyCode.R;
@@ -27,6 +31,7 @@ public sealed class AdvanceInputBindings
     public bool IsRapidSkipHeld() => IsHeld(rapidSkipLeft) || IsHeld(rapidSkipRight);
     public bool IsSpeedUpHeld() => IsHeld(speedUpHold);
     public bool IsSpeedUpTogglePressed() => IsPressed(speedUpToggle);
+    public bool IsSlowTogglePressed() => IsPressed(slowToggle);
     public bool IsAutoTogglePressed() => IsPressed(autoToggle);
     public bool IsRollbackPressed() => IsPressed(rollback);
     public bool IsReplayLinePressed() => IsPressed(replayLine);

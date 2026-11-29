@@ -9,6 +9,10 @@ public class PlaybackSettings
     [Min(2f)] public float speedupModeMinMultiplier = 2f;
     [Min(2f)] public float speedupModeMaxMultiplier = 32f;
 
+    [Header("Slow Playback")]
+    [Tooltip("느린 배속의 보기 — 누를 때마다 보통 → 이 차례대로 → 보통. 1보다 작은 값만 쓴다.")]
+    public float[] slowRateChoices = { 0.5f, 0.25f };
+
     [Header("Rapid Skip")]
     [Tooltip("Alt RapidSkip용 입력 간격. 책갈피를 촤라락 넘기는 용도.")]
     public float rapidSkipAdvanceRateLimitSec = 0.04f;

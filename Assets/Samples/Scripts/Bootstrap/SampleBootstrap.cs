@@ -204,12 +204,15 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
 #endif
     }
 
-#if UNITY_EDITOR
     private void OnDestroy()
     {
+        // 느린 배속은 DOTween의 전체 배율에 걸려 있다 — 재생을 떠날 때 보통으로 되돌린다.
+        _playbackClock.SetRate(PlaybackClock.NormalRate);
+
+#if UNITY_EDITOR
         RestoreRunInBackground();
-    }
 #endif
+    }
 
     #region 화면
 

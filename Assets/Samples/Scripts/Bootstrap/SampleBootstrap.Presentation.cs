@@ -28,6 +28,9 @@ public partial class SampleBootstrap
 
     private readonly PlaybackRuntimeState _playbackState = new();
 
+    // 재생의 시계 — 느린 배속이 늦추는 배율 하나. 연출의 트윈이 이것을 따른다(docs/PLAN_playback-clock.md).
+    private readonly PlaybackClock _playbackClock = new();
+
     private readonly RollbackHistory _rollbackHistory = new();
     private readonly SeekState _seekState = new();
     private readonly LineDisplayState _lineDisplayState = new();
@@ -372,8 +375,12 @@ public partial class SampleBootstrap
         _episodeSkipController.Initialize(
             _dialogueAdvanceDispatcher);
 
+        // DOTween의 전체 배율은 재생이 끝나도 남을 수 있다(도메인을 다시 읽지 않는 에디터 설정) — 시작은 언제나 보통이다.
+        _playbackClock.SetRate(PlaybackClock.NormalRate);
+
         _playbackFeatureController = new PlaybackFeatureController(
             _playbackState,
+            _playbackClock,
             _lineDisplayState,
             _seekState,
             ellipsisBreathTypewriter,

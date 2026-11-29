@@ -5,6 +5,7 @@ using UnityEngine;
 public sealed class PlaybackFeatureController
 {
     private readonly PlaybackRuntimeState _playbackState;
+    private readonly PlaybackClock _clock;
 
     private readonly EllipsisBreathTypewriter _typewriter;
     private readonly LineDisplayState _lineDisplayState;
@@ -29,6 +30,7 @@ public sealed class PlaybackFeatureController
 
     public PlaybackFeatureController(
         PlaybackRuntimeState playbackState,
+        PlaybackClock clock,
         LineDisplayState lineDisplayState,
         SeekState seekState,
         EllipsisBreathTypewriter ellipsisBreathTypewriter,
@@ -40,6 +42,7 @@ public sealed class PlaybackFeatureController
         LineVoiceController lineVoice)
     {
         _playbackState = playbackState;
+        _clock = clock;
         _lineDisplayState = lineDisplayState;
         _seekState = seekState;
         _typewriter = ellipsisBreathTypewriter;
@@ -113,6 +116,49 @@ public sealed class PlaybackFeatureController
     {
         _playbackState.PlaybackSettings.speedupModeMultiplier = multiplier;
         ApplySpeedUpModeState();
+    }
+
+    // 느린 배속 — 재생의 시계를 늦춰 연출 · 글 · 줄의 간격 · 이모지를 같은 비율로 늘여 본다(docs/PLAN_playback-clock.md).
+    // 빠르게 재생과는 다른 장치다: 그쪽은 글을 빨리 내고 연출을 바로 넘긴다. 둘은 함께 켜지지 않는다 — 한쪽을 켜면 다른 쪽이 꺼진다.
+    // 되감기 · 지금 줄 다시 재생은 배율을 지킨다 — 느리게 켜 둔 채 같은 줄을 거듭 본다.
+    public float PlaybackRate => _clock.Rate;
+
+    // 누를 때마다 보통 → 보기의 차례대로(PlaybackSettings.slowRateChoices) → 보통.
+    public void CycleSlowRate()
+    {
+        float[] choices = _playbackState.PlaybackSettings.slowRateChoices;
+        float next = PlaybackClock.NormalRate;
+
+        if (choices != null)
+        {
+            // 지금 배율보다 느린 첫 보기. 없으면(가장 느린 보기였다) 보통으로 돌아간다.
+            for (int i = 0; i < choices.Length; i++)
+            {
+                if (choices[i] < _clock.Rate - 0.001f)
+                {
+                    next = choices[i];
+                    break;
+                }
+            }
+        }
+
+        SetPlaybackRate(next);
+    }
+
+    public void SetPlaybackRate(float rate)
+    {
+        _clock.SetRate(rate);
+
+        if (_clock.IsSlowed)
+        {
+            _speedUpToggled = false;
+            _speedUpHeld = false;
+            ApplySpeedUpModeState();
+        }
+
+        Debug.Log(_clock.IsSlowed
+            ? $"[재생] 느린 배속 {_clock.Rate:0.##}"
+            : "[재생] 보통 배속");
     }
 
     public void BeginRapidSkip()
@@ -255,8 +301,11 @@ public sealed class PlaybackFeatureController
                 _playbackState.PlaybackSettings.speedupModeMaxMultiplier);
         }
 
+        // 빠르게 재생을 켜면 느린 배속은 꺼진다. 끄는 쪽(되감기 · 건너뛰기)은 배율을 건드리지 않는다.
+        if (speedUp && _clock.IsSlowed)
+            SetPlaybackRate(PlaybackClock.NormalRate);
+
         _playbackState.SetSpeedUpModeEnabled(speedUp);
-        _playbackState.SetTimeScale(multiplier);
 
         _typewriter.SetSpeedMultiplier(multiplier);
     }
@@ -276,6 +325,10 @@ public sealed class PlaybackFeatureController
             return false;
 
         DisablePlaybackModifiers();
+
+        // 건너뛰기는 남은 에피소드를 지나가는 일이다 — 느리게 볼 것이 없다.
+        if (_clock.IsSlowed)
+            SetPlaybackRate(PlaybackClock.NormalRate);
 
         return true;
     }

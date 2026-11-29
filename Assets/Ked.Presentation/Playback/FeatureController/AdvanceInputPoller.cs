@@ -74,6 +74,9 @@ public sealed class AdvanceInputPoller : MonoBehaviour
 
         if (_bindings.IsSpeedUpTogglePressed())
             _featureController.ToggleSpeedUpMode();
+
+        if (_bindings.IsSlowTogglePressed())
+            _featureController.CycleSlowRate();
     }
 
     private async void PollFeatureToggles()
