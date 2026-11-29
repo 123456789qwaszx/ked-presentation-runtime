@@ -5,7 +5,6 @@
         "Ked.Presentation.Core",
         "Ked.Presentation.Stage",
         "Ked.CommandExecutor",
-        "YarnSpinner.Unity",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "DOTween.Modules"

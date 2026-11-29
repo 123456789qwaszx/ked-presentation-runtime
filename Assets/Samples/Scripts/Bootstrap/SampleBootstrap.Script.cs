@@ -1,18 +1,19 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using Ked.Presentation.Core;
 using UnityEngine;
 
-// 구운 대본 — 대본 폴더의 원문(.yarn)을 읽어 런타임이 쥘 표로 굽는다(docs/PLAN_runtime-owns-script.md).
-// 줄과 명령은 에피소드 재생기(EpisodeScriptRunner)가 이 표로 낸다 — Yarn의 실행기는 걷었다(4단계).
-// 굽는 때는 에디터 재생을 시작할 때다(Q1). 빌드가 읽을 대본 목록은 아직 없다 — 4단계의 다음 걸음(대본 에셋 · 목록)이 짓는다.
+// 대본 — 대본 에셋(.yarn 하나 = 장면 하나 — DialogueScriptImporter가 들인다)의 목록을 에피소드 재생기에 넘긴다
+// (docs/PLAN_runtime-owns-script.md 4단계).
+//   에디터는 대본 폴더(Assets/Dialogue)를 훑고, 빌드는 구워 둔 목록(Dialogue Scripts)을 쓴다 — 스토리 챕터와 같은 길이다.
+//   목록은 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터 · 대본을 목록에 굽기'가 채운다(SampleBootstrap.cs).
+//   파일은 처음 필요할 때 장면마다 굽는다(ScriptCatalog).
+//   에디터 재생 중에 파일이 바뀌면 그 파일만 다시 굽고 지금 줄을 다시 튼다 — 작가 자산 다시 읽기와 같은 길이다(아래 "대본 다시 굽기").
 public partial class SampleBootstrap
 {
-    private const string BakeTag = "[대본 굽기]";
+    private const string ScriptTag = "[대본]";
 
-    // 이번 재생에서 구운 것 — 한 번만 굽는다.
-    private ScriptBook _bakedScript;
+    // 대본 목록 — 재생기와 다시 굽기가 같은 것을 쥔다.
+    private ScriptCatalog _scripts;
 
     // 에피소드 재생기 — 재생 단위가 부르는 자리 · 넘김의 계약 · 에피소드의 소식 · 줄 찾기를 함께 든다.
     // 진행을 세운 뒤 조건이 읽을 스탯을 꽂는다(InstallProgression).
@@ -21,115 +22,102 @@ public partial class SampleBootstrap
     /// <summary>에피소드 재생기를 세운다 — 재생 단위가 부르는 것(IEpisodeNodeRunner)과 넘김의 계약(ILineAdvance)이 이것이다.</summary>
     private IEpisodeNodeRunner CreateEpisodeNodeRunner()
     {
-        EpisodeScriptRunner runner = new(BakedScript(), _lineHost, _commandBridge);
+        _scripts = new ScriptCatalog(CollectDialogueScripts());
+
+        if (_scripts.FileCount == 0)
+            Debug.LogError($"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueScriptAsset.DialogueFolder})에 .yarn을 두거나, 빌드는 목록을 굽는다.");
+        else
+            Debug.Log($"{ScriptTag} 대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개 — 장면을 열 때 그 파일을 굽는다.");
+
+        EpisodeScriptRunner runner = new(_scripts, _lineHost, _commandBridge);
         _episodeScriptRunner = runner;
         _lineAdvance = runner;
         return runner;
     }
 
-#if UNITY_EDITOR
-    private ScriptBook BakedScript() => _bakedScript ??= BakeScriptFolder(DialogueFolder);
-#else
-    private ScriptBook BakedScript()
+    // 대본 에셋. 에디터에서는 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
+    // 빌드에는 AssetDatabase가 없다 — 구워 둔 목록(dialogueScripts)을 쓴다.
+    private IReadOnlyList<DialogueScriptAsset> CollectDialogueScripts()
     {
-        if (_bakedScript != null)
-            return _bakedScript;
+#if UNITY_EDITOR
+        if (TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> found, out _dialogueScriptPaths))
+            return found;
 
-        Debug.LogError($"{BakeTag} 빌드가 읽을 대본 목록이 아직 없다 — 돌 에피소드가 없다(4단계의 다음 걸음이 짓는다).");
-        return _bakedScript = new ScriptBook();
-    }
+        Debug.LogWarning($"{ScriptTag} 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다 — 구워 둔 목록(Dialogue Scripts)을 쓴다.");
 #endif
+        return dialogueScripts ?? Array.Empty<DialogueScriptAsset>();
+    }
 
 #if UNITY_EDITOR
-    /// <summary>
-    /// 폴더(하위 폴더까지)의 .yarn을 모두 읽어 굽는다 — Assets/Dialogue의 **/*.yarn, '~'로 끝나는 폴더는 뺀다.
-    /// 굽지 못한 에피소드 · 책의 문제 · 태그 없는 줄의 수를 콘솔에 적는다.
-    /// </summary>
-    private static ScriptBook BakeScriptFolder(string folder)
+    // 대본 폴더(하위 폴더까지)의 대본 에셋 — 자리 순. '~'로 끝나는 폴더는 유니티가 들이지 않으므로 저절로 빠진다.
+    private static bool TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> found, out List<string> paths)
     {
-        ScriptBook book = new();
+        found = new List<DialogueScriptAsset>();
+        paths = new List<string>();
 
-        if (!Directory.Exists(folder))
+        if (!UnityEditor.AssetDatabase.IsValidFolder(DialogueScriptAsset.DialogueFolder))
+            return false;
+
+        foreach (string guid in UnityEditor.AssetDatabase.FindAssets($"t:{nameof(DialogueScriptAsset)}", new[] { DialogueScriptAsset.DialogueFolder }))
+            paths.Add(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
+
+        paths.Sort(StringComparer.Ordinal);
+
+        foreach (string path in paths)
         {
-            Debug.LogWarning($"{BakeTag} 대본 폴더 '{folder}'가 없다 — 구운 것이 없다.");
-            return book;
+            DialogueScriptAsset asset = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueScriptAsset>(path);
+
+            if (asset != null)
+                found.Add(asset);
         }
 
-        int fileCount = 0;
-        int lineCount = 0;
-        List<string> warnings = new();
+        return true;
+    }
 
-        foreach (string path in Directory.GetFiles(folder, "*.yarn", SearchOption.AllDirectories))
+    // ── 대본 다시 굽기 — 에디터 재생 중에만 ──────────────────────────────────
+    // 저작 툴(story-tools · 디렉터)이 저장한 대본을 재생을 멈추지 않고 본다. 작가 자산 다시 읽기(WatchAuthorAssets)가 같은 시각에 부른다.
+    //   재생을 시작할 때 훑은 파일의 고친 시각을 본다 → 바뀌었으면 유니티에 다시 들이게 하고 그 파일만 다시 굽는다
+    //   → 굽지 못한 것이 있으면 옛 표를 지킨다(까닭을 콘솔에) → 바꿨으면 지금 줄을 다시 튼다(ReplayCurrentLine)
+    // 재생 중에 새로 만든 파일은 다음 재생에 보인다.
+
+    // 재생을 시작할 때 훑은 대본 파일의 자리.
+    private List<string> _dialogueScriptPaths = new();
+
+    // 하나라도 다시 구워 바꿨으면 true.
+    private bool ReloadChangedDialogueScripts()
+    {
+        if (_scripts == null)
+            return false;
+
+        bool replaced = false;
+
+        foreach (string path in _dialogueScriptPaths)
         {
-            string relative = RelativeTo(folder, path);
-
-            if (IsExcludedFolder(relative))
+            if (!HasChangedOnDisk(path))
                 continue;
 
-            List<EpisodeScript> episodes = EpisodeScriptReader.Read(File.ReadAllText(path), relative, warnings);
-            fileCount++;
+            DialogueScriptAsset asset = UnityEditor.AssetDatabase.LoadAssetAtPath<DialogueScriptAsset>(path);
 
-            int untagged = 0;
-
-            foreach (EpisodeScript episode in episodes)
+            if (asset == null)
             {
-                untagged += episode.UntaggedLineCount;
-                lineCount += episode.Lines.Count;
+                Debug.LogError($"{ScriptTag} '{path}'를 다시 들이지 못했다 — 옛 표를 그대로 쓴다.", this);
+                continue;
             }
 
-            if (untagged > 0)
-                Debug.Log($"{BakeTag} {relative} — 태그 없는 줄 {untagged}개. 줄을 끼우거나 빼면 저장의 재개 지점이 밀린다.");
+            List<string> problems = new();
 
-            book.Add(episodes);
-        }
-
-        book.CheckDetours();
-
-        foreach (string warning in warnings)
-            Debug.LogWarning($"{BakeTag} 원문 경고 — {warning}");
-
-        foreach (string problem in book.Problems)
-            Debug.LogWarning($"{BakeTag} {problem}");
-
-        int refused = 0;
-
-        foreach (EpisodeScript episode in book.Episodes)
-        {
-            if (episode.IsBaked)
+            if (!_scripts.Replace(asset, problems))
+            {
+                // 툴이 쓰는 도중의 파일일 수 있다 — 파일이 다시 바뀌면 다시 굽는다.
+                Debug.LogError($"{ScriptTag} {asset.File} — 굽지 못해 옛 표를 그대로 쓴다:\n  " + string.Join("\n  ", problems), this);
                 continue;
+            }
 
-            refused++;
-            Debug.LogWarning(
-                $"{BakeTag} 굽지 못한 에피소드 '{episode.Name}' ({episode.File}):\n  " +
-                string.Join("\n  ", episode.Refusals));
+            Debug.Log($"{ScriptTag} {asset.File}를 다시 구웠다 — 에피소드 {asset.EpisodeNames.Count}개 · 줄 {asset.LineIds.Count}개.", this);
+            replaced = true;
         }
 
-        Debug.Log(
-            $"{BakeTag} '{folder}' — 파일 {fileCount}개 · 에피소드 {book.Episodes.Count}개 · 줄 {lineCount}개" +
-            (refused > 0 ? $" · 굽지 못한 에피소드 {refused}개." : " — 모두 구웠다."));
-
-        return book;
-    }
-
-    // 폴더 아래의 자리 — '/'로 잇는다(콘솔과 파일:행에 쓴다).
-    private static string RelativeTo(string folder, string path)
-    {
-        string relative = path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) ? path.Substring(folder.Length) : path;
-        return relative.Replace('\\', '/').TrimStart('/');
-    }
-
-    // 이름이 '~'로 끝나는 폴더 아래는 뺀다 — Unity가 들이지 않는 자리(옛 Yarn 프로젝트의 excludeFiles "**/*~/*"와 같다).
-    private static bool IsExcludedFolder(string relativePath)
-    {
-        string[] parts = relativePath.Split('/');
-
-        for (int i = 0; i < parts.Length - 1; i++)
-        {
-            if (parts[i].EndsWith("~", StringComparison.Ordinal))
-                return true;
-        }
-
-        return false;
+        return replaced;
     }
 #endif
 }

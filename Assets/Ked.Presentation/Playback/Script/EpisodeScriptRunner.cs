@@ -5,7 +5,7 @@ using Ked.Presentation.Core;
 using UnityEngine;
 
 /// <summary>
-/// 에피소드 재생기 — 구운 대본(ScriptBook)으로 에피소드의 칸을 차례로 돈다(docs/PLAN_runtime-owns-script.md 2 · 3단계).
+/// 에피소드 재생기 — 대본 목록(ScriptCatalog)의 구운 에피소드로 칸을 차례로 돈다(docs/PLAN_runtime-owns-script.md 2 ~ 4단계).
 /// 재생 단위가 부르는 자리(IEpisodeNodeRunner) · 넘김의 계약(ILineAdvance) · 에피소드의 소식(IEpisodeEvents) ·
 /// 줄 찾기(IScriptLineLookup)를 함께 든다.
 ///
@@ -42,7 +42,7 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
         public bool Ended;
     }
 
-    private readonly ScriptBook _book;
+    private readonly ScriptCatalog _scripts;
     private readonly LinePresentationHost _lines;
     private readonly YarnCommandBridge _bridge;
 
@@ -52,9 +52,9 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
     // 지금 회차. 없으면 null.
     private Session _session;
 
-    public EpisodeScriptRunner(ScriptBook book, LinePresentationHost lines, YarnCommandBridge bridge)
+    public EpisodeScriptRunner(ScriptCatalog scripts, LinePresentationHost lines, YarnCommandBridge bridge)
     {
-        _book = book ?? throw new ArgumentNullException(nameof(book));
+        _scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
         _lines = lines ?? throw new ArgumentNullException(nameof(lines));
         _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
     }
@@ -66,8 +66,7 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
 
     public bool TryFindLine(string lineId, out EpisodeLine line)
     {
-        line = null;
-        return !string.IsNullOrEmpty(lineId) && _book.TryFindLine(lineId, out _, out line);
+        return _scripts.TryFindLine(lineId, out line);
     }
 
     /// <summary>조건이 읽는 스탯을 꽂는다 — 진행의 지금 상태(없는 키 · 진행 없음이면 던진다).</summary>
@@ -130,9 +129,9 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
 
     private async Task RunEpisodeAsync(Session session, string name, int depth)
     {
-        if (!_book.TryGetEpisode(name, out EpisodeScript episode))
+        if (!_scripts.TryGetEpisode(name, out EpisodeScript episode))
         {
-            Debug.LogError($"{Tag} '{name}' — 구운 대본에 없다. 돌 것이 없다.");
+            Debug.LogError($"{Tag} '{name}' — 대본 목록에 없다. 돌 것이 없다.");
             return;
         }
 

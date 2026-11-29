@@ -60,9 +60,13 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
              "대본(.yarn)은 대본 폴더(Assets/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.")]
     [SerializeField] private string storyFolder = "Assets/Dialogue/Story";
 
-    [Tooltip("빌드에서 쓰는 챕터 목록 — 빌드는 폴더를 훑지 못한다. 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터를 목록에 굽기'가 채운다. " +
+    [Tooltip("빌드에서 쓰는 챕터 목록 — 빌드는 폴더를 훑지 못한다. 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터 · 대본을 목록에 굽기'가 채운다. " +
              "에디터에서는 폴더가 있으면 이 목록을 보지 않는다.")]
     [SerializeField] private TextAsset[] storyChapters = Array.Empty<TextAsset>();
+
+    [Tooltip("빌드에서 쓰는 대본 목록(.yarn 하나 = 대본 에셋 하나) — 빌드는 폴더를 훑지 못한다. 위와 같은 메뉴가 대본 폴더(Assets/Dialogue)에서 채운다. " +
+             "에디터에서는 폴더가 있으면 이 목록을 보지 않는다.")]
+    [SerializeField] private DialogueScriptAsset[] dialogueScripts = Array.Empty<DialogueScriptAsset>();
 
     [Header("무대")]
     [Tooltip("연출 무대(배경·인물·화면 효과). 씬의 무대 캔버스에 놓인 PresentationUIRoot. " +
@@ -121,7 +125,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Dialogue/emojis.json을 읽는다.")]
     [SerializeField] private TextAsset emojisJson;
 
-    [Tooltip("에디터 재생 중에 모션 · 이모지 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +
+    [Tooltip("에디터 재생 중에 모션 · 이모지 · 대본 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +
              "끄면 다시 읽기만 한다 — 고친 것은 T나 R로 직접 다시 본다. 빌드에서는 쓰이지 않는다.")]
     [SerializeField] private bool replayLineWhenAuthorAssetsChange = true;
 
@@ -341,20 +345,45 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
         return true;
     }
 
-    [ContextMenu("Story/폴더의 챕터를 목록에 굽기 (빌드용)")]
+    // 빌드용 목록 둘을 채운다 — 스토리 폴더의 챕터, 대본 폴더의 대본.
+    // 대본은 모두 구워 본다 — 굽지 못한 에피소드 · 파일의 문제 · 파일을 넘는 줄 ID의 겹침을 콘솔에 적는다(이름의 겹침은 목록을 만들 때).
+    // 폴더가 없거나 비었으면 아무것도 덮어쓰지 않는다 — 구워 둔 목록을 빈 목록으로 지우지 않는다.
+    [ContextMenu("Story/폴더의 챕터 · 대본을 목록에 굽기 (빌드용)")]
     private void BakeStoryChapters()
     {
         if (!TryFindStoryChaptersInFolder(out List<TextAsset> found))
         {
-            Debug.LogError($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다 — 굽지 않았다.");
+            Debug.LogError($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다 — 굽지 않았다(목록은 그대로).");
             return;
         }
 
-        UnityEditor.Undo.RecordObject(this, "Bake story chapters");
+        if (found.Count == 0)
+        {
+            Debug.LogError($"[스토리] 스토리 폴더 '{storyFolder}'에 챕터(*{ProgressionFileSuffix})가 없다 — 굽지 않았다(목록은 그대로).");
+            return;
+        }
+
+        if (!TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> scripts, out _))
+        {
+            Debug.LogError($"[대본] 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다 — 굽지 않았다(목록은 그대로).");
+            return;
+        }
+
+        if (scripts.Count == 0)
+        {
+            Debug.LogError($"[대본] 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'에 대본(.yarn)이 없다 — 굽지 않았다(목록은 그대로).");
+            return;
+        }
+
+        UnityEditor.Undo.RecordObject(this, "Bake story chapters and scripts");
         storyChapters = found.ToArray();
+        dialogueScripts = scripts.ToArray();
         UnityEditor.EditorUtility.SetDirty(this);
 
-        Debug.Log($"[스토리] '{storyFolder}'의 챕터 {found.Count}개를 목록에 구웠다. 씬을 저장할 것.");
+        int problems = new ScriptCatalog(scripts).CheckAll().Count;
+
+        Debug.Log($"[스토리] '{storyFolder}'의 챕터 {found.Count}개 · '{DialogueScriptAsset.DialogueFolder}'의 대본 {scripts.Count}개를 목록에 구웠다" +
+                  (problems > 0 ? $" — 대본의 문제 {problems}건(위의 경고)." : " — 대본은 모두 구웠다.") + " 씬을 저장할 것.");
     }
 #endif
 

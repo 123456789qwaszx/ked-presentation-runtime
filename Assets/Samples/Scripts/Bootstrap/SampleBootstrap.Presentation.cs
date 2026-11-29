@@ -567,7 +567,7 @@ public partial class SampleBootstrap
 
 #if UNITY_EDITOR
     // ── 작가 자산 다시 읽기 — 에디터 재생 중에만 (docs/PLAN_author-asset-reload.md) ─────────────
-    // 저작 툴(모션 툴)이 저장한 모션 · 이모지를 재생을 멈추지 않고 본다. 대사가 재생 중에 바뀌어 보이는 것과 같은 일이다.
+    // 저작 툴(모션 툴)이 저장한 모션 · 이모지 · 대본을 재생을 멈추지 않고 본다.
     //
     //   Update → WatchAuthorAssets: 인스펙터에 꽂힌 파일의 고친 시각을 0.5초마다 본다
     //     → 바뀌었으면 유니티에 그 파일을 다시 들이게 하고, 시작할 때와 같은 함수로 다시 읽는다
@@ -629,13 +629,17 @@ public partial class SampleBootstrap
 
         bool emojisChanged = HasChangedOnDisk(emojisJson);
 
-        // 둘 다 바뀌었으면 둘 다 넘긴 뒤에 한 번만 다시 재생한다.
+        // 여럿이 바뀌었으면 모두 넘긴 뒤에 한 번만 다시 재생한다.
         bool reloaded = false;
 
         if (motionsChanged && ReloadMotions())
             reloaded = true;
 
         if (emojisChanged && ReloadEmojis())
+            reloaded = true;
+
+        // 대본(.yarn) — 바뀐 파일만 다시 굽는다(SampleBootstrap.Script.cs "대본 다시 굽기").
+        if (ReloadChangedDialogueScripts())
             reloaded = true;
 
         if (reloaded && replayLineWhenAuthorAssetsChange)
@@ -671,8 +675,12 @@ public partial class SampleBootstrap
         if (asset == null)
             return false;
 
-        string path = UnityEditor.AssetDatabase.GetAssetPath(asset);
+        return HasChangedOnDisk(UnityEditor.AssetDatabase.GetAssetPath(asset));
+    }
 
+    // 프로젝트 안의 자리로 — 대본 에셋처럼 TextAsset이 아닌 것도 같은 길로 본다.
+    private bool HasChangedOnDisk(string path)
+    {
         if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
             return false;
 
