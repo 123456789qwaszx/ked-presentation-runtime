@@ -10,8 +10,10 @@ using Yarn.Unity;
 /// 든 것:
 ///   줄의 화면 수명   다음 줄이 화면 작업을 열거나, 줄을 끊거나(AbortCurrentLine), 재생이 끝나면(EndAsync) 무효가 된다.
 ///   넘김 기다림의 수명   재생이 끝나면 넘김을 기다리던 줄이 풀려나온다.
-///   빠져나옴     도는 줄이 실제로 빠져나왔는지 — 끝내는 쪽(EndAsync)이 기다린다. 없으면 정지 뒤에도 줄이 살아남아
+///   빠져나옴     도는 줄이 실제로 빠져나왔는지 — Yarn의 길의 끝내기(EndAsync)가 기다린다. 없으면 정지 뒤에도 줄이 살아남아
 ///                다음 재생의 줄을 하나 더 넘길 수 있다.
+///   회차         구운 표의 길의 정지(Abandon)는 기다리지 않는다(3단계) — 회차를 올려 도는 줄을 버린다.
+///                버려진 줄은 다음 프레임에 스스로 빠져나오되 공유 상태를 건드리지 않는다(LinePresentationContext.IsAbandoned).
 /// </summary>
 public sealed class LinePresentationHost : ILineAborter
 {
@@ -21,6 +23,9 @@ public sealed class LinePresentationHost : ILineAborter
     private CancellationTokenSource _lifetimeCts = new();
     private CancellationTokenSource _lineVisualCts;
     private YarnTaskCompletionSource _lineDrain;
+
+    // 버린 횟수 — 줄은 들어설 때의 값을 쥐고, 다르면 버려진 것이다.
+    private int _generation;
 
     public LinePresentationHost(LinePresentationFlow flow, PlaybackRuntimeState playbackState)
     {
@@ -36,8 +41,11 @@ public sealed class LinePresentationHost : ILineAborter
 
         try
         {
+            int generation = _generation;
+
             LinePresentationContext ctx = new()
             {
+                IsAbandoned = () => generation != _generation,
                 Line = line,
                 Tags = ToArray(line.Tags),
                 Token = tokens,
@@ -61,6 +69,21 @@ public sealed class LinePresentationHost : ILineAborter
 
     /// <summary>지금 줄의 화면 작업을 끊는다. 그 줄의 run은 무효가 되어 stale 경로로 정리된다.</summary>
     public void AbortCurrentLine() => CancelLineVisual();
+
+    /// <summary>
+    /// 도는 줄을 버린다 — 기다리지 않는다(구운 표의 길의 정지 — docs/PLAN_runtime-owns-script.md 3단계).
+    /// 화면 작업과 넘김 기다림을 놓고 회차를 올린다. 버려진 줄은 늦게 빠져나오며 아무것도 정리하지 않는다 —
+    /// 다음 재생이 무대와 대사창을 처음부터 다시 세운다(ScenePresentation.PrepareReplay).
+    /// </summary>
+    public void Abandon()
+    {
+        _generation++;
+
+        CancelLineVisual();
+        ResetLifetime();
+
+        _lineDrain = null;
+    }
 
     /// <summary>도는 줄이 있나 — RunLineAsync에 들어가 아직 빠져나오지 않았다.</summary>
     public bool HasLineInFlight => _lineDrain != null;

@@ -65,6 +65,9 @@ public sealed class SeekState : ISeekStateQuery
     // 지금 시크가 끝난 사유. 진행 중이면 None.
     public SeekEndReason LastEndReason { get; private set; }
 
+    // 시크를 연 프레임 — 표적 줄에 닿을 때 몇 프레임이 걸렸는지 적는 데 쓴다(LinePresentationFlow — 에디터에서만).
+    public int BeganAtFrame { get; private set; }
+
     public void Begin(SeekTarget target)
     {
         if (target.Kind == SeekKind.None)
@@ -73,6 +76,7 @@ public sealed class SeekState : ISeekStateQuery
         _target = target;
         _inFlight = default;
         LastEndReason = SeekEndReason.None;
+        BeganAtFrame = UnityEngine.Time.frameCount;
     }
 
     // 시크 중 지나가는 줄을 하나 관측한다. 목표와 같은 줄이면 일치 횟수를 센다.

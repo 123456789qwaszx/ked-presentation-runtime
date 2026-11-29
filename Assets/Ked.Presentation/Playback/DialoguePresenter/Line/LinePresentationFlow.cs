@@ -87,7 +87,14 @@ public sealed class LinePresentationFlow
         }
 
         if (seekArrived)
+        {
+#if UNITY_EDITOR
+            // 시크를 연 프레임에서 몇 프레임 뒤에 표적 줄에 닿았나 — 되감기 · 다시 재생의 길이 프레임을 넘기면 그 사이가 화면에 보인다(3단계).
+            UnityEngine.Debug.Log(
+                $"[시크] {_seekState.Kind} — 시크를 연 뒤 {UnityEngine.Time.frameCount - _seekState.BeganAtFrame}프레임에 표적 줄 '{meta.lineId}'에 닿았다.");
+#endif
             _seekState.End(SeekEndReason.Arrived);
+        }
 
         if (hasPrelude)
         {
@@ -207,6 +214,9 @@ public sealed class LinePresentationFlow
         LinePresentationContext ctx,
         Func<LineAdvanceTokens, YarnTask> waitForAdvance)
     {
+        if (Abandon(ctx))
+            return;
+
         SetPhase(ctx, LinePresentationPhase.Stale);
 
         _boxPresentation.CleanupStale();
@@ -222,6 +232,9 @@ public sealed class LinePresentationFlow
         LinePresentationContext ctx,
         Func<LineAdvanceTokens, YarnTask> waitForAdvance)
     {
+        if (Abandon(ctx))
+            return;
+
         SetPhase(ctx, LinePresentationPhase.Stale);
 
         _typewriter.ContentWillDismiss();
@@ -233,6 +246,16 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
     
+    // 버려진 재생의 줄이면 아무것도 정리하지 않고 빠져나온다 — 무대 · 대사창은 이미 새 재생의 것이다.
+    private static bool Abandon(LinePresentationContext ctx)
+    {
+        if (ctx.IsAbandoned == null || !ctx.IsAbandoned())
+            return false;
+
+        SetPhase(ctx, LinePresentationPhase.Abandoned);
+        return true;
+    }
+
     private SeekLineDecision ResolveSeekDecision(SeekKind entrySeekKind)
     {
         if (entrySeekKind == SeekKind.None)
@@ -243,7 +266,7 @@ public sealed class LinePresentationFlow
             : SeekLineDecision.SkipVisualAndDispatchSeekNext;
     }
 
-    private void SetPhase(LinePresentationContext ctx, LinePresentationPhase phase)
+    private static void SetPhase(LinePresentationContext ctx, LinePresentationPhase phase)
     {
         ctx.Phase = phase;
     }

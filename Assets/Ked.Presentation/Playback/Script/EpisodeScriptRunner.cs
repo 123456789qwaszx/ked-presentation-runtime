@@ -5,18 +5,22 @@ using Ked.Presentation.Core;
 using UnityEngine;
 
 /// <summary>
-/// 에피소드 재생기 — 구운 대본(ScriptBook)으로 에피소드의 칸을 차례로 돈다(docs/PLAN_runtime-owns-script.md 2단계).
+/// 에피소드 재생기 — 구운 대본(ScriptBook)으로 에피소드의 칸을 차례로 돈다(docs/PLAN_runtime-owns-script.md 2 · 3단계).
 /// 재생 단위가 Yarn을 부르던 자리(IEpisodeNodeRunner)와 넘김의 계약(ILineAdvance)의 구운 표 쪽이다.
 ///
 ///   RunNodeAsync(이름)
-///     에피소드를 찾는다 → 굽지 못한 에피소드면 소리 내고 돌지 않는다 → 조건을 푼다(맞지 않으면 돌지 않는다)
+///     회차 하나를 연다 → 에피소드를 찾는다 → 굽지 못한 에피소드면 소리 내고 돌지 않는다 → 조건을 푼다(맞지 않으면 돌지 않는다)
 ///     → 칸을 차례로:
 ///        줄        그 줄의 넘김 신호 둘을 만들고 줄을 보이는 자리(LinePresentationHost)에 넘긴다 — 넘어갈 때까지
 ///        바로 실행  브리지에 넘긴다(surface_layout …)
 ///        들름      그 에피소드를 같은 길로 돌고 이 자리로 돌아온다
-///   StopAsync    정지 신호 → 지금 줄의 신호도 끊긴다 → 줄이 빠져나오고 칸 돌기가 멈출 때까지 기다린다
 ///
-/// 되감기는 아직 옛 길이다(멈춤 → 비움 → 처음부터 → 줄 시크) — 3단계에서 커서로 바꾼다.
+///   StopAsync — 기다리지 않는다(3단계). 회차를 끝냈다고 적고 그 자리에서 돌려준다.
+///     도는 줄은 버린다(LinePresentationHost.Abandon) — 다음 프레임에 스스로 빠져나오되, 끝난 회차의 것이라
+///     새 회차의 상태(넘김 신호 · 도는 중인가)도, 줄을 보이는 자리의 공유 상태도 건드리지 않는다.
+///     그래서 되감기 · 다시 재생의 길(정지 → 무대 비움 → 장면 루트부터 다시 → 표적 줄)이 한 프레임 안에 이어진다 —
+///     프레임이 끝날 때까지 화면은 직전의 것 그대로다. 장면 루트에서 무대를 세우는 구조는 그대로다.
+///     Yarn의 길(YarnEpisodeNodeRunner)은 지금 줄이 빠져나오기를 기다린다 — 4단계에서 걷는다.
 /// </summary>
 public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
 {
@@ -25,6 +29,19 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
     // 들름 안의 들름 — 대본의 고리를 막는다. 디렉터의 분기 카드는 한 겹이다.
     private const int MaxDetourDepth = 8;
 
+    // 노드 하나를 도는 회차. 끝난 회차의 것은 무엇도 지금 회차를 건드리지 않는다.
+    private sealed class Session
+    {
+        public readonly CancellationTokenSource Stop = new();
+        public readonly TaskCompletionSource<bool> Done = new();
+
+        // 지금 줄의 넘김 신호 — 서두르기는 다음 줄에, 다음 줄은 정지에 이어져 있다.
+        public CancellationTokenSource Next;
+        public CancellationTokenSource Hurry;
+
+        public bool Ended;
+    }
+
     private readonly ScriptBook _book;
     private readonly LinePresentationHost _lines;
     private readonly YarnCommandBridge _bridge;
@@ -32,12 +49,8 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
     // 조건이 읽는 스탯 — 키 → 지금 값. 조립 루트가 진행을 세운 뒤 꽂는다(UseStatReader).
     private Func<string, int> _readStat;
 
-    private CancellationTokenSource _stopCts;
-    private Task _running = Task.CompletedTask;
-
-    // 지금 줄의 넘김 신호 — 서두르기는 다음 줄에, 다음 줄은 정지에 이어져 있다.
-    private CancellationTokenSource _nextCts;
-    private CancellationTokenSource _hurryCts;
+    // 지금 회차. 없으면 null.
+    private Session _session;
 
     public EpisodeScriptRunner(ScriptBook book, LinePresentationHost lines, YarnCommandBridge bridge)
     {
@@ -46,63 +59,64 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
         _bridge = bridge ?? throw new ArgumentNullException(nameof(bridge));
     }
 
-    public bool IsRunning { get; private set; }
+    public bool IsRunning => _session != null;
 
     /// <summary>조건이 읽는 스탯을 꽂는다 — Yarn의 stat()과 같은 상태 · 같은 규칙(없는 키 · 진행 없음이면 던진다).</summary>
     public void UseStatReader(Func<string, int> readStat) => _readStat = readStat;
 
     public Task RunNodeAsync(string nodeName)
     {
-        if (IsRunning)
+        if (_session != null)
             throw new InvalidOperationException($"{Tag} '{nodeName}' — 이미 도는 에피소드가 있다. 멈춘 뒤에 연다.");
 
-        _stopCts = new CancellationTokenSource();
-        IsRunning = true;
+        Session session = new();
+        _session = session;
 
-        _running = RunRootAsync(nodeName, _stopCts.Token);
-        return _running;
+        _ = RunSessionAsync(session, nodeName);
+        return session.Done.Task;
     }
 
-    public async Task StopAsync()
+    /// <summary>회차를 끝낸다 — 기다리지 않는다. 돌려주는 작업은 이미 끝나 있다.</summary>
+    public Task StopAsync()
     {
-        if (!IsRunning)
-            return;
+        Session session = _session;
 
-        _stopCts.Cancel();
+        if (session == null)
+            return Task.CompletedTask;
 
-        // 줄의 화면 작업과 넘김 기다림을 놓고, 도는 줄이 빠져나올 때까지.
-        await _lines.EndAsync();
+        session.Stop.Cancel();
+        _lines.Abandon();
 
-        // 칸 돌기가 멈출 때까지.
-        await _running;
+        End(session);
+        return Task.CompletedTask;
     }
 
-    public void RequestNextLine() => _nextCts?.Cancel();
+    public void RequestNextLine() => _session?.Next?.Cancel();
 
-    public void RequestHurryUpLine() => _hurryCts?.Cancel();
+    public void RequestHurryUpLine() => _session?.Hurry?.Cancel();
 
-    private async Task RunRootAsync(string nodeName, CancellationToken stop)
+    private async Task RunSessionAsync(Session session, string nodeName)
     {
         try
         {
-            await RunEpisodeAsync(nodeName, 0, stop);
+            await RunEpisodeAsync(session, nodeName, 0);
 
             // 끝까지 갔다 — Yarn의 길에서 대화가 끝날 때와 같이 마지막 줄의 화면 작업과 넘김 기다림을 놓는다.
-            // 멈춘 길은 StopAsync가 이미 했다.
-            if (!stop.IsCancellationRequested)
+            // 도는 줄이 없으니 기다리지 않는다. 멈춘 회차는 StopAsync가 이미 했다.
+            if (!session.Ended)
                 await _lines.EndAsync();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError($"{Tag} '{nodeName}' — 에피소드를 돌다 예외: {ex}");
         }
         finally
         {
-            IsRunning = false;
-            ClearLineTokens();
-
-            _stopCts?.Dispose();
-            _stopCts = null;
+            End(session);
         }
     }
 
-    private async Task RunEpisodeAsync(string name, int depth, CancellationToken stop)
+    private async Task RunEpisodeAsync(Session session, string name, int depth)
     {
         if (!_book.TryGetEpisode(name, out EpisodeScript episode))
         {
@@ -123,13 +137,13 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
 
         foreach (EpisodeStep step in episode.Steps)
         {
-            if (stop.IsCancellationRequested)
+            if (session.Ended)
                 return;
 
             switch (step.Kind)
             {
                 case EpisodeStepKind.Line:
-                    await RunLineAsync(step.Line, stop);
+                    await RunLineAsync(session, step.Line);
                     break;
 
                 case EpisodeStepKind.Immediate:
@@ -144,20 +158,20 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
                         break;
                     }
 
-                    await RunEpisodeAsync(step.DetourTarget, depth + 1, stop);
+                    await RunEpisodeAsync(session, step.DetourTarget, depth + 1);
                     break;
             }
         }
     }
 
-    private async Task RunLineAsync(EpisodeLine line, CancellationToken stop)
+    private async Task RunLineAsync(Session session, EpisodeLine line)
     {
-        _nextCts = CancellationTokenSource.CreateLinkedTokenSource(stop);
-        _hurryCts = CancellationTokenSource.CreateLinkedTokenSource(_nextCts.Token);
+        session.Next = CancellationTokenSource.CreateLinkedTokenSource(session.Stop.Token);
+        session.Hurry = CancellationTokenSource.CreateLinkedTokenSource(session.Next.Token);
 
         try
         {
-            await _lines.RunLineAsync(line, new LineAdvanceTokens(_nextCts.Token, _hurryCts.Token));
+            await _lines.RunLineAsync(line, new LineAdvanceTokens(session.Next.Token, session.Hurry.Token));
         }
         catch (OperationCanceledException)
         {
@@ -168,10 +182,15 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
             // 줄 하나가 던져도 다음 칸은 돈다 — Yarn의 길과 같다(표현자의 예외는 남기고 넘어간다).
             Debug.LogError($"{Tag} {line.Source} 줄을 보이다 예외: {ex}");
         }
-        finally
-        {
-            ClearLineTokens();
-        }
+
+        // 버려진 줄의 신호는 놓아 둔다 — 아직 그 줄이 쥐고 있을 수 있다(늦게 빠져나온다). 회차와 함께 버려진다.
+        if (session.Ended)
+            return;
+
+        session.Hurry.Dispose();
+        session.Next.Dispose();
+        session.Hurry = null;
+        session.Next = null;
     }
 
     private bool IsConditionMet(EpisodeScript episode)
@@ -194,12 +213,17 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance
     private static int NoStatReader(string key)
         => throw new InvalidOperationException($"스탯을 읽는 함수가 꽂히지 않았다(stat(\"{key}\")) — 조립 루트가 UseStatReader를 부른다.");
 
-    private void ClearLineTokens()
+    // 회차를 끝낸다 — 한 번만. 지금 회차였으면 비우고, 기다리는 쪽(재생 단위)에 끝났다고 알린다.
+    private void End(Session session)
     {
-        _hurryCts?.Dispose();
-        _hurryCts = null;
+        if (session.Ended)
+            return;
 
-        _nextCts?.Dispose();
-        _nextCts = null;
+        session.Ended = true;
+
+        if (ReferenceEquals(_session, session))
+            _session = null;
+
+        session.Done.TrySetResult(true);
     }
 }

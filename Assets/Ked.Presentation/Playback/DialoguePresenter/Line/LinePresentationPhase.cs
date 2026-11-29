@@ -56,4 +56,8 @@ public enum LinePresentationPhase
     // The current LinePresentationRun became stale before the normal final commit.
     // Shared visual/domain state must not be committed after entering this phase.
     Stale = 901,
+
+    // 이 줄을 보이던 재생이 버려졌다(정지가 기다리지 않았다 — 구운 표의 길, docs/PLAN_runtime-owns-script.md 3단계).
+    // 다음 재생이 이미 무대와 대사창을 다시 세웠다 — 정리(CleanupStale 등)도 하지 않고 빠져나온다.
+    Abandoned = 902,
 }

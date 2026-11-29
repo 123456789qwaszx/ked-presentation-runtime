@@ -1,3 +1,4 @@
+using System;
 using Ked.Presentation.Core;
 using TMPro;
 
@@ -17,6 +18,10 @@ public sealed class LinePresentationContext
     public string[] Tags { get; set; }
 
     public LineAdvanceTokens Token { get; set; }
+
+    // 이 줄을 보이던 재생이 버려졌나 — 줄을 보이는 자리(LinePresentationHost.Abandon)가 정한다. null이면 버려지지 않는다.
+    // 버려진 줄은 늦게 빠져나오며 공유 상태(대사창 · 줄 표시 상태)를 건드리면 안 된다 — 새 재생의 것이다.
+    public Func<bool> IsAbandoned { get; set; }
     public bool ShouldUseImmediateTransition { get; set; }
     public bool IsRapidSkip { get; set; }
 
