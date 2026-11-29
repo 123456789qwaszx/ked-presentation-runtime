@@ -19,6 +19,9 @@ public sealed class AdvanceInputBindings
     public KeyCode autoToggle = KeyCode.A;
     public KeyCode rollback = KeyCode.R;
 
+    [Tooltip("지금 줄 다시 재생 — 이 줄을 처음부터 다시 본다. 쓰지 않으려면 None.")]
+    public KeyCode replayLine = KeyCode.T;
+
     // 그 일은 타이틀과 시스템 메뉴가 한다(framework-scope 4단계).
 
     public bool IsRapidSkipHeld() => IsHeld(rapidSkipLeft) || IsHeld(rapidSkipRight);
@@ -26,6 +29,7 @@ public sealed class AdvanceInputBindings
     public bool IsSpeedUpTogglePressed() => IsPressed(speedUpToggle);
     public bool IsAutoTogglePressed() => IsPressed(autoToggle);
     public bool IsRollbackPressed() => IsPressed(rollback);
+    public bool IsReplayLinePressed() => IsPressed(replayLine);
     public bool IsAdvancePressed() => IsPressed(advance);
 
 

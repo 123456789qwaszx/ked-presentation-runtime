@@ -81,14 +81,22 @@ public sealed class AdvanceInputPoller : MonoBehaviour
         if (_bindings.IsAutoTogglePressed())
             _featureController.ToggleAuto();
 
-        if (!_bindings.IsRollbackPressed())
+        // 되감기 둘 — 가는 길은 같고 표적만 다르다: 앞 줄(rollback) · 지금 줄(replayLine).
+        bool rollback = _bindings.IsRollbackPressed();
+        bool replayLine = _bindings.IsReplayLinePressed();
+
+        if (!rollback && !replayLine)
             return;
 
         // 다시 돌릴 쪽이 없으면 표적도 정하지 않는다 — 시크만 걸려 남는 상태를 만들지 않는다.
         if (!_playbackHost.IsRunning)
             return;
 
-        if (!_featureController.RequestRollbackOneStep())
+        bool targeted = rollback
+            ? _featureController.RequestRollbackOneStep()
+            : _featureController.RequestReplayCurrentLine();
+
+        if (!targeted)
             return;
 
         await _playbackHost.RequestReplayAsync();

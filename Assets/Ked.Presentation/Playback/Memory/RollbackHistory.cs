@@ -105,6 +105,19 @@ public sealed class RollbackHistory
         return true;
     }
 
+    // 지금 줄 다시 재생의 표적 — 지금 서 있는 줄이다(마지막 포인트).
+    public bool GetCurrentPoint(out RollbackPoint target)
+    {
+        target = default;
+
+        if (_points.Count == 0)
+            return false;
+
+        target = _points[^1];
+
+        return true;
+    }
+
     
     // Seek 판정
     public void MarkRollbackTarget(in RollbackPoint target)

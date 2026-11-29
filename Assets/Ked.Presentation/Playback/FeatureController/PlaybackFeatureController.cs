@@ -138,6 +138,20 @@ public sealed class PlaybackFeatureController
         return RequestRollbackTo(target);
     }
 
+    // 지금 줄 다시 재생 — 되감기와 같은 길이고 표적만 지금 줄이다.
+    // 무대가 이 줄 직전의 상태로 서고, 이 줄이 처음부터(대사창이 열리기 전의 연출부터) 다시 돈다.
+    // 고친 연출을 그 자리에서 다시 볼 때 쓴다(docs/PLAN_author-asset-reload.md 3단계).
+    public bool RequestReplayCurrentLine()
+    {
+        if (_seekState.IsSeeking)
+            return false;
+
+        if (!_rollbackController.GetCurrentPoint(out RollbackPoint target))
+            return false;
+
+        return RequestRollbackTo(target);
+    }
+
     // 백로그 다시 듣기 — 장면을 가리지 않는다. 시크 중에는 막는다(시크가 끝나며 보이스를 다시 정한다).
     public bool CanReplayVoice(in DialogueLogEntry entry) =>
         !_seekState.IsSeeking && !string.IsNullOrWhiteSpace(entry.voiceKey);
