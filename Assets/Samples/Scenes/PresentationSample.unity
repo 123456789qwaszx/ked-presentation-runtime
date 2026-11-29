@@ -816,11 +816,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 355984e90625bb24fbaa9aa39f39f63f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VnAppBootstrap
-  example: 0
-  festivalEveChapterJson: {fileID: 4900000, guid: d256bcdce1b8afb41ba14c16cc873ff1, type: 3}
-  presentationDemoChapterJson: {fileID: 4900000, guid: 28f7bfc519ec417f90666484dd37705b, type: 3}
   storyFolder: Assets/Dialogue/Story
-  storyChapters: []
+  storyChapters:
+  - {fileID: 4900000, guid: 4b72838b7c0dd944f8c7db43560718c8, type: 3}
   stage: {fileID: 1739354825}
   audioSystem: {fileID: 32255926}
   speakerPolicyDb: {fileID: 11400000, guid: b3c354f8ae9671f47880c5bb9b74e4f9, type: 2}
@@ -838,6 +836,7 @@ MonoBehaviour:
   vnAdvanceInputPoller: {fileID: 1315566987}
   rigPrefab: {fileID: 2306115306432438348, guid: c7b3ab204cabea145aff7affa87d3d9d, type: 3}
   motionsJson: {fileID: 4900000, guid: 37b1063b22b44e749aa45eff7720d772, type: 3}
+  moreMotionsJson: []
   emojisJson: {fileID: 4900000, guid: fd55214dd01f8e045b30d13d326040b8, type: 3}
   emojiLocatorTuningDb: {fileID: 11400000, guid: 504c1818619bd9141b4cffa5362e5fc0, type: 2}
   emojiDefaultRootSpace: {x: 0, y: 800}
