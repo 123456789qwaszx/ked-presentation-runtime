@@ -11,6 +11,9 @@ public sealed class BgmPlayer
     private readonly AudioSource _sourceB;
     private readonly MonoBehaviour _host;
 
+    // 페이드의 길이를 재는 시계 — 화면의 전환과 같은 배율로 흐른다(느린 배속). 곡의 빠르기는 건드리지 않는다.
+    private readonly PlaybackClock _clock;
+
     private AudioSource _current;
     private AudioSource _next;
 
@@ -27,11 +30,12 @@ public sealed class BgmPlayer
     // 지금 흘러야 할 곡. 없으면 null.
     public AudioClip Intent { get; private set; }
 
-    public BgmPlayer(AudioSource sourceA, AudioSource sourceB, MonoBehaviour host)
+    public BgmPlayer(AudioSource sourceA, AudioSource sourceB, MonoBehaviour host, PlaybackClock clock)
     {
         _sourceA = sourceA;
         _sourceB = sourceB;
         _host    = host;
+        _clock   = clock;
 
         _sourceA.loop   = true;
         _sourceB.loop   = true;
@@ -163,7 +167,7 @@ public sealed class BgmPlayer
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += _clock.DeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
 
             _current.volume = Mathf.Lerp(startVolume, 0f, t);
@@ -188,7 +192,7 @@ public sealed class BgmPlayer
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += _clock.DeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             _current.volume = Mathf.Lerp(startVolume, 0f, t);
             yield return null;

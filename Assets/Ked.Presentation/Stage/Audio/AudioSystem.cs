@@ -26,15 +26,16 @@ public sealed class AudioSystem : MonoBehaviour
     public SfxPool             Sfx     { get; private set; }
     public AudioVolumeSettings Volume  { get; private set; }
 
-    public void Initialize()
+    // clock — 재생의 시계. BGM · 보이스의 페이드 길이가 이것을 따른다(소리의 빠르기는 건드리지 않는다 — docs/PLAN_playback-clock.md).
+    public void Initialize(PlaybackClock clock)
     {
         EnsureRuntimeSources();
         
         Volume = new AudioVolumeSettings(mixer);
         Volume.Load();
 
-        Bgm   = new BgmPlayer(bgmSourceA, bgmSourceB, this);
-        Voice = new VoicePlayer(voiceSource, this);
+        Bgm   = new BgmPlayer(bgmSourceA, bgmSourceB, this, clock);
+        Voice = new VoicePlayer(voiceSource, this, clock);
         Sfx   = new SfxPool(sfxSources, sfxMaxSize);
     }
 

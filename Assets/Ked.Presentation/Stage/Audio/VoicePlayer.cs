@@ -9,6 +9,9 @@ public sealed class VoicePlayer
     private readonly MonoBehaviour _host;
     private readonly float _baseVolume = 1f;
 
+    // 페이드의 길이를 재는 시계 — 줄이 넘어가는 박자와 같은 배율로 흐른다(느린 배속). 목소리의 빠르기는 건드리지 않는다.
+    private readonly PlaybackClock _clock;
+
     private Coroutine _fadeRoutine;
 
     public AudioClip CurrentClip
@@ -33,10 +36,11 @@ public sealed class VoicePlayer
         }
     }
 
-    public VoicePlayer(AudioSource source, MonoBehaviour host)
+    public VoicePlayer(AudioSource source, MonoBehaviour host, PlaybackClock clock)
     {
         _source = source;
         _host = host;
+        _clock = clock;
 
         if (_source == null)
         {
@@ -102,7 +106,7 @@ public sealed class VoicePlayer
 
         while (elapsed < duration)
         {
-            elapsed += Time.unscaledDeltaTime;
+            elapsed += _clock.DeltaTime;
             _source.volume = Mathf.Lerp(startVolume, 0f, Mathf.Clamp01(elapsed / duration));
             yield return null;
         }

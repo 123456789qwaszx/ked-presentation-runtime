@@ -157,7 +157,7 @@ public partial class SampleBootstrap
 
     private void BootstrapAudioSystem()
     {
-        audioSystem.Initialize();
+        audioSystem.Initialize(_playbackClock);
     }
 
     private void BootstrapPresentationSession()
