@@ -423,7 +423,7 @@ public class StageCommandParserTests
         CutInOpenCommandSpec open = (CutInOpenCommandSpec)specs[specs.Count - 1];
         Assert.AreEqual(CutInOpenMotion.FlashIn, open.motion);
         Assert.AreEqual(1.4f, open.scale, 1e-6f, "모션을 줘도 앞 인자는 그대로");
-        Assert.AreEqual(6, specs.Count, "흰빛 열림도 판 리그 다섯 + 창 하나");
+        Assert.AreEqual(1, specs.Count, "흰빛 열림도 명령 하나다 — 판은 화면의 부품");
 
         CutInCloseCommandSpec close = (CutInCloseCommandSpec)Parse(NewParser(), Cmd("cutin_close", "stage01", "cutin_fade_out"))[0];
         Assert.AreEqual(CutInCloseMotion.FadeOut, close.motion);
@@ -447,51 +447,40 @@ public class StageCommandParserTests
     // ── 그림 팝업 (docs/PLAN_popup.md) ───────────────────────────
 
     [Test]
-    public void popup은_그림_리그를_가장_앞에_세우고_페이드_인한다()
+    public void popup은_명령_하나로_그림과_어둡게를_낸다()
     {
-        // 팝업은 그림 하나다 — 배경처럼 서되 그 무대의 가장 앞(깊이 close)에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim all로 깐다(뒤 무대의 리그 전부).
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "stage02", "sample_letter", "2u", "-1.5u", "1.2"));
-        string key = StageCommandBridge.PopupSlotKey("stage02");
+        // 팝업은 화면 위의 그림이다 — 리그도 무대도 세우지 않는다(docs/PLAN_overlay-screens.md D7).
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "letter", "sample_letter", "2u", "-1.5u", "1.2", "0.7"));
 
-        Assert.AreEqual(5, specs.Count);
+        Assert.AreEqual(1, specs.Count);
 
-        SetupCharRigCommandSpec setup = (SetupCharRigCommandSpec)specs[0];
-        Assert.AreEqual(key, setup.roleKey);
-        Assert.AreEqual("stage02", setup.stage);
-        Assert.AreEqual(DepthLevelLabels.Close, setup.depth, "그 무대의 가장 앞");
-        Assert.IsTrue(setup.asBackground);
-        Assert.IsTrue(setup.outsideFold, "폴드 밖 — 하네스가 캡처하지 않는다");
-
-        SetSpriteCommandSpecCharR sprite = (SetSpriteCommandSpecCharR)specs[1];
-        Assert.AreEqual(PopupPresetDBSO.PictureResourcesRoot, sprite.resourcesRoot);
-        Assert.AreEqual("sample_letter", sprite.spriteKey);
-        Assert.AreEqual(CharRigImageSizingMode.SourcePixels, sprite.sizingMode);
-
-        MoveByCommandSpecCharR move = (MoveByCommandSpecCharR)specs[2];
-        Assert.IsTrue(move.useAbsolutePosition);
-        Assert.AreEqual(new Vector2(80f, -60f), move.delta, "1u = 40px");
-
-        ScaleToCommandSpecCharR scale = (ScaleToCommandSpecCharR)specs[3];
-        Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale * 1.2f, scale.toScale.x, 1e-6f, "원본 픽셀 × 0.91 × 대본 배율");
-
-        FadeCommandSpecCharR fade = (FadeCommandSpecCharR)specs[4];
-        Assert.AreEqual(1f, fade.targetAlpha);
-        Assert.AreEqual(PopupPresetDBSO.DefaultOpenSeconds, fade.duration, 1e-6f);
+        PopupOpenCommandSpec open = (PopupOpenCommandSpec)specs[0];
+        Assert.AreEqual("letter", open.popup);
+        Assert.AreEqual("sample_letter", open.pictureKey);
+        Assert.AreEqual(80f, open.center.x, 1e-3f, "1u = 40px");
+        Assert.AreEqual(-60f, open.center.y, 1e-3f);
+        Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale * 1.2f, open.pictureScale, 1e-6f, "원본 픽셀 × 0.91 × 대본 배율");
+        Assert.AreEqual(0.7f, open.dim, 1e-6f, "끝 인자가 뒤를 어둡게 하는 세기다");
+        Assert.AreEqual(PopupPresetDBSO.DefaultOpenSeconds, open.seconds, 1e-6f);
     }
 
     [Test]
-    public void popup의_생략값은_stage01_가운데_배율_1이다()
+    public void popup의_생략값은_stage01_가운데_배율_1_프리셋의_어둡게다()
     {
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "", "sample_seedling"));
+        PopupOpenCommandSpec open = (PopupOpenCommandSpec)specs[0];
 
-        Assert.AreEqual("stage01", ((SetupCharRigCommandSpec)specs[0]).stage);
-        Assert.AreEqual("stage01_popup", ((SetupCharRigCommandSpec)specs[0]).roleKey);
-        Assert.AreEqual(Vector2.zero, ((MoveByCommandSpecCharR)specs[2]).delta);
-        Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale, ((ScaleToCommandSpecCharR)specs[3]).toScale.x, 1e-6f);
+        Assert.AreEqual("stage01", open.popup);
+        Assert.AreEqual(Vector2.zero, open.center);
+        Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale, open.pictureScale, 1e-6f);
+        Assert.AreEqual(PopupPresetDBSO.DefaultDimAmount, open.dim, 1e-6f);
+
+        PopupOpenCommandSpec plain = (PopupOpenCommandSpec)Parse(NewParser(), Cmd("popup", "letter", "sample_letter", "0u", "0u", "1", "0"))[0];
+        Assert.AreEqual(0f, plain.dim, "0이면 어둡게 하지 않는다");
     }
 
     [Test]
-    public void popup은_본_무대에_쓰거나_그림이_없으면_경고하고_아무것도_내지_않는다()
+    public void popup은_본_무대의_키를_이름으로_쓰거나_그림이_없으면_경고하고_아무것도_내지_않는다()
     {
         LogAssert.Expect(LogType.Warning, new Regex("<<popup>> 본 무대"));
         Assert.AreEqual(0, Parse(NewParser(), Cmd("popup", "stage00", "sample_letter")).Count);
@@ -504,15 +493,14 @@ public class StageCommandParserTests
     }
 
     [Test]
-    public void popup_close는_그_무대의_그림_리그를_페이드_아웃한다()
+    public void popup_close는_그_이름의_팝업을_닫는다()
     {
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup_close"));
 
         Assert.AreEqual(1, specs.Count);
-        FadeCommandSpecCharR fade = (FadeCommandSpecCharR)specs[0];
-        Assert.AreEqual("stage01_popup", fade.roleKey);
-        Assert.AreEqual(0f, fade.targetAlpha);
-        Assert.AreEqual(PopupPresetDBSO.DefaultCloseSeconds, fade.duration, 1e-6f);
+        PopupCloseCommandSpec close = (PopupCloseCommandSpec)specs[0];
+        Assert.AreEqual("stage01", close.popup);
+        Assert.AreEqual(PopupPresetDBSO.DefaultCloseSeconds, close.seconds, 1e-6f);
     }
 
     [Test]

@@ -62,6 +62,9 @@ public sealed class ScenePresentation : IPlaybackStage
         _sceneBgm = sceneBgm;
         _presentationStage = presentationStage;
 
+        // 팝업이 뒤를 어둡게 할 때 쓰는 시스템을 잇는다.
+        _frames.Popups.Dim = _rigDim;
+
         // 덮는 화면이 사라질 때 그 안에 선 리그를 장부에서 치운다 — 닫으면 판 · 인물이 함께 사라진다.
         _stages.OverlayDestroying += overlay => _presentationStage.characterRigs.RemoveIn(overlay.Space);
         _dialogueSurfaceState = dialogueSurfaceState;
@@ -81,6 +84,7 @@ public sealed class ScenePresentation : IPlaybackStage
 
         // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
         _stages.DestroyOverlays();
+        _frames.Popups.Clear();
         _dialogueSurfaceState.Reset();
         _dialogueBox?.CloseAll();
         _sceneBgm?.BeginScene();
@@ -123,6 +127,7 @@ public sealed class ScenePresentation : IPlaybackStage
 
         // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
         _stages.DestroyOverlays();
+        _frames.Popups.Clear();
         _dialogueSurfaceState.Reset();
         _dialogueBox?.CloseAll();
         _sceneBgm?.BeginScene();

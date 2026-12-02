@@ -95,8 +95,8 @@ public sealed partial class StageCommandBridge
         // 컷인 — 덮는 무대의 창 · 판 · 마스크(CommandBridge.CutIn, docs/PLAN_cutin.md)
         ["cutin_open"] = c => EnqueueCutInOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2, "0u"), c.Arg(3, "0u"), Float(c, 4, 1f), c.Arg(5)),
         ["cutin_close"] = c => EnqueueCutInCloseSpec(c.Arg(0, "stage01"), c.Arg(1)),
-        // 그림 팝업 — 덮는 무대의 뒷막 + 그림(CommandBridge.Popup, docs/PLAN_popup.md)
-        ["popup"] = c => EnqueuePopupOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2, "0u"), c.Arg(3, "0u"), Float(c, 4, 1f)),
+        // 그림 팝업 — 화면 위의 그림. 뒤를 어둡게까지(CommandBridge.Popup, docs/PLAN_overlay-screens.md D7)
+        ["popup"] = c => EnqueuePopupOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2, "0u"), c.Arg(3, "0u"), Float(c, 4, 1f), c.Arg(5, "")),
         ["popup_close"] = c => EnqueuePopupCloseSpec(c.Arg(0, "stage01")),
         ["bgm"] = c => EnqueuePlayBgmSpec(c.Arg(0), c.Arg(1, "1s")),
         ["stop_bgm"] = c => EnqueueStopBgmSpec(c.Arg(0, "1s")),

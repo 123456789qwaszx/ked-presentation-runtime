@@ -17,7 +17,10 @@ public sealed class PopupPresetDBSO : ScriptableObject
 
     public const float DefaultPictureScale = 0.91f;
     public const float DefaultOpenSeconds = 0.45f;
-    public const float DefaultCloseSeconds = 0.3f;
+    public const float DefaultCloseSeconds = 0.3f;
+
+    /// <summary>팝업이 뒤를 어둡게 하는 세기 — 대본이 적지 않았을 때.</summary>
+    public const float DefaultDimAmount = 0.47f;
 
     [Header("Picture")]
     [Tooltip("그림 원본 픽셀에 곱하는 배율. 대본의 배율이 또 곱해진다. 원본 실측 0.91.")]
@@ -28,5 +31,8 @@ public sealed class PopupPresetDBSO : ScriptableObject
     public float openSeconds = DefaultOpenSeconds;
 
     [Tooltip("popup_close — 그림이 1에서 0으로 사라지는 길이.")]
-    public float closeSeconds = DefaultCloseSeconds;
+    public float closeSeconds = DefaultCloseSeconds;
+
+    [Tooltip("팝업이 뒤(서 있는 무대의 리그 전부)를 어둡게 하는 세기. 대본의 popup 끝 인자가 이것을 덮는다 — 0이면 어둡게 하지 않는다.")]
+    [Range(0f, 1f)] public float dimAmount = DefaultDimAmount;
 }

@@ -32,6 +32,10 @@ public sealed class StageFrameCommandFactory : INodeCommandFactory
             CutInOpenCommandSpec s => new CutInOpenCommand(s, _cutInPreset, _frames),
             CutInCloseCommandSpec s => new CutInCloseCommand(s, _cutInPreset, _frames),
 
+            // 그림 팝업 — 화면 위의 그림(docs/PLAN_overlay-screens.md D7)
+            PopupOpenCommandSpec s => new PopupOpenCommand(s, _frames.Popups),
+            PopupCloseCommandSpec s => new PopupCloseCommand(s, _frames.Popups),
+
             _ => null
         };
 
