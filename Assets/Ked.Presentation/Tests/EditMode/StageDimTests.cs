@@ -18,6 +18,7 @@ public class StageDimTests
     }
 
     private readonly List<GameObject> _spawned = new();
+    private readonly List<Material> _runtimeMaterials = new();
     private StageRigRegistry _stages;
     private CharacterRigRegistry _rigs;
     private RigDimSystem _dim;
@@ -42,7 +43,15 @@ public class StageDimTests
     [TearDown]
     public void TearDown()
     {
-        _rigs.Clear();
+        // 장부의 Clear는 쓰지 않는다 — 리그를 Object.Destroy로 부수는데(재생 중의 경로) 편집 모드에서는 오류다.
+        // 리그는 무대(마운트)와 함께 부서지고, 컨트롤러가 만든 런타임 머티리얼만 여기서 거둔다.
+        foreach (Material material in _runtimeMaterials)
+        {
+            if (material != null)
+                Object.DestroyImmediate(material);
+        }
+
+        _runtimeMaterials.Clear();
 
         foreach (GameObject go in _spawned)
         {
@@ -70,6 +79,11 @@ public class StageDimTests
             refs.CharacterPortraitSprite_Image,
             Resources.Load<Material>("VisualEffects/M_UICharacterVisual"),
             refs.CharacterPortraitSpriteOverlay_Image);
+
+        // 컨트롤러가 복제해 단 머티리얼만 — 원본을 못 읽어 기본 UI 머티리얼이 남아 있으면 건드리지 않는다.
+        Material material = refs.CharacterPortraitSprite_Image.material;
+        if (material != null && material.name.Contains("_Runtime_"))
+            _runtimeMaterials.Add(material);
 
         _rigs.Register($"{stageKey}_rig_{_rigCount++}", refs);
         _dim.ApplyTo(refs);
