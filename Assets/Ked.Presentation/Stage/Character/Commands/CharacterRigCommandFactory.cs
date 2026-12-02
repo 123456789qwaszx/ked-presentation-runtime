@@ -19,6 +19,9 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
     // 슬롯의 깊이 — depth 커맨드가 숫자를 넘기고, 이 시스템이 화면(크기 · Y · 카메라 반응)을 푼다.
     private readonly SlotDepthSystem _slotDepth;
 
+    // 어둡게 — dim · stage_dim이 의도를 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
+    private readonly RigDimSystem _rigDim;
+
     public CharacterRigCommandFactory(
         PresentationStage stage,
         CharRigSlotResolver charRigSlotResolver,
@@ -27,7 +30,8 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         RoleAnchorTuningDBSO roleTuningDb,
         CharacterVisualFocusPresetDBSO characterVisualFocusPresetDb,
         CharacterDepthTuningSO characterDepthTuning,
-        PresentationShotResponseSystem shotResponse)
+        PresentationShotResponseSystem shotResponse,
+        RigDimSystem rigDim)
     {
         _stage = stage ?? throw new ArgumentNullException(nameof(stage));
         _rigSlotResolver = charRigSlotResolver ?? throw new ArgumentNullException(nameof(charRigSlotResolver));
@@ -38,6 +42,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         _characterDepthTuning = characterDepthTuning ? characterDepthTuning : throw new ArgumentNullException(nameof(characterDepthTuning));
         _shotResponse = shotResponse ?? throw new ArgumentNullException(nameof(shotResponse));
         _slotDepth = new SlotDepthSystem(_characterDepthTuning, _shotResponse);
+        _rigDim = rigDim ?? throw new ArgumentNullException(nameof(rigDim));
     }
 
     public bool TryCreate(CommandSpecBase spec, out ISequenceCommand command)
@@ -47,7 +52,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             null => null,
 
             // Setup / Casting
-            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, s),
+            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, _rigDim, s),
             CastCharacterCommandSpec s => new CastCharacterCommand(_stage, s),
             SetPortraitPoseCommandSpecCharR s => new SetPortraitPoseCommandCharR(_stage, s),
 
@@ -74,6 +79,10 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             SetSpriteCommandSpecCharR s => new SetSpriteCommandCharR(_stage, s),
             
             CharVisualFocusCommandSpecCharR s => new CharVisualFocusCommandCharR(_stage, s, _characterVisualFocusPresetDb),
+
+            // 어둡게 — 슬롯 하나(dim) · 무대의 리그 전부(stage_dim all)
+            SlotDimCommandSpecCharR s => new SlotDimCommandCharR(_stage, s, _rigDim),
+            StageDimCommandSpec s => new StageDimCommand(s, _rigDim),
 
             _ => null
         };

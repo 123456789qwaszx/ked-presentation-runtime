@@ -106,6 +106,7 @@ public class StageCommandParserTests
     [TestCase("screen_cover white 0.3s")]
     [TestCase("screen_cover_clear 0.5s")]
     [TestCase("stage_dim all 0.4")]
+    [TestCase("dim c1 0.4")]
     [TestCase("face c1 3")]
     [TestCase("fade_in c1")]
     [TestCase("stage_mask iris_in")]
@@ -471,7 +472,7 @@ public class StageCommandParserTests
     [Test]
     public void popup은_그림_리그를_close_층에_세우고_페이드_인한다()
     {
-        // 팝업은 그림 하나다 — 배경처럼 그 무대의 close 층에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim으로 깐다.
+        // 팝업은 그림 하나다 — 배경처럼 그 무대의 close 층에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim all로 깐다(뒤 무대의 리그 전부).
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "stage02", "sample_letter", "2u", "-1.5u", "1.2"));
         string key = StageCommandBridge.PopupSlotKey("stage02");
 

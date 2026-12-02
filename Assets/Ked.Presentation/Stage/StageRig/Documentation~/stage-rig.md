@@ -70,7 +70,7 @@ StageViewportLayer                       (IStageMount — 무대가 서는 자�
       {stage}_Camera_Root … _Track       카메라 리그 — 노드 일곱의 사슬(CameraRigSchema · camera-rig.md §2)
         {stage}_Layer_{라벨|d}            깊이 층. 위치 · 배율을 이 한 노드에 쓴다. d 오름차순 = 형제 순서. 카메라 리그의 가장 안쪽(Mount) 아래
           {stage}_Layer_{…}_Content      리그가 붙는 곳
-          {stage}_Layer_{…}_Dim          어둡기 판(stage_dim) — Content 다음 형제라 먼 층부터 이 층까지를 가린다. 층의 3배 크기
+          {stage}_Layer_{…}_Dim          어둡기 판 — 2026-12-02부터 쓰지 않는다(어둡게는 리그마다 곱한다). 층과 함께 걷는다
     {stage}_MaskEdge_Root                마스크 테두리 그래픽. 마스크에 잘리지 않도록 Mask_Root의 형제
 ```
 
@@ -306,9 +306,9 @@ stage_mask
   CaptureSettledChain(측정 노드 → rigRefs.Stage.Root)
     노드마다: 장부(리그 끝값) → 샷 중립(Solve(Default)) → 라이브
 
-어둡게 (stage_dim)
-  StageLayerDimCommand    (무대 키, d)의 판 — all이면 그 무대의 가장 앞 층의 판. 판(StageLayerDimController)이 전환을 갖는다
-  정지                    StageRigRegistry.ResetAllDimsToBaseline — 되감기는 정지 → 루트부터 시크라 판은 시크가 다시 세운다
+어둡게 (dim · stage_dim all) — 2026-12-02부터 리그의 것이다(docs/PLAN_slot-depth.md D14). 층의 판은 쓰지 않는다
+  RigDimSystem            무대마다 세기(의도 · 전환)를 들고 그 무대에 선 리그 전부에 쓴다. 슬롯의 세기는 리그가 든다. 밝기 = (1 − 슬롯) × (1 − 무대)
+  정지                    RigDimSystem.ClearImmediate — 되감기는 정지 → 루트부터 시크라 시크가 다시 세운다
 
 정지 프레임 (StageReducer — 코어)
   slot · bg_spawn         SlotAttachment(무대 키, 라벨 → LayerDepth) — 스폰 때 한 번

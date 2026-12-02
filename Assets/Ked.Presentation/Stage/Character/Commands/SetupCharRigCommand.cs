@@ -52,6 +52,7 @@ public sealed class SetupCharRigCommand : CommandBase
     private readonly CharRigSlotResolver _slotResolver;
     private readonly CharacterRigBuilder _rigBuilder;
     private readonly PresentationShotResponseSystem _shotResponse;
+    private readonly RigDimSystem _rigDim;
     private readonly SetupCharRigCommandSpec _spec;
 
     protected override SkipPolicy SkipPolicy => SkipPolicy.ExecuteEvenIfSkipping;
@@ -63,12 +64,14 @@ public sealed class SetupCharRigCommand : CommandBase
         CharRigSlotResolver slotResolver,
         CharacterRigBuilder rigBuilder,
         PresentationShotResponseSystem shotResponse,
+        RigDimSystem rigDim,
         SetupCharRigCommandSpec spec)
     {
         _stage = stage;
         _slotResolver = slotResolver;
         _rigBuilder = rigBuilder;
         _shotResponse = shotResponse;
+        _rigDim = rigDim;
         _spec = spec;
     }
 
@@ -141,6 +144,9 @@ public sealed class SetupCharRigCommand : CommandBase
             refs.CharacterPortraitSprite_Image,
             sourceMaterial,
             refs.CharacterPortraitSpriteOverlay_Image);
+
+        // 무대가 이미 어두우면(stage_dim all) 새 리그도 그 세기로 선다.
+        _rigDim.ApplyTo(refs);
 
         _stage.characterRigs.Register(rigKey, refs, spec.outsideFold);
 

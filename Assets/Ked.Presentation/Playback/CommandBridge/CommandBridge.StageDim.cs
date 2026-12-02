@@ -3,38 +3,71 @@ using UnityEngine;
 
 public sealed partial class StageCommandBridge
 {
-    // 무대 · 층 전부 — 집합은 조립이 정하므로 파서가 열거하지 않는다.
-    // 어둡게(docs/PLAN_screen-cover.md §3.2) — 층 all은 그 무대의 가장 앞 층(무대 전체). 이징을 적지 않으면 Linear.
-    private void EnqueueStageLayerDimSpec(
+    // 어둡게 — 리그마다 검정을 곱한다(docs/PLAN_slot-depth.md D14). 이징을 적지 않으면 Linear.
+    //   <<stage_dim all 세기 [길이] [이징] [무대]>>   그 무대에 선 리그 전부
+    //   <<dim 슬롯 세기 [길이] [이징]>>               리그 하나 — 배경만 어둡게는 배경 슬롯에 적는다
+    // 층을 골라 어둡게 하던 것(stage_dim far …)은 층과 함께 걷었다.
+    private void EnqueueStageDimSpec(
         StageCommand c,
         string stageKey,
-        string layerKey,
+        string scopeKey,
         string amountToken,
         string durationToken,
         string easeToken)
     {
-        if (amountToken == null || !YarnNumberParser.TryParseFloat(amountToken, out float amount))
+        if (!string.Equals((scopeKey ?? "").Trim(), "all", System.StringComparison.OrdinalIgnoreCase))
         {
-            Debug.LogWarning($"[StageCommandBridge] <<{c.Name}>> 세기가 없거나 숫자가 아니다 ('{amountToken}'). 건너뛴다 — 걷으려면 0을 적는다.");
+            Debug.LogWarning($"[StageCommandBridge] <<{c.Name} {scopeKey}>> 층을 골라 어둡게 하는 것은 걷었다. 건너뛴다 — 무대 전부는 all, 리그 하나는 <<dim 슬롯 세기>>.");
             return;
         }
 
-        bool all = string.Equals((layerKey ?? "").Trim(), "all", System.StringComparison.OrdinalIgnoreCase);
+        if (!TryParseDimAmount(c, amountToken, out float amount))
+            return;
 
-        Collect(new StageLayerDimCommandSpec
+        Collect(new StageDimCommandSpec
         {
             stage = StageKeyParser.ParseStage(stageKey),
-            allLayers = all,
-            layerDepth = all ? StageLayerLabels.Close : StageKeyParser.ParseLayerDepth(layerKey),
-            amount = Mathf.Clamp01(amount),
+            amount = amount,
             duration = YarnDurationParser.Parse(durationToken),
             ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
     }
 
-    private void EnqueueStageLayerDimResetSpec(string durationToken, string easeToken)
+    private void EnqueueSlotDimSpec(
+        StageCommand c,
+        string roleKey,
+        string amountToken,
+        string durationToken,
+        string easeToken)
     {
-        Collect(new StageLayerDimCommandSpec
+        if (!TryParseDimAmount(c, amountToken, out float amount))
+            return;
+
+        Collect(new SlotDimCommandSpecCharR
+        {
+            roleKey = roleKey,
+            amount = amount,
+            duration = YarnDurationParser.Parse(durationToken),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
+        });
+    }
+
+    private static bool TryParseDimAmount(StageCommand c, string amountToken, out float amount)
+    {
+        if (amountToken != null && YarnNumberParser.TryParseFloat(amountToken, out amount))
+        {
+            amount = Mathf.Clamp01(amount);
+            return true;
+        }
+
+        amount = 0f;
+        Debug.LogWarning($"[StageCommandBridge] <<{c.Name}>> 세기가 없거나 숫자가 아니다 ('{amountToken}'). 건너뛴다 — 걷으려면 0을 적는다.");
+        return false;
+    }
+
+    private void EnqueueStageDimResetSpec(string durationToken, string easeToken)
+    {
+        Collect(new StageDimCommandSpec
         {
             resetAll = true,
             amount = 0f,

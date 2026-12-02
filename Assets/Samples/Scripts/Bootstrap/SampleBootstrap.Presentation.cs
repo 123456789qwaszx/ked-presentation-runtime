@@ -46,6 +46,7 @@ public partial class SampleBootstrap
     private StageFrameRegistry _stageFrames;
     private PortraitStudio _portraitStudio;
     private PresentationShotResponseSystem _presentationResponseRig;
+    private RigDimSystem _rigDim;
     private ScreenEffectRig _screenEffectRig;
 
     private PresentationScopeSession _presentationScopeSession;
@@ -176,6 +177,9 @@ public partial class SampleBootstrap
         CharacterRigBuilder characterRigBuilder = new();
         PortraitResolver portraitResolver = new(portraitGeneratedDb);
 
+        // 어둡게(dim · stage_dim) — 커맨드는 의도만 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
+        _rigDim = new RigDimSystem(_stageRigs, _presentationStage.characterRigs);
+
         CharacterRigCommandFactory charRigFactory = new(
             _presentationStage,
             charRigSlotResolver,
@@ -184,7 +188,8 @@ public partial class SampleBootstrap
             roleTuningDb,
             characterVisualFocusPresetDb,
             characterDepthTuning,
-            _presentationResponseRig);
+            _presentationResponseRig,
+            _rigDim);
 
         // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
         TryLoadEmojis(out _emojis);
@@ -209,7 +214,7 @@ public partial class SampleBootstrap
         // Audio
         AudioCommandFactory audioFactory = new(audioSystem);
 
-        // 무대 리그 — 마스크(stage_mask) · 층의 어둡기 판(stage_dim)(stage-rig.md)
+        // 무대 리그 — 마스크(stage_mask)(stage-rig.md)
         StageRigCommandFactory stageRigFactory = new(
             stageMaskMotionPresetDb,
             _stageRigs);
@@ -354,6 +359,7 @@ public partial class SampleBootstrap
             _presentationResponseRig,
             _screenEffectRig,
             _stageRigs,
+            _rigDim,
             _stageFrames,
             audioSystem,
             _sceneBgm,
