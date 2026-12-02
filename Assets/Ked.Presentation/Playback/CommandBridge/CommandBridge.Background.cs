@@ -23,13 +23,13 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueSpawnBackgroundSpec(string rigKey, string spriteKey, string stageKey, string layerKey)
         => EnqueueSpawnBackgroundAtDepthSpec(
-            rigKey, spriteKey, StageKeyParser.ParseStage(stageKey), StageKeyParser.ParseLayerDepth(layerKey));
+            rigKey, spriteKey, StageKeyParser.ParseStage(stageKey), StageKeyParser.ParseSlotDepth(layerKey));
 
     private void EnqueueSpawnBackgroundAtDepthSpec(
         string rigKey,
         string spriteKey,
         string stage,
-        float layerDepth)
+        float depth)
     {
         Collect(new SetupCharRigCommandSpec
         {
@@ -37,7 +37,7 @@ public sealed partial class StageCommandBridge
             rigPrefab = _charRigPrefab,
 
             stage = stage,
-            layerDepth = layerDepth,
+            depth = depth,
 
             asBackground = true
         });

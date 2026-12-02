@@ -67,6 +67,18 @@ namespace Ked.Presentation.Core
 
         public static readonly LayerProfile Identity = new(Vec2.Zero, Vec2.Zero, 0f);
 
+        /// <summary>
+        /// 반응의 세기를 곱한다 — 0이면 항등(mid 면과 같은 반응 = 카메라 그대로), 1이면 그대로.
+        /// 다섯 계수가 모두 "mid와의 차이"라 같은 수를 곱하면 깊이에 따른 차이 전체가 그만큼 줄어든다.
+        /// </summary>
+        public LayerProfile Scaled(float strength)
+            => new(
+                FocusSpreadPerZoom * strength,
+                PanResponse * strength,
+                ZoomScaleResponse * strength,
+                TrackResponse * strength,
+                DollyScaleResponse * strength);
+
         public static LayerProfile Lerp(in LayerProfile a, in LayerProfile b, float t)
             => new(
                 a.FocusSpreadPerZoom + (b.FocusSpreadPerZoom - a.FocusSpreadPerZoom) * t,
@@ -127,6 +139,38 @@ namespace Ked.Presentation.Core
                 new LayerProfile(new Vec2(4f, 0f), new Vec2(0.02f, 0f), 0.04f, new Vec2(0.25f, 0.25f), 0.3f),
                 new LayerProfile(new Vec2(16f, 0f), new Vec2(0.2f, 0f), 0.16f, new Vec2(0.6f, 0.6f), 0.8f),
             });
+
+        /// <summary>
+        /// 슬롯의 깊이(level 눈금 — DepthLevelLabels)에 대한 곡선. 층의 d 대신 슬롯마다의 깊이로 반응을 풀 때 쓴다
+        /// (docs/PLAN_slot-depth.md D3 · D16).
+        ///
+        ///   far(0)            지금 far 층의 값 — 배경이 서는 자리. 인물과의 시차가 지금 그대로다
+        ///   back(10) ~ close(20)   항등 — 인물이 서는 범위는 평평하다. 깊이가 달라도 카메라에 똑같이 반응한다
+        ///
+        /// 인물 범위를 원근대로 살리려면 back · close의 표본을 고친다. 전체를 한꺼번에 줄이는 것은 WithStrength다.
+        /// </summary>
+        public static LayerProfileCurve DefaultByLevel { get; } = new(
+            new[] { DepthLevelLabels.Far, DepthLevelLabels.Back, DepthLevelLabels.Close },
+            new[]
+            {
+                Default.Evaluate(StageLayerLabels.Far),
+                LayerProfile.Identity,
+                LayerProfile.Identity,
+            });
+
+        /// <summary>
+        /// 모든 표본에 세기를 곱한 곡선 — 0이면 어느 깊이나 같은 반응(시차 없음), 1이면 이 곡선 그대로.
+        /// 0 ~ 1 밖의 값도 받지만, panResponse가 (−1, 1)을 벗어나면 생성자가 막는다.
+        /// </summary>
+        public LayerProfileCurve WithStrength(float strength)
+        {
+            LayerProfile[] scaled = new LayerProfile[_profiles.Length];
+
+            for (int i = 0; i < _profiles.Length; i++)
+                scaled[i] = _profiles[i].Scaled(strength);
+
+            return new LayerProfileCurve((float[])_depths.Clone(), scaled);
+        }
 
         public LayerProfile Evaluate(float depth)
         {

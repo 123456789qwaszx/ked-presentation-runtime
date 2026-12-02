@@ -111,7 +111,7 @@ far 레이어에 이미지 한 장을 높이 맞춤으로 깔고·갈아 끼우�
 | `bg_sprite` | `CharacterPortraitSprite_Image` — 종횡비는 초상 DB가 아니라 `background-dimensions.json`, 레이캐스트는 끈다 |
 
 캐릭터와 다른 점은 둘이다(세우는 방식은 같다 — 숨은 채 서고 `bg_fade_in`으로 들인다).
-- 배역이 없다 — 그래서 배역 기반 축(`depth_focus_on`)이 배경을 건너뛴다. 배경이 배역 있는 슬롯을 덮으면 배역을 풀고 경고한다.
+- 배역이 없다. 배경이 배역 있는 슬롯을 덮으면 배역을 풀고 경고한다.
 - 이미지가 클릭을 받지 않는다(화면 전체를 덮으므로).
 
 재선언(같은 키로 다시 세우기)은 캐릭터와 같다: 새 리그를 숨긴 채 세우고 옛 리그를 부순다 — 그림만 바꾸는 것은 `bg_sprite`다.
@@ -325,8 +325,7 @@ CharFocus_Track                     focus_move                 ← 포커스: �
 
 깊이가 슬롯 아래로 내려가서 이 값은 읽기 쉬워졌다 — 화면 오른쪽 지점(1920 × 0.24 = 460.8px)에 가슴을 두는 `place`는 x가 `11.52u` 그대로다.
 
-`CharacterRigRefs.SettledDepthScale`은 남는다 — 트윈이 도는 중에도 "끝나면 어느 배율인가"를 착란원(`depth_focus_on`) 계산이 읽는다.
-트윈 중에는 현재 스케일이 계속 변하므로, 현재값을 읽으면 매 프레임 흔들린다.
+`CharacterRigRefs.SettledDepthScale`은 걷었다(2026-12-02) — 읽던 것이 착란원(`depth_focus_on`) 계산 하나였고, 그 커맨드를 걷었다(docs/PLAN_slot-depth.md D15).
 
 ---
 

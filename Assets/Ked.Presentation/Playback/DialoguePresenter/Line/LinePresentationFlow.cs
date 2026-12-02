@@ -114,9 +114,9 @@ public sealed class LinePresentationFlow
         _lineDisplayState.MarkLineStarted();
         _lineDisplayState.SetLineAutoAdvance(autoAdvance, autoHold);
 
-        // start의 <<at>> — 그 명령이 다 돈 뒤에 블러 · 장면 BGM을 맞춘다. 글 표지 · end는 타자기가 글자 자리에서 연다.
+        // start의 <<at>> — 그 명령이 다 돈 뒤에 장면 BGM을 맞춘다. 글 표지 · end는 타자기가 글자 자리에서 연다.
         _inlineCommands.PlayStart();
-        _stepHead.Settle(snap: ctx.IsRapidSkip || seekPassThrough, seekPassThrough: seekPassThrough);
+        _stepHead.Settle(seekPassThrough);
         SetPhase(ctx, LinePresentationPhase.LineEnteredCommitted);
         
         if (seekPassThrough) {

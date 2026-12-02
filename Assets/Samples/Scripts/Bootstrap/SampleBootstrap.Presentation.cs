@@ -7,7 +7,7 @@ using UnityEngine;
 // 진행 · 저장을 모른다. 결과(PresentationRuntime)에 재생 호스트를 붙이면 돈다(Awake → InstallProgression).
 public partial class SampleBootstrap
 {
-    // 무대 키 — 대본의 slot · bg_spawn · stage_mask · stage_blur가 부르는 이름. 역할은 키로 정한다(StageRoles):
+    // 무대 키 — 대본의 slot · bg_spawn · stage_mask가 부르는 이름. 역할은 키로 정한다(StageRoles):
     // stage00은 본 무대(샷이 움직인다, 생략값), stage01 · stage02는 덮는 무대(컷인 · 인서트 · 커튼, 카메라 고정).
     private static readonly string[] StageKeys = { "stage00", "stage01", "stage02" };
     
@@ -46,6 +46,7 @@ public partial class SampleBootstrap
     private StageFrameRegistry _stageFrames;
     private PortraitStudio _portraitStudio;
     private PresentationShotResponseSystem _presentationResponseRig;
+    private RigDimSystem _rigDim;
     private ScreenEffectRig _screenEffectRig;
 
     private PresentationScopeSession _presentationScopeSession;
@@ -53,7 +54,6 @@ public partial class SampleBootstrap
     private LinePresentationFlow _linePresentationFlow;
     private LineVoiceController _lineVoice;
     private SceneBgmController _sceneBgm;
-    private RigBlurIntentSystem _rigBlur;
     private DialogueBoxPresentationController _dialogueBoxPresentation;
     private ScenePresentation _scenePresentation;
     private InlineCommandTrack _inlineCommands;
@@ -106,7 +106,7 @@ public partial class SampleBootstrap
 
         // 무대 틀(창, 컷인 판, 그림 팝업)은 리그 다음에 - 창이 무대 루트를 감싼다.
         foreach (string stageKey in StageKeys)
-            _stageRigs.Build(stage.StageMount, stageKey, StageLayerLabels.Depths);
+            _stageRigs.Build(stage.StageMount, stageKey);
 
         _stageFrames = new StageFrameRegistry(_stageRigs);
 
@@ -127,7 +127,11 @@ public partial class SampleBootstrap
             stage.StageMount.GetComponentInParent<Canvas>(),
             portraitFramePreset);
 
-        _presentationResponseRig = new PresentationShotResponseSystem(_stageRigs, LayerProfileCurve.Default);
+        // 깊이가 샷에 반응하는 곡선 — level 눈금(배경 쪽 끝은 지금 far 값 · 인물 범위는 평평)에 세기를 곱한다.
+        _presentationResponseRig = new PresentationShotResponseSystem(
+            _stageRigs,
+            _presentationStage.characterRigs,
+            LayerProfileCurve.DefaultByLevel.WithStrength(depthResponseStrength));
         _screenEffectRig = EnsureScreenEffectRig();
 
         // 개발용 덧그림 — 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에는 없다(docs/PLAN_move-axes.md §10).
@@ -168,13 +172,13 @@ public partial class SampleBootstrap
 
     private void BootstrapPresentationSession()
     {
-        // 블러 의도(depth_focus_on·stage_blur) — 커맨드는 의도만 넘기고, 줄 머리에서 시스템이 리그를 다시 맞춘다.
-        _rigBlur = new RigBlurIntentSystem(_presentationStage, _stageRigs);
-
         // Character Rig
         CharRigSlotResolver charRigSlotResolver = new(_stageRigs);
         CharacterRigBuilder characterRigBuilder = new();
         PortraitResolver portraitResolver = new(portraitGeneratedDb);
+
+        // 어둡게(dim · stage_dim) — 커맨드는 의도만 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
+        _rigDim = new RigDimSystem(_stageRigs, _presentationStage.characterRigs);
 
         CharacterRigCommandFactory charRigFactory = new(
             _presentationStage,
@@ -183,7 +187,9 @@ public partial class SampleBootstrap
             portraitResolver,
             roleTuningDb,
             characterVisualFocusPresetDb,
-            characterDepthTuning);
+            characterDepthTuning,
+            _presentationResponseRig,
+            _rigDim);
 
         // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
         TryLoadEmojis(out _emojis);
@@ -208,10 +214,7 @@ public partial class SampleBootstrap
         // Audio
         AudioCommandFactory audioFactory = new(audioSystem);
 
-        // 블러 — 초점(depth_focus_on) · 층 블러(stage_blur). 커맨드는 의도만 넘기고 시스템이 줄 머리에서 리그마다 맞춘다
-        BlurCommandFactory blurFactory = new(_rigBlur);
-
-        // 무대 리그 — 마스크(stage_mask) · 층의 어둡기 판(stage_dim)(stage-rig.md)
+        // 무대 리그 — 마스크(stage_mask)(stage-rig.md)
         StageRigCommandFactory stageRigFactory = new(
             stageMaskMotionPresetDb,
             _stageRigs);
@@ -236,7 +239,6 @@ public partial class SampleBootstrap
             audioFactory,
             stageRigFactory,
             stageFrameFactory,
-            blurFactory,
             screenEffectFactory);
 
         commandExecutor.Initialize(factory);
@@ -300,8 +302,7 @@ public partial class SampleBootstrap
             playbackDriver,
             _playbackState,
             _lineVoice,
-            _sceneBgm,
-            _rigBlur);
+            _sceneBgm);
 
         // 대사 줄의 앵커(<<at>> · [beat]) — 줄에 들어갈 때 앵커를 짓고, 앞 앵커는 줄이, 글 표지는 타자기가 글자 자리에서 연다.
         InlineCommandTrack inlineCommands = new(
@@ -356,9 +357,9 @@ public partial class SampleBootstrap
             _rollbackHistory,
             _lineHost,
             _presentationResponseRig,
-            _rigBlur,
             _screenEffectRig,
             _stageRigs,
+            _rigDim,
             _stageFrames,
             audioSystem,
             _sceneBgm,

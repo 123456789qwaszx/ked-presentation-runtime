@@ -37,7 +37,7 @@ public sealed class StageStepFlow
     // 시크가 살아 있는 동안 부른다(명령이 압축된다). 장면 BGM은 의도만 쌓는다 — start가 맞춘다.
     public void PlayLinePreludeSnapped()
     {
-        while (TryPlayNextPreAnchor(snap: true, seekPassThrough: true))
+        while (TryPlayNextPreAnchor(seekPassThrough: true))
         {
         }
     }
@@ -57,7 +57,7 @@ public sealed class StageStepFlow
             {
                 bool rapidSkip = _playbackState.IsRapidSkipMode;
 
-                if (!TryPlayNextPreAnchor(snap: rapidSkip || _playbackState.IsStepHurried, seekPassThrough: false))
+                if (!TryPlayNextPreAnchor(seekPassThrough: false))
                     break;
 
                 await _boxPresentation.HideForStageStepAsync(
@@ -86,12 +86,12 @@ public sealed class StageStepFlow
     }
 
     // 다음 앞 앵커 — 첫 글자 앞의 표지(글의 표지 순서). 접힘과 같은 차례다(LineBeatSchedule.BuildAnchors).
-    private bool TryPlayNextPreAnchor(bool snap, bool seekPassThrough)
+    private bool TryPlayNextPreAnchor(bool seekPassThrough)
     {
         if (!_inlineCommands.TryPlayNextPreAnchor())
             return false;
 
-        _stepHead.Settle(snap, seekPassThrough);
+        _stepHead.Settle(seekPassThrough);
         return true;
     }
 

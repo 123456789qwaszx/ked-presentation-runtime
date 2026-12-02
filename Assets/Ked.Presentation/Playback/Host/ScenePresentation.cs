@@ -11,11 +11,11 @@ public sealed class ScenePresentation : IPlaybackStage
     private readonly RollbackHistory _rollbackHistory;
     private readonly ILineAborter _linePresentationAborter;
     private readonly PresentationShotResponseSystem _shotResponseSystem;
-    // 블러 의도(depth_focus_on·stage_blur)도 샷처럼 정지에서 비운다 — 리플레이가 다시 건다.
-    private readonly RigBlurIntentSystem _rigBlur;
     // 화면 효과(vignette·noise 의도, flash 이벤트)와 무대 마스크도 샷처럼 정지에서 기준으로 — 리플레이가 다시 건다.
     private readonly ScreenEffectRig _screenEffects;
     private readonly StageRigRegistry _stages;
+    // 어둡게(dim · stage_dim)도 정지에서 걷는다 — 리플레이가 다시 건다.
+    private readonly RigDimSystem _rigDim;
     // 무대 틀(컷인 · 그림 팝업)도 마스크처럼 정지에서 중립으로.
     private readonly StageFrameRegistry _frames;
     // 오디오 — BGM은 장면 안에서 완결(장면을 열 때 무음 의도로), 보이스·효과음은 이벤트(정지에서 끊는다).
@@ -36,9 +36,9 @@ public sealed class ScenePresentation : IPlaybackStage
         RollbackHistory rollbackHistory,
         ILineAborter linePresentationAborter,
         PresentationShotResponseSystem shotResponseSystem,
-        RigBlurIntentSystem rigBlur,
         ScreenEffectRig screenEffects,
         StageRigRegistry stages,
+        RigDimSystem rigDim,
         StageFrameRegistry frames,
         AudioSystem audio,
         SceneBgmController sceneBgm,
@@ -54,9 +54,9 @@ public sealed class ScenePresentation : IPlaybackStage
         _rollbackHistory = rollbackHistory;
         _linePresentationAborter = linePresentationAborter;
         _shotResponseSystem = shotResponseSystem;
-        _rigBlur = rigBlur;
         _screenEffects = screenEffects;
         _stages = stages;
+        _rigDim = rigDim;
         _frames = frames;
         _audio = audio;
         _sceneBgm = sceneBgm;
@@ -130,13 +130,12 @@ public sealed class ScenePresentation : IPlaybackStage
         _linePresentationAborter.AbortCurrentLine();
         _rollbackHistory.ClearRollbackPoints();
         _shotResponseSystem.Clear();
-        _rigBlur?.Clear();
 
         if (_screenEffects != null)
             _screenEffects.ResetToBaselineImmediate();
 
         _stages.ResetAllMasksToBaseline();
-        _stages.ResetAllDimsToBaseline();
+        _rigDim.ClearImmediate();
         _frames.ResetAll();
 
         if (_audio != null)

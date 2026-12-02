@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,11 +10,11 @@ using Object = UnityEngine.Object;
 // disposed by the matching registry's DestroyRig.
 // 주의: runtime material은 rig마다 Instantiate되므로 Dispose가 누락되면 teardown(롤백/seek 리빌드)마다 누수됩니다.
 //
-// 이 리그의 비주얼은 출처 셋을 컨트롤러가 각각 의도로 들고 따라간다(IntentTransition) — 커맨드는 목표만 넘긴다.
-//   모양(Style)  char_visual_* — 어둡게·림·자체 블러
-//   초점 블러    depth_focus_on / depth_focus_clear — 깊이 차이만큼(CoC)
-//   레이어 블러  stage_blur — 이 리그가 선 레이어의 흐림
-// 셰이더의 _BlurAmount는 세 블러 중 가장 큰 값이다. 서로 덮어쓰지 않는다.
+// 이 리그의 비주얼(char_visual_* — 어둡게 · 림 · 블러)은 컨트롤러가 의도로 들고 따라간다(IntentTransition) — 커맨드는 목표만 넘긴다.
+// 블러는 리그마다 건다 — 초점 블러(depth_focus_on) · 층 블러(stage_blur)는 걷었다(docs/PLAN_slot-depth.md D15).
+//
+// 어둡게(dim · stage_dim all)는 모양과 다른 축이다 — 그래픽의 색(꼭짓점 색)에 검정을 곱한다. 셰이더가 텍스처에 꼭짓점 색을 곱하므로
+// 머티리얼 없이도 듣는다. 출처 둘(슬롯 · 무대)을 곱한다: 밝기 = (1 − 슬롯) × (1 − 무대). RigDimSystem이 쓴다.
 public sealed class RigVisualEffectController : IDisposable
 {
     public readonly struct Style
@@ -111,15 +112,17 @@ public sealed class RigVisualEffectController : IDisposable
     private Color _outerRimColor;
     private Color _innerRimColor;
 
-    // 블러 출처 셋과, 셰이더에 쓰는 합성값(가장 큰 값).
-    private float _styleBlur;
-    private float _focusBlur;
-    private float _layerBlur;
     private float _blurAmount;
 
+    // 어둡게 — 슬롯의 세기(전환은 여기서 갖는다)와 무대의 세기(RigDimSystem이 써 준다).
+    private float _slotDim;
+    private float _stageDim;
+
+    // 이 리그에 딸려 선 그림(이모지) — 초상과 같은 밝기를 받는다. 부서진 것은 쓸 때 잊는다.
+    private readonly List<Image> _dimFollowers = new();
+
     private readonly IntentTransition<Style> _styleTransition;
-    private readonly IntentTransition<float> _focusBlurTransition;
-    private readonly IntentTransition<float> _layerBlurTransition;
+    private readonly IntentTransition<float> _slotDimTransition;
 
     public float DimAmount => _dimAmount;
     public float OuterRimAmount => _outerRimAmount;
@@ -137,18 +140,16 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimAmount,
         _outerRimColor,
         _innerRimColor,
-        _styleBlur);
-
-    public float FocusBlur => _focusBlur;
-    public float LayerBlur => _layerBlur;
-
-    // 전환이 향하는 값 — RigBlurIntentSystem이 목표가 바뀌었는지 볼 때 쓴다.
-    public float FocusBlurIntent => _focusBlurTransition.Intent;
-    public float LayerBlurIntent => _layerBlurTransition.Intent;
+        _blurAmount);
 
     public bool IsStyleTransitioning => _styleTransition.IsTransitioning;
-    public bool IsFocusBlurTransitioning => _focusBlurTransition.IsTransitioning;
-    public bool IsLayerBlurTransitioning => _layerBlurTransition.IsTransitioning;
+
+    public float SlotDim => _slotDim;
+    public float StageDim => _stageDim;
+    public bool IsSlotDimTransitioning => _slotDimTransition.IsTransitioning;
+
+    /// <summary>어둡게가 남긴 밝기(선형) — (1 − 슬롯) × (1 − 무대). 1 = 그대로, 0 = 검정.</summary>
+    public float Brightness => (1f - _slotDim) * (1f - _stageDim);
 
     public RigVisualEffectController(
         Image targetImage,
@@ -163,8 +164,7 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimColor = DefaultInnerRimColor;
 
         _styleTransition = new IntentTransition<Style>(PresentedStyle, () => PresentedStyle, ApplyStyle, Style.Lerp, this);
-        _focusBlurTransition = new IntentTransition<float>(0f, () => _focusBlur, ApplyFocusBlur, Mathf.Lerp, this);
-        _layerBlurTransition = new IntentTransition<float>(0f, () => _layerBlur, ApplyLayerBlur, Mathf.Lerp, this);
+        _slotDimTransition = new IntentTransition<float>(0f, () => _slotDim, ApplySlotDim, Mathf.Lerp, this);
 
         if (targetImage == null)
         {
@@ -204,13 +204,64 @@ public sealed class RigVisualEffectController : IDisposable
     public void SnapStyle(in Style style) => _styleTransition.Snap(style);
     public void AccelerateStyle(float speedUpMultiplier) => _styleTransition.Accelerate(speedUpMultiplier);
 
-    public void FollowFocusBlur(float blur, float duration, EaseKind ease) => _focusBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
-    public void SnapFocusBlur(float blur) => _focusBlurTransition.Snap(Mathf.Clamp01(blur));
-    public void AccelerateFocusBlur(float speedUpMultiplier) => _focusBlurTransition.Accelerate(speedUpMultiplier);
+    public void FollowSlotDim(float amount, float duration, EaseKind ease) => _slotDimTransition.Follow(Mathf.Clamp01(amount), duration, ease);
+    public void SnapSlotDim(float amount) => _slotDimTransition.Snap(Mathf.Clamp01(amount));
 
-    public void FollowLayerBlur(float blur, float duration, EaseKind ease) => _layerBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
-    public void SnapLayerBlur(float blur) => _layerBlurTransition.Snap(Mathf.Clamp01(blur));
-    public void AccelerateLayerBlur(float speedUpMultiplier) => _layerBlurTransition.Accelerate(speedUpMultiplier);
+    // 무대의 세기 — 전환은 RigDimSystem이 갖고, 여기는 보이는 값만 받는다.
+    public void SetStageDim(float amount)
+    {
+        _stageDim = Mathf.Clamp01(amount);
+        ApplyBrightness();
+    }
+
+    private void ApplySlotDim(float amount)
+    {
+        _slotDim = Mathf.Clamp01(amount);
+        ApplyBrightness();
+    }
+
+    // 꼭짓점 색은 감마로 적는다 — 선형 색 공간에서는 UI가 선형으로 바꿔 곱하므로, 밝기(선형)를 감마로 옮겨 적어야
+    // 검은 판을 투명도 α로 덮던 것(아래 밝기 ×(1 − α))과 같은 화면이 된다.
+    private void ApplyBrightness()
+    {
+        float brightness = Brightness;
+
+        float gray = QualitySettings.activeColorSpace == ColorSpace.Linear
+            ? Mathf.LinearToGammaSpace(brightness)
+            : brightness;
+
+        ApplyGray(_targetImage, gray);
+        ApplyGray(_companionImage, gray);
+
+        for (int i = _dimFollowers.Count - 1; i >= 0; i--)
+        {
+            if (_dimFollowers[i] == null)
+                _dimFollowers.RemoveAt(i);
+            else
+                ApplyGray(_dimFollowers[i], gray);
+        }
+    }
+
+    /// <summary>
+    /// 이 리그에 딸려 선 그림을 어둡게에 올린다 — 지금 밝기로 바로 맞추고, 그 뒤의 변화도 따라간다.
+    /// 그림이 부서지면 스스로 잊는다(따로 내리지 않는다). 슬롯에 서는 이모지가 쓴다.
+    /// </summary>
+    public void AddDimFollower(Image image)
+    {
+        if (image == null || _dimFollowers.Contains(image))
+            return;
+
+        _dimFollowers.Add(image);
+        ApplyBrightness();
+    }
+
+    private static void ApplyGray(Image image, float gray)
+    {
+        if (image == null)
+            return;
+
+        image.color = new Color(gray, gray, gray, image.color.a);
+    }
 
     private void ApplyStyle(Style style)
     {
@@ -220,27 +271,13 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimAmount = style.InnerRim;
         _outerRimColor = style.OuterRimColor;
         _innerRimColor = style.InnerRimColor;
-        _styleBlur = style.Blur;
+        _blurAmount = style.Blur;
 
-        Refresh();
-    }
-
-    private void ApplyFocusBlur(float blur)
-    {
-        _focusBlur = Mathf.Clamp01(blur);
-        Refresh();
-    }
-
-    private void ApplyLayerBlur(float blur)
-    {
-        _layerBlur = Mathf.Clamp01(blur);
         Refresh();
     }
 
     private void Refresh()
     {
-        _blurAmount = Mathf.Max(_styleBlur, Mathf.Max(_focusBlur, _layerBlur));
-
         if (_runtimeMaterial == null)
             return;
 
@@ -272,8 +309,7 @@ public sealed class RigVisualEffectController : IDisposable
         // material 파괴 전에 이 컨트롤러가 소유한 전환을 먼저 정리.
         // (tween target이 POCO이므로 KillTweenOnHierarchy로는 잡히지 않는다.)
         _styleTransition.Stop();
-        _focusBlurTransition.Stop();
-        _layerBlurTransition.Stop();
+        _slotDimTransition.Stop();
         CommandTweens.Stop(this);
 
         if (_runtimeMaterial != null)

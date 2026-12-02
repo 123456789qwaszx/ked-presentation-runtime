@@ -15,9 +15,11 @@ public sealed class SetupCharRigCommandSpec : CommandSpecBase
              "Prefab the baked result when you need performance setup, external systems, response targets, or shot helpers.")]
     public RectTransform rigPrefab;
 
-    [Header("Stage Depth Slot")]
+    [Header("Stage / Depth")]
     public string stage = StageKeyParser.DefaultStage;
-    public float layerDepth = Ked.Presentation.Core.StageLayerLabels.Mid;
+
+    [Tooltip("처음 깊이(level 눈금 — far 0 · back 10 · mid 14 · front 16 · close 20). 그리는 차례와 카메라 반응을 정한다. 크기는 depth를 적을 때 따른다.")]
+    public float depth = Ked.Presentation.Core.DepthLevelLabels.Mid;
 
     [Tooltip("Base root name. Final name is '{rolePrefix}{rigRootName}'.")]
     public string rigRootName = "CharacterRig";
@@ -51,6 +53,9 @@ public sealed class SetupCharRigCommand : CommandBase
 
     private readonly CharRigSlotResolver _slotResolver;
     private readonly CharacterRigBuilder _rigBuilder;
+    private readonly PresentationShotResponseSystem _shotResponse;
+    private readonly RigDimSystem _rigDim;
+    private readonly RigDrawOrder _drawOrder;
     private readonly SetupCharRigCommandSpec _spec;
 
     protected override SkipPolicy SkipPolicy => SkipPolicy.ExecuteEvenIfSkipping;
@@ -61,11 +66,17 @@ public sealed class SetupCharRigCommand : CommandBase
         PresentationStage stage,
         CharRigSlotResolver slotResolver,
         CharacterRigBuilder rigBuilder,
+        PresentationShotResponseSystem shotResponse,
+        RigDimSystem rigDim,
+        RigDrawOrder drawOrder,
         SetupCharRigCommandSpec spec)
     {
         _stage = stage;
         _slotResolver = slotResolver;
         _rigBuilder = rigBuilder;
+        _shotResponse = shotResponse;
+        _rigDim = rigDim;
+        _drawOrder = drawOrder;
         _spec = spec;
     }
 
@@ -76,8 +87,8 @@ public sealed class SetupCharRigCommand : CommandBase
         string rigKey = spec.roleKey;
         string rolePrefix = spec.ResolvedRolePrefix;
 
-        // 배경 = 캐스팅하지 않은 슬롯. 배역이 남으면 `fade_in harin`이 배경을 페이드하고
-        // depth_focus_on이 배경을 초점면에 넣는다. 코어 StageReducer.Background도 같은 자리에서 배역을 푼다.
+        // 배경 = 캐스팅하지 않은 슬롯. 배역이 남으면 `fade_in harin`이 배경을 페이드한다.
+        // 코어 StageReducer.Background도 같은 자리에서 배역을 푼다.
         if (spec.asBackground && _stage.castRegistry.TryPeekCharacter(rigKey, out string castCharacter))
         {
             Debug.LogWarning(
@@ -111,11 +122,19 @@ public sealed class SetupCharRigCommand : CommandBase
             rolePrefix,
             spec.rigRootName);
 
-        StageLayerRefs layer = _slotResolver.Resolve(spec.stage, spec.layerDepth, out StageRigRefs stageRefs);
-        rigRoot.SetParent(layer.Content, false);
+        StageRigRefs stageRefs = _slotResolver.Resolve(spec.stage);
+        rigRoot.SetParent(stageRefs.RigMount, false);
 
         _rigBuilder.BindRefsFromRoot(rigRoot, rolePrefix, out CharacterRigRefs refs);
-        refs.StandOn(stageRefs, layer);
+        refs.StandOn(stageRefs);
+
+        // 처음 깊이 — 세울 때 적은 자리 라벨의 눈금(생략값은 인물 mid · 배경 far. 컷인 판은 far · 팝업 그림은 close).
+        // 배경(과 배경 방식으로 서는 판 · 그림)은 크기를 깊이에 맡기지 않는다. 코어 StageReducer.SpawnSlot과 같은 값이다.
+        refs.Depth = spec.depth;
+        refs.DepthDrivesSize = !spec.asBackground;
+
+        // 샷이 이미 움직여 있으면 새 리그도 제 깊이만큼의 카메라 반응으로 선다.
+        _shotResponse.ApplyResponseTo(refs);
 
         // 배경은 화면 전체를 덮는다 — 리그 안의 그래픽 전부(본 그림·위 겹)가 클릭을 받지 않게 한다.
         // 위 겹(CharacterPortraitSpriteOverlay_Image)은 스프라이트 없이 화면 크기로 늘어나 있어 그대로면 레이캐스트를 받는다.
@@ -131,7 +150,13 @@ public sealed class SetupCharRigCommand : CommandBase
             sourceMaterial,
             refs.CharacterPortraitSpriteOverlay_Image);
 
+        // 무대가 이미 어두우면(stage_dim all) 새 리그도 그 세기로 선다.
+        _rigDim.ApplyTo(refs);
+
         _stage.characterRigs.Register(rigKey, refs, spec.outsideFold);
+
+        // 그리는 차례 — 깊이 순, 같은 깊이는 먼저 선 쪽이 뒤. 장부에 오른 뒤에 맞춘다.
+        _drawOrder.Stand(refs);
 
         //StripRolePrefixForBake(rigRoot, rolePrefix, spec.rigRootName);
         yield break;

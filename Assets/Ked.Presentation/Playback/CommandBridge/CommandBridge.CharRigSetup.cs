@@ -22,7 +22,7 @@ public sealed partial class StageCommandBridge
             rigPrefab = _charRigPrefab,
 
             stage = stage,
-            layerDepth = StageKeyParser.ParseLayerDepth(layerKey)
+            depth = StageKeyParser.ParseSlotDepth(layerKey)
         });
     }
 
@@ -289,19 +289,5 @@ public sealed partial class StageCommandBridge
             delta = new Vector2(ParseSignedUnit(xToken), ParseSignedUnit(yToken)),
             duration = YarnDurationParser.Parse(durationToken),
             ease = YarnEaseParser.Parse(easeToken)
-        });
-
-    private void EnqueueCharacterSiblingFrontSpec(string roleKey)
-        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
-        {
-            roleKey = roleKey,
-            mode = CharacterRigSiblingOrderMode.Front
-        });
-
-    private void EnqueueCharacterSiblingBackSpec(string roleKey)
-        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
-        {
-            roleKey = roleKey,
-            mode = CharacterRigSiblingOrderMode.Back
         });
 }

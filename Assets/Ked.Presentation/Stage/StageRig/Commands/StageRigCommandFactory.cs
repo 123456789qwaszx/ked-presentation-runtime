@@ -1,6 +1,6 @@
 using System;
 
-// 무대 리그의 커맨드 — 마스크(stage_mask · stage_mask_reset)와 층의 어둡기 판(stage_dim)(stage-rig.md).
+// 무대 리그의 커맨드 — 마스크(stage_mask · stage_mask_reset)(stage-rig.md). 어둡게(stage_dim)는 리그의 것이다 — CharacterRigCommandFactory.
 // 틀(컷인 창)을 모른다 — 마스크만 움직인다. 컷인 판 · 팝업 그림은 무대 안의 리그라 마스크가 함께 자른다(stage-frame.md §4).
 public sealed class StageRigCommandFactory : INodeCommandFactory
 {
@@ -22,9 +22,6 @@ public sealed class StageRigCommandFactory : INodeCommandFactory
             // 마스크 — 무대를 어디까지 보여 줄지(stage-rig.md §2.5)
             StageMaskMotionCommandSpec s => new StageMaskMotionCommand(s, _stageMaskMotionPresetDb, _stages),
             StageMaskClearCommandSpec s => new StageMaskClearCommand(s, _stages),
-
-            // 어둡게 — 층마다 선 어둡기 판(docs/PLAN_screen-cover.md §3.2)
-            StageLayerDimCommandSpec s => new StageLayerDimCommand(s, _stages),
 
             _ => null
         };

@@ -194,23 +194,25 @@ public sealed class CharacterRigRefs
 
     public CharacterPlacementTargetLedger PlacementTargets { get; } = new();
 
-    // 이 리그가 선 무대와 층. 리그 좌표 계산의 경계(RigSpaceRoot)는 Stage.Root이고, 리그 루트의 부모는 Layer.Content다.
-    // slot(SetupCharRig)이 한 번 정한다. 리그는 무대 · 층을 옮기지 않는다 — 다른 자리에 서려면 fade_out 뒤 새 slot
+    // 이 리그가 선 무대. 리그 좌표 계산의 경계(RigSpaceRoot)는 Stage.Root이고, 리그 루트의 부모는 Stage.RigMount다.
+    // slot(SetupCharRig)이 한 번 정한다. 리그는 무대를 옮기지 않는다 — 다른 무대에 서려면 fade_out 뒤 새 slot
     // (char_to는 2026-11-06에 걷었다. 무대마다 카메라가 다를 수 있어서 옮기는 순간 화면에서 튄다).
     public StageRigRefs Stage { get; private set; }
-    public StageLayerRefs Layer { get; private set; }
 
-    public void StandOn(StageRigRefs stage, StageLayerRefs layer)
-    {
-        Stage = stage;
-        Layer = layer;
-    }
+    public void StandOn(StageRigRefs stage) => Stage = stage;
 
-    // 정지 프레임의 깊이 스케일. SetDepthCommandCharR가 끝값을 확정할 때 기록한다.
-    // 트윈이 도는 중에도 "끝나면 어디인가"를 들고 있어야 착란원 계산이 흔들리지 않는다.
-    // 열거형(CharacterDepthKey)이 아니라 스케일 값인 이유: useLevel=true 경로는 프리셋 키가 없고,
-    // CoC 공식이 필요로 하는 것도 스케일이다. Far 0.68 ~ Close 1.38로 단조증가한다.
-    public float SettledDepthScale = 1f;
+    // 선 차례 — 깊이가 같은 리그 사이의 그리는 차례(먼저 선 쪽이 뒤). RigDrawOrder가 매긴다.
+    public int StandOrder;
+
+    // 깊이(level 눈금 — 코어 DepthLevelLabels) — 지금 화면에 보이는 값. 슬롯마다 숫자 하나이고 SlotDepthSystem이 쓴다
+    // (docs/PLAN_slot-depth.md). slot이 기본값을 남긴다 — 인물은 mid, 배경은 far.
+    public float Depth = Ked.Presentation.Core.DepthLevelLabels.Mid;
+
+    // 깊이가 이 리그의 크기 · Y를 정하는가. 배경 · 컷인 판 · 팝업 그림은 그려진 크기 그대로 서야 해서 끈다.
+    public bool DepthDrivesSize = true;
+
+    // 깊이의 전환 — SlotDepthSystem이 처음 쓸 때 세운다. 리그가 들고 있어 리그와 함께 사라진다.
+    public IntentTransition<float> DepthTransition;
 
     // Focus axis - 대화할 때만 서는 자리
     public RectTransform CharFocus_Track;

@@ -12,7 +12,11 @@ using UnityEngine;
 //
 // 무대에 쓰는 값은 전부 코어 ShotLayoutMath의 출력이다. 이 클래스는 그 출력을 노드에 쓰는 applier이고,
 // 중립(IStageViewNeutral)은 같은 식에 Default를 넣은 값이다 — 따로 적은 정의가 없다.
-// 어느 노드가 샷 소유인지는 StageRigRefs(빌더 출력)가 안다. 참조 비교 분기를 따로 두지 않는다.
+//
+// 쓰는 노드는 둘이다(docs/PLAN_slot-depth.md):
+//   · 카메라 노드 다섯 — 모든 깊이에 공통인 몫
+//   · 리그 루트(RigRoot) — 그 리그의 깊이(CharacterRigRefs.Depth)에 따른 차이. 가까운 것이 더, 먼 것이 덜 움직인다(시차)
+// 깊이의 차이를 층 노드에 쓰던 것을 리그로 옮겼다 — 층 노드는 항등으로 남는다(다음 단계에서 걷는다).
 //
 // 카메라 리그는 무대마다 있다(CameraRigSchema). 샷은 본 무대만 움직인다(StageRoles) — 덮는 무대(컷인 · 인서트 · 커튼)의
 // 카메라와 층은 빌더가 세운 항등, 곧 중립에 고정이다(2026-11-06 D2). 무대별 intent가 필요해지면 이 클래스가 무대 키를 받으면 된다.
@@ -21,8 +25,12 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
     private const float SameValueEpsilon = 0.0001f;
 
     private readonly StageRigRegistry _stages;
+    private readonly CharacterRigRegistry _rigs;
     private readonly StageRigRefs _main;
     private readonly LayerProfileCurve _profile;
+
+    // 살아 있는 리그를 모으는 그릇 — 적용할 때마다 다시 채운다.
+    private readonly List<CharacterRigRefs> _rigBuffer = new();
 
     // ShotAxes의 비트 순서대로 — 줌 · 팬 · 롤 · 달리 · 트랙.
     private readonly IAxis[] _axes;
@@ -47,15 +55,17 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
     // 지금 화면에 적용된 값. 전환 중인 축만 Intent와 다르다.
     public PresentationIntentState Presented => _presented;
 
-    // 층이 샷에 반응하는 곡선 — Apply가 쓰는 것과 같다. 초점을 화면 지점에 놓는 팬을 풀 때(코어 ShotIntents.FocusTo) 같은 곡선을 본다.
+    // 깊이(level 눈금)가 샷에 반응하는 곡선 — Apply가 쓰는 것과 같다. 초점을 화면 지점에 놓는 팬을 풀 때(코어 ShotIntents.FocusTo)와
+    // 등가 하네스가 같은 곡선을 본다.
     public LayerProfileCurve LayerProfile => _profile;
 
     // 화면 흔들림 — 의도가 아니라 연기다. 본 무대의 Camera_Shake에 클립을 틀고, 끝나면 항등으로 돌아온다.
     public CameraShakePlayer Shake { get; }
 
-    public PresentationShotResponseSystem(StageRigRegistry stages, LayerProfileCurve profile)
+    public PresentationShotResponseSystem(StageRigRegistry stages, CharacterRigRegistry rigs, LayerProfileCurve profile)
     {
         _stages = stages;
+        _rigs = rigs;
         _main = stages.Get(StageRoles.MainStageKey);
         _profile = profile;
 
@@ -247,7 +257,17 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
         }
     }
 
-    // ── 적용 — 의도 한 벌 → 카메라 노드 · 층 ─────────────────────────
+    /// <summary>
+    /// 이 리그의 카메라 반응을 지금 샷으로 다시 쓴다 — 리그가 새로 섰을 때(slot)와 깊이가 바뀌었을 때(SlotDepthSystem).
+    /// 샷이 움직일 때는 부르지 않아도 된다(그때는 무대의 리그를 모두 다시 쓴다). 덮는 무대의 리그는 항등이다.
+    /// </summary>
+    public void ApplyResponseTo(CharacterRigRefs rig)
+    {
+        ShotIntentState intent = rig.Stage == _main ? _presented.ToCore() : ShotIntentState.Default;
+        ApplyResponse(in intent, rig);
+    }
+
+    // ── 적용 — 의도 한 벌 → 카메라 노드 · 리그 루트 ───────────────────
 
     private void ApplyPresented()
     {
@@ -268,16 +288,25 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
         camera.Dolly.localScale = new Vector3(pose.DollyScale, pose.DollyScale, 1f);
         camera.Track.anchoredPosition = pose.TrackPosition.ToUnity();
 
-        IReadOnlyList<StageLayerRefs> layers = stage.Layers;
+        // 깊이에 따른 차이는 그 무대에 선 리그마다 쓴다.
+        _rigBuffer.Clear();
+        _rigs.CollectAliveRigs(_rigBuffer);
 
-        for (int i = 0; i < layers.Count; i++)
+        for (int i = 0; i < _rigBuffer.Count; i++)
         {
-            StageLayerRefs layer = layers[i];
-            LayerResponse response = ShotLayoutMath.SolveLayer(in intent, layer.Depth, _profile);
-
-            layer.Rect.anchoredPosition = response.LocalPosition.ToUnity();
-            layer.Rect.localScale = new Vector3(response.Scale.X, response.Scale.Y, 1f);
+            if (_rigBuffer[i].Stage == stage)
+                ApplyResponse(in intent, _rigBuffer[i]);
         }
+    }
+
+    // 리그 루트는 층 노드가 서던 자리와 같은 공간이다(카메라 리그의 가장 안쪽 아래 · stretch · 피벗 중앙) —
+    // 코어가 낸 노드 로컬 값을 그대로 쓴다.
+    private void ApplyResponse(in ShotIntentState intent, CharacterRigRefs rig)
+    {
+        LayerResponse response = ShotLayoutMath.SolveLayer(in intent, rig.Depth, _profile);
+
+        rig.RigRoot.anchoredPosition = response.LocalPosition.ToUnity();
+        rig.RigRoot.localScale = new Vector3(response.Scale.X, response.Scale.Y, 1f);
     }
 
     // ── 중립 = Solve(Default) ────────────────────────────────────────
@@ -289,26 +318,31 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
         anchoredPosition = default;
         localScale = Vector3.one;
 
+        // 리그 루트 — 샷이 깊이만큼의 반응을 쓰는 노드다. 중립은 항등이다(Solve(Default)는 어느 깊이에서나 항등).
+        if (IsRigRoot(rect))
+            return true;
+
         IReadOnlyList<StageRigRefs> stages = _stages.All;
 
         for (int i = 0; i < stages.Count; i++)
         {
-            StageRigRefs stage = stages[i];
-
-            if (!stage.IsShotOwned(rect, out StageLayerRefs layer))
-                continue;
-
             // 카메라 노드 — 항등(위에서 넣어 둔 값 그대로).
-            if (layer == null)
+            if (stages[i].IsShotOwned(rect))
                 return true;
+        }
 
-            ShotIntentState neutral = ShotIntentState.Default;
+        return false;
+    }
 
-            LayerResponse response = ShotLayoutMath.SolveLayer(in neutral, layer.Depth, _profile);
-            anchoredPosition = response.LocalPosition.ToUnity();
-            localScale = new Vector3(response.Scale.X, response.Scale.Y, 1f);
+    private bool IsRigRoot(RectTransform rect)
+    {
+        _rigBuffer.Clear();
+        _rigs.CollectAliveRigs(_rigBuffer);
 
-            return true;
+        for (int i = 0; i < _rigBuffer.Count; i++)
+        {
+            if (_rigBuffer[i].RigRoot == rect)
+                return true;
         }
 
         return false;

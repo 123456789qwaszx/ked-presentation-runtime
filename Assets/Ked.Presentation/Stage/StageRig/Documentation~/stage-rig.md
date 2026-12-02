@@ -10,6 +10,16 @@
 > 이 문서의 §4 · §7은 **줌 · 팬 둘만 있던 때의 식**이다 — 트랙 · 달리 · 롤이 0이면 지금도 글자 그대로 맞다.
 > 무대(마스크 · 층 · 역할 · 중립 · 하네스)에 관한 절은 아래에 지금 모습으로 고쳐 두었다.
 
+> **2026-12-02 — 깊이 층을 걷었다**(docs/PLAN_slot-depth.md). 깊이는 슬롯마다의 숫자 하나(level 눈금)이고 시스템이 푼다.
+> - 리그는 카메라 리그의 가장 안쪽(`StageRigRefs.RigMount`) 아래에 **바로** 선다. `Layer_{d}` · `_Content` · `_Dim` 노드는 없다.
+> - 깊이에 따른 카메라 반응은 샷 시스템이 **리그 루트**에 쓴다(`SolveLayer(intent, rig.Depth, 곡선)`) — 층 노드에 쓰던 값 그대로다.
+> - 그리는 차례는 깊이 순이다(`RigDrawOrder` — 같은 깊이는 먼저 선 쪽이 뒤). 깊이가 움직이다 엇갈리면 그 순간 뒤집힌다.
+> - 어둡게는 리그마다 곱한다(`RigDimSystem` — `dim 슬롯` · `stage_dim all`). 블러는 `char_visual_*`뿐이다.
+> - `slot` · `bg_spawn`의 자리 라벨(far · back · mid · front · close)은 이제 **처음 깊이**다(0 · 10 · 14 · 16 · 20).
+> - 층이 없던 씬의 무대는 빌더가 스키마와 다르다고 보고 한 번 다시 세운다(경고) — 씬을 저장하면 그 뒤로는 조용하다.
+>
+> 아래에서 "층 d" · `Layer_{d}` · `EnsureLayer` · `StageLayerRefs`를 말하는 대목은 걷기 전의 기록이다. 식(§4)은 d 자리에 리그의 깊이를 넣으면 그대로 맞다.
+
 ## 0. 세 문장
 
 > **샷은 숫자 셋이고, 무대의 트랜스폼은 전부 그 셋의 함수다.** 그 함수는 코어 `ShotLayoutMath` 한 곳에 있다.
@@ -68,9 +78,7 @@ StageViewportLayer                       (IStageMount — 무대가 서는 자�
   {stage}_Stage_Root                     세상의 자리. 안 움직인다. 리그 좌표 계산의 경계(RigSpaceRoot)
     {stage}_Mask_Root                    장면 전환 마스크. 카메라 위라서 화면에 고정된다
       {stage}_Camera_Root … _Track       카메라 리그 — 노드 일곱의 사슬(CameraRigSchema · camera-rig.md §2)
-        {stage}_Layer_{라벨|d}            깊이 층. 위치 · 배율을 이 한 노드에 쓴다. d 오름차순 = 형제 순서. 카메라 리그의 가장 안쪽(Mount) 아래
-          {stage}_Layer_{…}_Content      리그가 붙는 곳. 블러 대상
-          {stage}_Layer_{…}_Dim          어둡기 판(stage_dim) — Content 다음 형제라 먼 층부터 이 층까지를 가린다. 층의 3배 크기
+        {슬롯}_CharacterRig               리그 — 카메라 리그의 가장 안쪽(Mount = RigMount) 아래에 바로 선다. 깊이만큼의 카메라 반응을 이 루트에 쓴다. 깊이 오름차순 = 형제 순서
     {stage}_MaskEdge_Root                마스크 테두리 그래픽. 마스크에 잘리지 않도록 Mask_Root의 형제
 ```
 
@@ -306,12 +314,9 @@ stage_mask
   CaptureSettledChain(측정 노드 → rigRefs.Stage.Root)
     노드마다: 장부(리그 끝값) → 샷 중립(Solve(Default)) → 라이브
 
-블러 (stage_blur)
-  RigBlurIntentSystem     (무대 키, d)로 층의 Content를 고른다
-
-어둡게 (stage_dim)
-  StageLayerDimCommand    (무대 키, d)의 판 — all이면 그 무대의 가장 앞 층의 판. 판(StageLayerDimController)이 전환을 갖는다
-  정지                    StageRigRegistry.ResetAllDimsToBaseline — 되감기는 정지 → 루트부터 시크라 판은 시크가 다시 세운다
+어둡게 (dim · stage_dim all) — 2026-12-02부터 리그의 것이다(docs/PLAN_slot-depth.md D14). 층의 판은 쓰지 않는다
+  RigDimSystem            무대마다 세기(의도 · 전환)를 들고 그 무대에 선 리그 전부에 쓴다. 슬롯의 세기는 리그가 든다. 밝기 = (1 − 슬롯) × (1 − 무대)
+  정지                    RigDimSystem.ClearImmediate — 되감기는 정지 → 루트부터 시크라 시크가 다시 세운다
 
 정지 프레임 (StageReducer — 코어)
   slot · bg_spawn         SlotAttachment(무대 키, 라벨 → LayerDepth) — 스폰 때 한 번

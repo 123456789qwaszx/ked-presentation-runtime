@@ -93,9 +93,6 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
             _destDepthScale = new Vector2(depth.depthScale, depth.depthScale);
         }
 
-        // 착란원 계산이 읽는 정지 프레임 값. 트윈 시작 시점에 확정된다.
-        _rig.SettledDepthScale = _destDepthScale.x;
-
         if (_movesY)
             _rig.PlacementTargets.Reserve(_depthYRect, NodeTarget.AnchoredPosition(_depthYRect.name, _destDepthY.ToCore()), Releases);
 
