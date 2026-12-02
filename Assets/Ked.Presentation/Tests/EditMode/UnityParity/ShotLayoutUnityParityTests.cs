@@ -131,6 +131,10 @@ namespace Ked.Presentation.Tests.UnityParity
 
                 foreach (StageRigRefs stage in _stages.All)
                 {
+                    // 카메라는 본 무대에만 있다.
+                    if (stage.Camera == null)
+                        continue;
+
                     ShotIntentState followed = stage.Role == StageRole.Main ? intent : ShotIntentState.Default;
                     CameraRigRefs camera = stage.Camera;
                     CameraPose pose = ShotLayoutMath.SolveCamera(in followed);
@@ -174,14 +178,11 @@ namespace Ked.Presentation.Tests.UnityParity
                 if (stage.Role == StageRole.Main)
                     continue;
 
-                foreach (CameraRigSchema.NodeDef node in CameraRigSchema.Nodes)
-                {
-                    RectTransform rect = stage.Camera.Get(node.Id);
-
-                    Assert.That(rect.anchoredPosition, Is.EqualTo(Vector2.zero), $"{stage.StageKey} {node.Id} 위치");
-                    Assert.That(rect.localScale, Is.EqualTo(Vector3.one), $"{stage.StageKey} {node.Id} 배율");
-                    Assert.That(rect.localEulerAngles, Is.EqualTo(Vector3.zero), $"{stage.StageKey} {node.Id} 회전");
-                }
+                // 덮는 화면에는 카메라가 없다 — 샷이 쓸 노드 자체가 없다. 리그가 설 자리는 마스크 바로 아래다.
+                Assert.That(stage.Camera, Is.Null, $"{stage.StageKey} 카메라");
+                Assert.That(stage.RigMount.parent, Is.EqualTo(stage.MaskRoot), $"{stage.StageKey} Mount");
+                Assert.That(stage.RigMount.anchoredPosition, Is.EqualTo(Vector2.zero), $"{stage.StageKey} Mount 위치");
+                Assert.That(stage.RigMount.localScale, Is.EqualTo(Vector3.one), $"{stage.StageKey} Mount 배율");
 
                 // 덮는 무대의 리그 루트도 항등이다 — Solve(Default)는 어느 깊이에서나 항등.
                 foreach (CharacterRigRefs rig in _rigsByStage[stage.StageKey])
@@ -209,6 +210,7 @@ namespace Ked.Presentation.Tests.UnityParity
             StageRigRefs stage = _stages.Get("stage01");
             // 카메라 노드의 중립은 전부 항등이다 — 본 무대의 것도(지금 샷이 움직여 놓았다).
             foreach (StageRigRefs each in _stages.All)
+            if (each.Camera != null)
             foreach (CameraRigSchema.NodeDef node in CameraRigSchema.Nodes)
             {
                 Assert.That(_system.TryGetNeutral(each.Camera.Get(node.Id), out Vector2 cameraPos, out Vector3 cameraScale), Is.True, $"{each.StageKey} {node.Id}");

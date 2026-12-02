@@ -66,11 +66,29 @@ public sealed class StageRigBuilder
         };
 
         refs.Mask = EnsureMask(refs.MaskRoot, refs.MaskEdgeRoot);
-        refs.Camera = _camera.Build(refs.MaskRoot, stageKey);
-        refs.Space = new RigSpaceRefs(stageKey, root, refs.Camera.Mount);
+
+        // 카메라는 본 무대에만 선다. 덮는 화면 · 촬영소는 마스크 바로 아래에 리그가 설 자리(Mount)만 둔다.
+        RectTransform rigMount;
+
+        if (HasCamera(stageKey))
+        {
+            refs.Camera = _camera.Build(refs.MaskRoot, stageKey);
+            rigMount = refs.Camera.Mount;
+        }
+        else
+        {
+            rigMount = EnsureRect(refs.MaskRoot, MountName(stageKey));
+        }
+
+        refs.Space = new RigSpaceRefs(stageKey, root, rigMount);
 
         return refs;
     }
+
+    private static bool HasCamera(string stageKey) => Ked.Presentation.Core.StageRoles.Of(stageKey) == Ked.Presentation.Core.StageRole.Main;
+
+    /// <summary>카메라가 없는 무대(덮는 화면 · 촬영소)에서 리그가 서는 노드의 이름.</summary>
+    public static string MountName(string stageKey) => $"{stageKey}_Mount";
 
     // ── 검증 ─────────────────────────────────────────────────────────
 
@@ -96,9 +114,22 @@ public sealed class StageRigBuilder
         if (!ChildrenAreExactly(root, map[StageRigSchema.Refs.Mask_Root], map[StageRigSchema.Refs.MaskEdge_Root]))
             return false;
 
-        // 마스크 아래는 카메라 리그 하나다 — 사슬이 스키마 그대로인지는 카메라 리그 빌더가 본다.
-        if (!_camera.IsValid(map[StageRigSchema.Refs.Mask_Root], stageKey, out RectTransform mount))
-            return false;
+        // 마스크 아래는 하나다 — 본 무대는 카메라 리그(사슬이 스키마 그대로인지는 카메라 리그 빌더가 본다), 그 밖은 Mount.
+        RectTransform mount;
+
+        if (HasCamera(stageKey))
+        {
+            if (!_camera.IsValid(map[StageRigSchema.Refs.Mask_Root], stageKey, out mount))
+                return false;
+        }
+        else
+        {
+            RectTransform maskNode = map[StageRigSchema.Refs.Mask_Root];
+            mount = FindDirectChild(maskNode, MountName(stageKey));
+
+            if (mount == null || maskNode.childCount != 1 || !IsIdentityStretch(mount))
+                return false;
+        }
 
         if (map[StageRigSchema.Refs.MaskEdge_Root].childCount != 0)
             return false;

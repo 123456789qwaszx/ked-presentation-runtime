@@ -63,6 +63,8 @@ public static class StageStateCapture
         {
             CameraRigRefs camera = stage.Camera;
 
+            // 카메라는 본 무대에만 있다 — 덮는 화면은 리그의 모습(아래)만 적는다.
+            if (camera != null)
             snapshot.Cameras.Add(new StageViewSnapshot.CameraEntry(
                 stage.StageKey,
                 new CameraPose(
