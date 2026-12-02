@@ -124,6 +124,11 @@ public sealed class MotionCommandCharR : CommandBase
             return;
 
         KillTweens();
+
+        // 리그가 이미 사라졌으면(덮는 화면을 닫았다 — 그 안의 리그가 함께 부서진다) 끝값을 쓸 곳이 없다.
+        if (_rigRefs == null || _rigRefs.RigRoot == null)
+            return;
+
         Commit();
     }
 
@@ -192,6 +197,11 @@ public sealed class MotionCommandCharR : CommandBase
             return;
 
         KillTweens();
+
+        // 리그가 이미 사라졌으면(덮는 화면을 닫았다 — 그 안의 리그가 함께 부서진다) 끝값을 쓸 곳이 없다.
+        if (_rigRefs == null || _rigRefs.RigRoot == null)
+            return;
+
         Commit();
     }
 
