@@ -98,7 +98,7 @@ Layer_{d}.pos      = 층 오프셋 ÷ (s × g)  +  track × ( 1 − r(d) × (1 +
 | `trackResponse` (x = y) | −0.5 | −0.25 | 0 | 0.25 | 0.6 |
 | `dollyScaleResponse` | −0.6 | −0.3 | 0 | 0.3 | 0.8 |
 
-- 몸의 둘은 **출발값**이다 — 화면을 보고 잡는다. 바꾸려면 코드의 `LayerProfileCurve.Default`를 바꾸고 다시 덤프한다(`layer-profile.json`).
+- 몸의 둘은 **출발값**이다 — 화면을 보고 잡는다. 바꾸려면 코드의 `LayerProfileCurve.DefaultByLevel`을 바꾸고 다시 덤프한다(`layer-profile.json`). 2026-12-02부터 곡선은 슬롯의 깊이(level 눈금)이고 표본은 far(0) · back(10) · close(20) 셋이다 — 위 표의 다섯 층 값 가운데 far만 남았고 인물 범위는 항등이다.
 - `layer-profile.json`에 몸의 둘이 없으면 0으로 읽는다(옛 파일 — 트랙 · 달리에 모든 층이 mid처럼 반응한다).
 - `panResponse`는 축마다 (−1, 1) 안이어야 한다. −1 이하면 그 층의 점을 팬으로 화면 지점에 놓을 수 없고, 1 이상이면 기운 화면에서 팬을 푸는 2×2가 안 풀릴 수 있다.
 

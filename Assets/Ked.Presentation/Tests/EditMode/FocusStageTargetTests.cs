@@ -166,8 +166,8 @@ namespace Ked.Presentation.Tests
                 zoom,
                 FocusOf(state, slotKey, focusName, tuning),
                 desired,
-                state.GetAttachment(slotKey).LayerDepth,
-                tuning.ResolveLayerProfileCurve());
+                state.GetSlotDepth(slotKey),
+                LayerProfileCurve.DefaultByLevel);
 
             return focused;
         }
@@ -849,21 +849,21 @@ namespace Ked.Presentation.Tests
         [TestCase("back")]
         [TestCase("front")]
         [TestCase("close")]
-        public void 줌과_팬은_슬롯이_선_층의_반응까지_넣어_명중한다(string layer)
+        public void 줌과_팬은_슬롯의_깊이의_반응까지_넣어_명중한다(string layer)
         {
-            // 층 반응이 항등이 아닌 층. 정방향 식(SolveLayer → ProjectToRigSpace)으로 보이는 자리를 검산한다.
+            // 처음 깊이가 mid가 아닌 슬롯(far는 반응이 항등이 아니다). 정방향 식(SolveLayer → ProjectToRigSpace)으로 보이는 자리를 검산한다.
             StageReducerTuning tuning = NewTuning();
 
             StageState placed = Place(Fold(tuning, Cmd("slot", "c1", "stage00", layer)), "c1", "bust", "left", tuning);
             StageState state = FocusTo(placed, "c1", "bust", "center", 2.5f, tuning);
 
-            float depth = state.GetAttachment("c1").LayerDepth;
+            float depth = state.GetSlotDepth("c1");
             Vec2 focus = FocusOf(state, "c1", "bust", tuning);
             Assert.That(state.Shot.FocusPointInRigSpace.X, Is.EqualTo(focus.X).Within(Eps), "논리 focus = 무대 위 자리");
             Assert.That(state.Shot.FocusPointInRigSpace.Y, Is.EqualTo(focus.Y).Within(Eps), "논리 focus = 무대 위 자리");
 
             CameraPose camera = ShotLayoutMath.SolveCamera(state.Shot);
-            LayerResponse response = ShotLayoutMath.SolveLayer(state.Shot, depth, LayerProfileCurve.Default);
+            LayerResponse response = ShotLayoutMath.SolveLayer(state.Shot, depth, LayerProfileCurve.DefaultByLevel);
             Vec2 seen = ShotLayoutMath.ProjectToRigSpace(focus, in camera, in response);
 
             Assert.That(seen.X, Is.EqualTo(0f).Within(Eps), $"{layer} center에 명중 — seen={seen}");

@@ -197,7 +197,7 @@ stage_mask는 **보이는 범위만** 맡는다. 샷의 뜻(줌하며 열리기 
 | front | 0.5 |
 | close | 1 |
 
-- 표는 코어 `StageLayerLabels` 하나다. 런타임 파서(`StageKeyParser.ParseLayerDepth`)와 폴드(`SlotAttachment`)가 같은 표를 본다.
+- **(2026-12-02) 이 d 눈금과 표(`StageLayerLabels`)는 걷혔다** — 층이 없고, 라벨은 슬롯의 처음 깊이(level 눈금 — 코어 `DepthLevelLabels.TryGetLevelOfSlotLabel`)를 정한다. 런타임 파서(`StageKeyParser.ParseSlotDepth`)와 폴드(`StageReducer.SpawnSlot`)가 같은 표를 본다. `docs/PLAN_slot-depth.md`.
 - 대본은 라벨만 쓴다. 숫자 d는 어휘에 없다(정본화 — 대본은 컴포지터가 낸다). 별칭(`near` · `bg` · `0`~`4` 등)은 걷었다.
 - 모르는 라벨은 데이터 오류다 — 런타임은 경고하고 **mid**로 간다. 종전 slot 경로는 far로 갔었다.
 - **d는 캐릭터 깊이와 다른 축이다(D4).** 캐릭터 깊이(`size`, level 커브)는 리그 배율이고, 층 d는 카메라에 대한 반응 계수다. 같은 낱말(far · close)을 쓰지만 표가 다르다(`DepthLevelLabels` 대 `StageLayerLabels`).
@@ -262,8 +262,8 @@ mid는 항등이다 — mid에 선 리그에게 샷은 카메라 그대로다.
 
 ### 4.5 곡선의 진실은 런타임에 있다
 
-런타임 조립은 `LayerProfileCurve.Default`를 쓴다. 폴드와 하네스는 `presets/layer-profile.json`이 있으면 그것을, 없으면 같은 기본값을 쓴다(`StageReducerTuning.ResolveLayerProfileCurve`).
-json은 다른 프리셋처럼 **런타임 값의 덤프**다(튜닝 덤프 메뉴 → `PresentationTuningExporter.ExportLayerProfile`). 손으로 고치면 런타임과 폴드가 갈린다 — 곡선을 바꾸려면 코드의 `Default`를 바꾸고 다시 덤프한다.
+런타임 조립은 `LayerProfileCurve.DefaultByLevel`(슬롯의 깊이 — level 눈금)에 호스트의 세기를 곱해 쓴다. 하네스는 재생의 곡선(`PresentationShotResponseSystem.LayerProfile`)을 그대로 받는다 — 폴드는 곡선을 읽지 않는다(2026-12-02).
+json은 다른 프리셋처럼 **런타임 값의 덤프**다(튜닝 덤프 메뉴 → `PresentationTuningExporter.ExportLayerProfile`). 손으로 고치면 런타임과 폴드가 갈린다 — 곡선을 바꾸려면 코드의 `DefaultByLevel`을 바꾸고 다시 덤프한다.
 
 ---
 
@@ -319,7 +319,7 @@ stage_mask
   정지                    RigDimSystem.ClearImmediate — 되감기는 정지 → 루트부터 시크라 시크가 다시 세운다
 
 정지 프레임 (StageReducer — 코어)
-  slot · bg_spawn         SlotAttachment(무대 키, 라벨 → LayerDepth) — 스폰 때 한 번
+  slot · bg_spawn         SlotAttachment(무대 키, 라벨) + 처음 깊이(SetSlotDepth) — 스폰 때 한 번
   shot_*                  StageState.Shot 하나를 갈아끼운다
   층 반응은 저장하지 않는다 — Shot + d로 언제든 푼다
 
@@ -395,7 +395,7 @@ close 가로축 예시:
 
 ### 8.1 층 반응은 상태에 저장하지 않는다
 
-`StageState`에는 샷 의도(`Shot`)와 슬롯 부착(`SlotAttachment` — 무대 키 · 라벨 · `LayerDepth`)만 있다.
+`StageState`에는 샷 의도(`Shot`)와 슬롯 부착(`SlotAttachment` — 무대 키 · 세울 때의 라벨), 슬롯의 깊이(`GetSlotDepth`)만 있다.
 층 반응은 그 둘에서 `ShotLayoutMath`로 언제든 풀리는 값이라, 저장하면 같은 값이 두 곳에 산다.
 정지 프레임을 그리거나 판정하는 쪽이 푼다.
 

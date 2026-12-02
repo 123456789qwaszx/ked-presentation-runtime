@@ -128,7 +128,8 @@ depth s1 16 0.4s                   슬롯의 깊이 숫자만 바꾼다
 | 5a | 깊이 리그 도구(에디터 창 `Ked/깊이 리그` — `DepthRigWindow`) — 재생 중인 슬롯의 깊이 슬라이더, 그 깊이에서 배율 · Y를 밀어 보고 곡선에 키 잡기 · 고치기 · 지우기, 곡선과 키 표. 무대는 `IDepthRigSource`(조립)로 찾는다 | 유니티 |
 | 5c | 깊이의 데이터를 앵커의 목록으로 — `(깊이, 배율, Y)` 한 줄이 앵커 하나. 사이는 코어 `AnchorCurve`(단조 3차 — 접선을 저장하지 않는다)가 잇는다. 읽지 않던 프리셋 표와 `AnimationCurve` 둘을 걷는다. 덤프 `presets/depth.json`도 앵커 목록. 도구의 슬라이더도 되돌리기에 든다 | 코어 테스트 · 유니티 |
 | 5b | 한꺼번에 보기 — 고른 슬롯의 사본을 앵커마다 하나씩 나란히 세운다(보기만 하는 사본 — 장부에 오르지 않고 카메라를 따르지 않는다). 앵커를 고치면 따라 바뀐다 | 유니티 |
-| 6 | 툴 쪽 — story-tools의 명세(St.Spec) · characterRig의 코어 사본 · 참고집의 카드 | 따로 |
+| 6a | 코어에 남은 옛 층 눈금을 걷는다 — `StageLayerLabels`(d −1…1) · `SlotAttachment.LayerDepth` · `StageState.AttachedLayerDepths` · `StageReducerTuning.LayerProfile` · `LayerProfileCurve.Default`. 곡선은 `DefaultByLevel` 하나다(값은 그대로). `layer-profile.json`도 level 눈금으로 낸다. 샷 식의 시험은 견본 곡선(`FiveLayerSamples`)을 쓴다 | 유니티(시험) |
+| 6b | 툴 쪽 — story-tools · characterRig의 코어 사본 동기화(characterRig는 `depth.json`의 앵커를 읽게) | 툴의 빌드 · 시험 |
 
 ## 7. 이 뒤의 일 — 컷인 · 팝업을 이름 붙인 물건으로 (따로 계획한다)
 

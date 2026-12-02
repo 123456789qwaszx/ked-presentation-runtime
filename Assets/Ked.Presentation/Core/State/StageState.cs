@@ -48,27 +48,25 @@ namespace Ked.Presentation.Core
         public override string ToString() => $"{Command} — {Reason}";
     }
 
-    // 슬롯 리그의 구조 부착 상태 — 어느 무대의 어느 깊이 층에 섰나. 스폰 때 한 번 정해진다 —
-    // 리그는 무대 · 층을 옮기지 않는다(char_to는 2026-11-06에 걷었다. 다른 자리에 서려면 fade_out 뒤 새 slot).
+    // 슬롯 리그의 구조 부착 상태 — 어느 무대에 섰나. 스폰 때 한 번 정해진다 —
+    // 리그는 무대를 옮기지 않는다(char_to는 2026-11-06에 걷었다. 다른 무대에 서려면 fade_out 뒤 새 slot).
     // 무대 키는 게임 데이터라 문자열로 담는다(어떤 무대가 있는지는 호스트가 정한다).
-    // 층은 깊이 값 d다. 라벨 → d는 StageLayerLabels의 눈금이고, 모르는 라벨은 mid로 간다 —
-    // 런타임 StageKeyParser와 같다(그쪽은 경고한다). 원문 라벨은 진단용으로 남긴다.
+    // 층은 없다(2026-12-02 — docs/PLAN_slot-depth.md): 깊이는 슬롯마다의 숫자이고(StageState.GetSlotDepth) 여기 담지 않는다.
+    // 세울 때 적은 자리 라벨은 처음 깊이를 정할 뿐이다(StageReducer.SpawnSlot) — 원문은 진단용으로 남긴다.
     public readonly struct SlotAttachment
     {
         public readonly string StageKey;
-        public readonly string LayerKey;
-        public readonly float LayerDepth;
+        public readonly string DepthLabel;
 
-        public SlotAttachment(string stageKey, string layerKey)
+        public SlotAttachment(string stageKey, string depthLabel)
         {
             string stage = (stageKey ?? "").Trim().ToLowerInvariant();
 
             StageKey = stage.Length == 0 ? StageRoles.MainStageKey : stage;
-            LayerKey = layerKey;
-            LayerDepth = StageLayerLabels.TryGetDepth(layerKey, out float depth) ? depth : StageLayerLabels.Mid;
+            DepthLabel = depthLabel;
         }
 
-        public override string ToString() => $"{StageKey}/{LayerKey}";
+        public override string ToString() => $"{StageKey}/{DepthLabel}";
     }
 
     /// <summary>
@@ -445,19 +443,6 @@ namespace Ked.Presentation.Core
             return new List<string>(stages);
         }
 
-        /// <summary>이 무대에서 리그가 선 깊이 층의 d. 오름차순(먼 층부터) — 무대 리그의 형제 순서와 같다.</summary>
-        public List<float> AttachedLayerDepths(string stageKey)
-        {
-            SortedSet<float> depths = new();
-
-            foreach (SlotAttachment attachment in _attachments.Values)
-            {
-                if (string.Equals(attachment.StageKey, stageKey, StringComparison.Ordinal))
-                    depths.Add(attachment.LayerDepth);
-            }
-
-            return new List<float>(depths);
-        }
 
         // ── 타깃 라우팅 ────────────────────────────────────────────
 

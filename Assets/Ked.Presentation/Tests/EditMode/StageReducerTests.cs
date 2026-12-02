@@ -152,7 +152,7 @@ namespace Ked.Presentation.Tests
             // 브리지 기본값: stage00 / mid.
             Assert.That(state.TryGetAttachment("c1", out SlotAttachment attachment), Is.True);
             Assert.That(attachment.StageKey, Is.EqualTo("stage00"));
-            Assert.That(attachment.LayerKey, Is.EqualTo("mid"));
+            Assert.That(attachment.DepthLabel, Is.EqualTo("mid"));
 
             Assert.That(state.Unhandled, Is.Empty);
         }
@@ -164,7 +164,7 @@ namespace Ked.Presentation.Tests
 
             state.TryGetAttachment("c1", out SlotAttachment attachment);
             Assert.That(attachment.StageKey, Is.EqualTo("stage01"));
-            Assert.That(attachment.LayerKey, Is.EqualTo("front"));
+            Assert.That(attachment.DepthLabel, Is.EqualTo("front"));
         }
 
         [Test]
@@ -1182,7 +1182,7 @@ namespace Ked.Presentation.Tests
         public void level_눈금의_반응_곡선은_인물_범위에서_평평하고_배경_끝은_far_층의_값이다()
         {
             LayerProfileCurve curve = LayerProfileCurve.DefaultByLevel;
-            LayerProfile far = LayerProfileCurve.Default.Evaluate(StageLayerLabels.Far);
+            LayerProfile far = FiveLayerSamples.Curve.Evaluate(FiveLayerSamples.Far);
 
             Assert.That(curve.Evaluate(DepthLevelLabels.Far).PanResponse, Is.EqualTo(far.PanResponse));
             Assert.That(curve.Evaluate(DepthLevelLabels.Far).DollyScaleResponse, Is.EqualTo(far.DollyScaleResponse));

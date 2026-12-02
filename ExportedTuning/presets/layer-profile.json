@@ -1,7 +1,7 @@
 {
     "samples": [
         {
-            "depth": -1.0,
+            "depth": 0.0,
             "focusSpreadPerZoom": {
                 "x": -8.0,
                 "y": 0.0
@@ -18,24 +18,7 @@
             "dollyScaleResponse": -0.6000000238418579
         },
         {
-            "depth": -0.5,
-            "focusSpreadPerZoom": {
-                "x": -4.0,
-                "y": 0.0
-            },
-            "panResponse": {
-                "x": -0.019999999552965165,
-                "y": 0.0
-            },
-            "zoomScaleResponse": -0.07999999821186066,
-            "trackResponse": {
-                "x": -0.25,
-                "y": -0.25
-            },
-            "dollyScaleResponse": -0.30000001192092898
-        },
-        {
-            "depth": 0.0,
+            "depth": 10.0,
             "focusSpreadPerZoom": {
                 "x": 0.0,
                 "y": 0.0
@@ -52,38 +35,21 @@
             "dollyScaleResponse": 0.0
         },
         {
-            "depth": 0.5,
+            "depth": 20.0,
             "focusSpreadPerZoom": {
-                "x": 4.0,
+                "x": 0.0,
                 "y": 0.0
             },
             "panResponse": {
-                "x": 0.019999999552965165,
+                "x": 0.0,
                 "y": 0.0
             },
-            "zoomScaleResponse": 0.03999999910593033,
+            "zoomScaleResponse": 0.0,
             "trackResponse": {
-                "x": 0.25,
-                "y": 0.25
-            },
-            "dollyScaleResponse": 0.30000001192092898
-        },
-        {
-            "depth": 1.0,
-            "focusSpreadPerZoom": {
-                "x": 16.0,
+                "x": 0.0,
                 "y": 0.0
             },
-            "panResponse": {
-                "x": 0.20000000298023225,
-                "y": 0.0
-            },
-            "zoomScaleResponse": 0.1599999964237213,
-            "trackResponse": {
-                "x": 0.6000000238418579,
-                "y": 0.6000000238418579
-            },
-            "dollyScaleResponse": 0.800000011920929
+            "dollyScaleResponse": 0.0
         }
     ]
 }

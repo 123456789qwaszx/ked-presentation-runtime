@@ -443,11 +443,11 @@ public static class PresentationTuningExporter
 
     // ── 층 프로필 ────────────────────────────────────────────────────
     //
-    // 깊이 층이 샷에 반응하는 곡선. 아직 에셋이 아니라 코어 기본 표본(종전 다섯 층 값)이 원천이다 —
-    // 값은 지금 값 그대로 낸다. 에셋으로 옮기면 이 함수가 그 에셋을 읽게 바꾼다.
+    // 슬롯의 깊이(level 눈금)가 샷에 반응하는 곡선. 에셋이 아니라 코어의 기본 표본(DefaultByLevel)이 원천이다 —
+    // 세기(호스트의 depthResponseStrength)를 곱하기 전의 값이다. 에셋으로 옮기면 이 함수가 그 에셋을 읽게 바꾼다.
     private static void ExportLayerProfile(string outDir)
     {
-        string json = JsonUtility.ToJson(Ked.Presentation.Core.LayerProfileCurve.Default.ToDto(), true);
+        string json = JsonUtility.ToJson(Ked.Presentation.Core.LayerProfileCurve.DefaultByLevel.ToDto(), true);
         File.WriteAllText(Path.Combine(outDir, "presets", "layer-profile.json"), json);
     }
 

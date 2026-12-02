@@ -145,7 +145,7 @@ namespace Ked.Presentation.Tests
 
             Assert.That(state.TryGetAttachment("bg_main", out SlotAttachment attachment), Is.True);
             Assert.That(attachment.StageKey, Is.EqualTo("stage00"));
-            Assert.That(attachment.LayerKey, Is.EqualTo("far"));
+            Assert.That(attachment.DepthLabel, Is.EqualTo("far"));
 
             // 숨은 채 선다 — 캐릭터 slot과 같다. 대본은 bg_fade_in으로 들인다.
             Assert.That(state.GetAlpha("bg_main/CharacterPortraitSprite_Root"), Is.EqualTo(0f));
@@ -165,11 +165,11 @@ namespace Ked.Presentation.Tests
 
             state.TryGetAttachment("bg_a", out SlotAttachment a);
             Assert.That(a.StageKey, Is.EqualTo("stage01"));
-            Assert.That(a.LayerKey, Is.EqualTo("far"), "레이어 기본값은 far");
+            Assert.That(a.DepthLabel, Is.EqualTo("far"), "레이어 기본값은 far");
 
             state.TryGetAttachment("bg_b", out SlotAttachment b);
             Assert.That(b.StageKey, Is.EqualTo("stage02"));
-            Assert.That(b.LayerKey, Is.EqualTo("mid"));
+            Assert.That(b.DepthLabel, Is.EqualTo("mid"));
         }
 
         [Test]

@@ -220,19 +220,7 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
             Emojis = _emojis.Definitions,
 
             BackgroundDimensions = LoadBackgroundDimensions(tuningDir),
-
-            // 층 반응 곡선. 없으면 코어 기본 — 런타임 조립이 쓰는 값과 같다.
-            LayerProfile = LoadLayerProfile(tuningDir),
         };
-    }
-
-    private static LayerProfileFileDto LoadLayerProfile(string tuningDir)
-    {
-        string path = Path.Combine(tuningDir, "presets", "layer-profile.json");
-
-        return File.Exists(path)
-            ? JsonUtility.FromJson<LayerProfileFileDto>(File.ReadAllText(path))
-            : null;
     }
 
     /// <summary>
