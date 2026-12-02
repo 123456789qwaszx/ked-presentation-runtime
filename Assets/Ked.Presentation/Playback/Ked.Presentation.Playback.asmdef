@@ -6,8 +6,7 @@
         "Ked.Presentation.Stage",
         "Ked.CommandExecutor",
         "Unity.TextMeshPro",
-        "UnityEngine.UI",
-        "DOTween.Modules"
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

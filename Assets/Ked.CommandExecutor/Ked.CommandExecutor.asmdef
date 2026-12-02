@@ -1,9 +1,7 @@
 {
     "name": "Ked.CommandExecutor",
     "rootNamespace": "",
-    "references": [
-        "DOTween.Modules"
-    ],
+    "references": [],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

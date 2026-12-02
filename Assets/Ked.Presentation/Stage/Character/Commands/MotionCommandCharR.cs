@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -41,13 +40,13 @@ public sealed class MotionCommandSpecCharR : CharacterRigCommandSpecBase
 //
 // 트윈은 **노드(RectTransform)마다 하나**다. 한 노드의 채널(위치·배율·회전)은 그 트윈 하나가
 // 초 단위로 샘플링한다. 노드마다 트윈을 두는 이유: 다른 커맨드가 그 노드를 잡을 때
-// rect.DOKill(true)로 완주시키는 규약("한 노드 = 한 축")이 모션에도 그대로 들어맞아야 한다.
+// CommandTweens.Complete(rect)로 완주시키는 규약("한 노드 = 한 축")이 모션에도 그대로 들어맞아야 한다.
 // 그래서 ClaimTweenCommandBase(트윈 하나)를 쓰지 않고 같은 수명을 직접 돈다:
-//   Resolve → Claim(DOKill·종점·게시) → 트윈들 → Commit(종점 쓰기·장부 Clear) / Skip / 스텝 경계.
+//   Resolve → Claim(앞 트윈 확정·종점·게시) → 트윈들 → Commit(종점 쓰기·장부 Clear) / Skip / 스텝 경계.
 //
 // 소유 단위는 노드가 아니라 모션 하나(노드 묶음)다. 끊기면 언제나 전부 끝 상태로 확정한다:
 //   - 스텝 경계 — 가속 없음(초 단위 진행 트윈이라 "남은 거리"가 없다). 즉시 확정.
-//   - 다른 커맨드가 노드 하나라도 잡으면(DOKill(true)로 그 노드 트윈이 완주되면) 나머지 노드도 멈추고 전부 확정한 뒤 넘겨준다.
+//   - 다른 커맨드가 노드 하나라도 잡으면(CommandTweens.Complete로 그 노드 트윈이 완주되면) 나머지 노드도 멈추고 전부 확정한 뒤 넘겨준다.
 //     그래야 섞인 자세(일부만 끝난 모션)가 남지 않고, 잡은 쪽은 모션의 종점에서 출발한다.
 // ─────────────────────────────────────────────────────────────────────────────
 public sealed class MotionCommandCharR : CommandBase
@@ -65,7 +64,7 @@ public sealed class MotionCommandCharR : CommandBase
 
     private readonly List<Bound> _bound = new();
     private readonly List<RectTransform> _rects = new();
-    private readonly List<Tween> _tweens = new();
+    private readonly List<CommandTween> _tweens = new();
 
     private CharacterRigRefs _rigRefs;
     private MotionPlay _play;
@@ -98,12 +97,8 @@ public sealed class MotionCommandCharR : CommandBase
         {
             RectTransform rect = _rects[i];
 
-            _tweens.Add(DOTween
-                .To(() => 0f, seconds => ApplyRect(rect, seconds), duration, duration)
-                .SetEase(Ease.Linear)
-                .SetTarget(rect)
-                .SetUpdate(true)
-                .OnComplete(OnTweenComplete));
+            // 곧은 시간 — 진행도 × 길이가 재생 시각(초)이다.
+            _tweens.Add(CommandTweens.Play(rect, duration, progress => ApplyRect(rect, progress * duration), OnTweenComplete));
         }
 
         if (WaitForCompletion)
@@ -153,13 +148,13 @@ public sealed class MotionCommandCharR : CommandBase
         }
     }
 
-    // DOKill → 시작값 → 종점(코어) → 게시. MoveBy · RotateTo와 같은 순서다.
+    // 앞 트윈 확정 → 시작값 → 종점(코어) → 게시. MoveBy · RotateTo와 같은 순서다.
     private void Claim()
     {
         _claimed = true;
 
         for (int i = 0; i < _rects.Count; i++)
-            _rects[i].DOKill(true);
+            CommandTweens.Complete(_rects[i]);
 
         for (int i = 0; i < _bound.Count; i++)
         {
@@ -190,7 +185,7 @@ public sealed class MotionCommandCharR : CommandBase
     }
 
     // 노드 트윈 하나가 끝나면 모션 전체를 확정한다 — 자연 종료(모든 노드가 같은 길이)든,
-    // 다른 커맨드가 그 노드를 DOKill(true)로 잡았든 같다.
+    // 다른 커맨드가 그 노드를 CommandTweens.Complete로 잡았든 같다.
     private void OnTweenComplete()
     {
         if (!_claimed)
@@ -203,7 +198,7 @@ public sealed class MotionCommandCharR : CommandBase
     private void KillTweens()
     {
         for (int i = 0; i < _tweens.Count; i++)
-            _tweens[i]?.Kill(false);
+            _tweens[i]?.Stop();
 
         _tweens.Clear();
     }

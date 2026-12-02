@@ -9,7 +9,7 @@ public sealed partial class StageCommandBridge
             wait = true,
             presetKey = ScreenCoverPresetDBSO.NormalizeKey(presetKey),
             duration = YarnDurationParser.Parse(durationToken),
-            ease = YarnEaseParser.Parse(easeToken, DG.Tweening.Ease.Linear),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
 
     private void EnqueueScreenCoverClearSpec(string durationToken, string easeToken)
@@ -17,7 +17,7 @@ public sealed partial class StageCommandBridge
         {
             clear = true,
             duration = YarnDurationParser.Parse(durationToken),
-            ease = YarnEaseParser.Parse(easeToken, DG.Tweening.Ease.Linear),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
 
     private void EnqueueScreenFlashPresetSpec(string presetKey, float intensity)

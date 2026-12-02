@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public class ScaleToCommandSpecCharR : CharacterRigCommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.4f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
@@ -55,7 +54,7 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _rect.DOKill(true);
+        CommandTweens.Complete(_rect);
 
         if (_spec.overrideFromScale)
             ApplyScaleXY(_rect, _spec.fromScale);
@@ -75,11 +74,12 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
         _rig.PlacementTargets.Reserve(_rect, target, Releases);
     }
 
-    protected override Tween CreateTween(float duration)
-        => _rect
-            .DOScale(_endScale, duration)
-            .SetEase(_spec.ease)
-            .SetTarget(_rect);
+    protected override CommandTween CreateTween(float duration)
+    {
+        Vector3 from = _rect.localScale;
+
+        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.localScale = Vector3.LerpUnclamped(from, _endScale, t));
+    }
 
     protected override void OnCommitFinalState()
         => ApplyScaleXY(_rect, _targetScale);

@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -15,7 +15,7 @@ public sealed class ScreenCoverCommandSpec : CommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.5f;
-    public Ease ease = Ease.Linear;
+    public EaseKind ease = EaseKind.Linear;
 }
 
 // 덮개 — 화면 전체(무대 셋 · 무대 틀)를 한 색으로 덮고(screen_cover) 걷는다(screen_cover_clear). docs/PLAN_screen-cover.md §3.1.

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -124,24 +123,24 @@ public sealed class CharacterRigRegistry
         for (int i = 0; i < rects.Length; i++)
         {
             if (rects[i] != null)
-                rects[i].DOKill(false);
+                CommandTweens.Stop(rects[i]);
         }
 
         CanvasGroup[] canvasGroups = root.GetComponentsInChildren<CanvasGroup>(true);
         for (int i = 0; i < canvasGroups.Length; i++)
         {
             if (canvasGroups[i] != null)
-                canvasGroups[i].DOKill(false);
+                CommandTweens.Stop(canvasGroups[i]);
         }
 
         Graphic[] graphics = root.GetComponentsInChildren<Graphic>(true);
         for (int i = 0; i < graphics.Length; i++)
         {
             if (graphics[i] != null)
-                graphics[i].DOKill(false);
+                CommandTweens.Stop(graphics[i]);
         }
 
-        DOTween.Kill(root, false);
-        DOTween.Kill(root.gameObject, false);
+        CommandTweens.Stop(root);
+        CommandTweens.Stop(root.gameObject);
     }
 }

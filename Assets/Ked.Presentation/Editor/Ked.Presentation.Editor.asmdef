@@ -6,8 +6,7 @@
         "Ked.Presentation.Stage",
         "Ked.Presentation.Playback",
         "Ked.CommandExecutor",
-        "UnityEngine.UI",
-        "DOTween.Modules"
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

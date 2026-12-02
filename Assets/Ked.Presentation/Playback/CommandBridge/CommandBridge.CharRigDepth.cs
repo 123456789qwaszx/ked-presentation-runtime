@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -46,7 +45,7 @@ public sealed partial class StageCommandBridge
             spec.preset = preset;
         }
 
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
         spec.ease = ease;
 
         Collect(spec);
@@ -54,7 +53,7 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueDepthResetSpec(string roleKey, float duration, string easeToken)
     {
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
 
         Collect(new SetDepthCommandSpecCharR
         {

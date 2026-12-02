@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -21,7 +20,7 @@ public sealed class MirrorCharacterCommandSpecCharR : CharacterRigCommandSpecBas
 
     [Header("Tween")]
     public float duration = 0f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
@@ -90,16 +89,17 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _rect.DOKill(true);
+        CommandTweens.Complete(_rect);
 
         _rig.PlacementTargets.Reserve(_rect, NodeTarget.LocalScaleXY(_rect.name, new Vec2(_targetScale.x, _targetScale.y)), Releases);
     }
 
-    protected override Tween CreateTween(float duration)
-        => _rect
-            .DOScale(_targetScale, duration)
-            .SetEase(_spec.ease)
-            .SetTarget(_rect);
+    protected override CommandTween CreateTween(float duration)
+    {
+        Vector3 from = _rect.localScale;
+
+        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.localScale = Vector3.LerpUnclamped(from, _targetScale, t));
+    }
 
     protected override void OnCommitFinalState()
         => _rect.localScale = _targetScale;

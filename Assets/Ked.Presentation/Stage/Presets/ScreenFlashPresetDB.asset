@@ -19,37 +19,37 @@ MonoBehaviour:
     attackDuration: 0
     holdDuration: 0
     releaseDuration: 0
-    attackEase: 9
-    releaseEase: 9
+    attackEase: 8
+    releaseEase: 8
   - key: default
     color: {r: 1, g: 1, b: 1, a: 1}
     amount: 1
     attackDuration: 0.02
     holdDuration: 0.01
     releaseDuration: 0.16
-    attackEase: 9
-    releaseEase: 9
+    attackEase: 8
+    releaseEase: 8
   - key: soft
     color: {r: 1, g: 1, b: 1, a: 1}
     amount: 0.5
     attackDuration: 0.06
     holdDuration: 0.02
     releaseDuration: 0.3
-    attackEase: 9
-    releaseEase: 9
+    attackEase: 8
+    releaseEase: 8
   - key: hit
     color: {r: 1, g: 0.16, b: 0.1, a: 1}
     amount: 0.45
     attackDuration: 0.015
     holdDuration: 0.015
     releaseDuration: 0.18
-    attackEase: 9
-    releaseEase: 9
+    attackEase: 8
+    releaseEase: 8
   - key: camera
     color: {r: 1, g: 1, b: 1, a: 1}
     amount: 1
     attackDuration: 0.01
     holdDuration: 0
     releaseDuration: 0.1
-    attackEase: 6
-    releaseEase: 9
+    attackEase: 5
+    releaseEase: 8

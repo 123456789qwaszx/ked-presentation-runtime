@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -59,10 +58,10 @@ public class StageDimTests
     }
 
     private static StageLayerDimCommandSpec Layer(float depth, float amount, string stage = "stage00")
-        => new() { stage = stage, layerDepth = depth, amount = amount, duration = 0f, ease = Ease.Linear };
+        => new() { stage = stage, layerDepth = depth, amount = amount, duration = 0f, ease = EaseKind.Linear };
 
     private static StageLayerDimCommandSpec All(float amount, string stage = "stage00")
-        => new() { stage = stage, allLayers = true, amount = amount, duration = 0f, ease = Ease.Linear };
+        => new() { stage = stage, allLayers = true, amount = amount, duration = 0f, ease = EaseKind.Linear };
 
     [Test]
     public void all은_그_무대의_가장_앞_층_판이다()
@@ -156,7 +155,7 @@ public class StageDimTests
         Assert.AreEqual(0.6f, spec.amount, 1e-5f);
         Assert.AreEqual("stage01", spec.stage);
         Assert.AreEqual(1f, spec.duration, 1e-4f);
-        Assert.AreEqual(Ease.OutSine, spec.ease);
+        Assert.AreEqual(EaseKind.OutSine, spec.ease);
     }
 
     [Test]
@@ -167,7 +166,7 @@ public class StageDimTests
         Assert.IsTrue(spec.allLayers);
         Assert.AreEqual("stage00", spec.stage);
         Assert.AreEqual(0.3f, spec.duration, 1e-4f);
-        Assert.AreEqual(Ease.Linear, spec.ease);
+        Assert.AreEqual(EaseKind.Linear, spec.ease);
 
         StageLayerDimCommandSpec reset = (StageLayerDimCommandSpec)Parse("stage_dim_reset")[0];
         Assert.IsTrue(reset.resetAll);

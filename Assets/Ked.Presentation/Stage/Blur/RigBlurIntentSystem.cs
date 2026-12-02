@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 /// <summary>
@@ -24,12 +24,12 @@ public sealed class RigBlurIntentSystem
     private float _focusFalloff;
     private float _focusMaxBlur;
     private float _focusDuration = 0.4f;
-    private Ease _focusEase = Ease.OutCubic;
+    private EaseKind _focusEase = EaseKind.OutCubic;
 
     // 레이어 의도. 양이 0인 레이어는 두지 않는다.
     private readonly Dictionary<(string Stage, float Depth), float> _layerBlur = new();
     private float _layerDuration = 0.8f;
-    private Ease _layerEase = Ease.OutCubic;
+    private EaseKind _layerEase = EaseKind.OutCubic;
 
     // 지난번에 맞춘 살아 있는 리그 — 여기 없는 리그는 처음 보는 것이라 Snap한다. 맞출 때마다 새로 짠다(부서진 리그는 빠진다).
     private HashSet<RigVisualEffectController> _seen = new();
@@ -46,7 +46,7 @@ public sealed class RigBlurIntentSystem
     public bool IsFocusTransitioning => AnyTransitioning(focus: true);
     public bool IsLayerTransitioning => AnyTransitioning(focus: false);
 
-    public void SetFocus(string roleKey, float falloff, float maxBlur, float duration, Ease ease, bool snap)
+    public void SetFocus(string roleKey, float falloff, float maxBlur, float duration, EaseKind ease, bool snap)
     {
         _hasFocus = true;
         _focusRoleKey = roleKey;
@@ -63,7 +63,7 @@ public sealed class RigBlurIntentSystem
         Apply(snap);
     }
 
-    public void ClearFocus(float duration, Ease ease, bool snap)
+    public void ClearFocus(float duration, EaseKind ease, bool snap)
     {
         _hasFocus = false;
         _focusRoleKey = null;
@@ -78,7 +78,7 @@ public sealed class RigBlurIntentSystem
         float layerDepth,
         float amount,
         float duration,
-        Ease ease,
+        EaseKind ease,
         bool snap)
     {
         amount = Mathf.Clamp01(amount);
@@ -95,7 +95,7 @@ public sealed class RigBlurIntentSystem
     }
 
     /// <summary>무대 · 층 전부의 레이어 블러를 걷는다(stage_blur_reset).</summary>
-    public void ClearLayerBlur(float duration, Ease ease, bool snap)
+    public void ClearLayerBlur(float duration, EaseKind ease, bool snap)
     {
         _layerBlur.Clear();
 

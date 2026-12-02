@@ -1,5 +1,4 @@
 using System.Collections;
-using DG.Tweening;
 
 /// <summary>
 /// "클레임-트윈" 커맨드의 공통 수명 —
@@ -8,7 +7,7 @@ using DG.Tweening;
 /// </summary>
 public abstract class ClaimTweenCommandBase : CommandBase
 {
-    private Tween _tween;
+    private CommandTween _tween;
     private bool _resolved;
 
     private bool _hasClaimedTarget;
@@ -23,11 +22,11 @@ public abstract class ClaimTweenCommandBase : CommandBase
     // 스코프의 실행 상태(취소 · 압축 · 스텝 경계)는 이 기반이 다룬다.
     protected abstract void ResolveRefs();
 
-    // DOKill -> (from-override) -> 목표 계산(코어)과 장부 예약. 타깃은 언제나 나온다.
+    // 앞 트윈 확정(CommandTweens.Complete) -> (from-override) -> 목표 계산(코어)과 장부 예약. 타깃은 언제나 나온다.
     protected abstract void ClaimTarget();
 
-    // ease, SetTarget은 구현 커맨드가 직접. (SetUpdate,OnComplete는 Base측 정책)
-    protected abstract Tween CreateTween(float duration);
+    // 곡선과 대상은 구현 커맨드가 직접 정한다. 끝났을 때의 확정(OnComplete)은 Base측 정책 — 구현은 걸지 않는다.
+    protected abstract CommandTween CreateTween(float duration);
 
     // 최종 쓰기. (수명 플래그 정리는 Base측 정책)
     protected abstract void OnCommitFinalState();
@@ -54,12 +53,16 @@ public abstract class ClaimTweenCommandBase : CommandBase
             yield break;
         }
 
-        _tween = CreateTween(duration)
-            .SetUpdate(true)
-            .OnComplete(Commit);
+        CommandTween tween = CreateTween(duration);
+        tween.OnComplete = Commit;
+        _tween = tween;
 
         if (WaitForCompletion)
-            yield return _tween.WaitForCompletion();
+        {
+            // 끝났거나(확정) 다른 커맨드가 그 노드를 잡아 끝냈거나 — 어느 쪽이든 트윈이 내려가면 기다림이 끝난다.
+            while (tween.IsActive)
+                yield return null;
+        }
     }
 
     protected override void OnSkip()
@@ -84,7 +87,7 @@ public abstract class ClaimTweenCommandBase : CommandBase
         if (!_hasClaimedTarget)
             return;
 
-        _tween.timeScale = StepFinishSpeedUp;
+        _tween.Speed = StepFinishSpeedUp;
     }
 
     private void Commit()

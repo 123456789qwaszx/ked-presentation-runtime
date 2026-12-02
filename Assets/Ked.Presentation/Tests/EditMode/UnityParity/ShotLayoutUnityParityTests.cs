@@ -234,7 +234,7 @@ namespace Ked.Presentation.Tests.UnityParity
         {
             ShotIntentState target = Intents[9];
 
-            _system.Follow(target.ToUnity(), ShotAxes.Body, 0f, DG.Tweening.Ease.Linear);
+            _system.Follow(target.ToUnity(), ShotAxes.Body, 0f, EaseKind.Linear);
 
             ShotIntentState now = _system.Presented.ToCore();
 

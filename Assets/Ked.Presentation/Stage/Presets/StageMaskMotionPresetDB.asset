@@ -42,7 +42,7 @@ MonoBehaviour:
     edgeThickness: 6
     hideEdgeOnComplete: 0
     duration: 0.65
-    ease: 9
+    ease: 8
     rubberMode: 1
     overshootPixels: 72
     overshootStart: 0.72
@@ -78,7 +78,7 @@ MonoBehaviour:
     edgeThickness: 6
     hideEdgeOnComplete: 1
     duration: 0.45
-    ease: 8
+    ease: 7
     rubberMode: 2
     overshootPixels: 0
     overshootStart: 0
@@ -114,7 +114,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 0
     duration: 0.45
-    ease: 9
+    ease: 8
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -150,7 +150,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.34
-    ease: 8
+    ease: 7
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -186,7 +186,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 0
     duration: 0.45
-    ease: 9
+    ease: 8
     rubberMode: 1
     overshootPixels: 48
     overshootStart: 0.74
@@ -222,7 +222,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.34
-    ease: 8
+    ease: 7
     rubberMode: 2
     overshootPixels: 0
     overshootStart: 0
@@ -258,7 +258,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 0
     duration: 0.42
-    ease: 9
+    ease: 8
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -294,7 +294,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.32
-    ease: 8
+    ease: 7
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -330,7 +330,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 0
     duration: 0.42
-    ease: 9
+    ease: 8
     rubberMode: 1
     overshootPixels: 42
     overshootStart: 0.72
@@ -366,7 +366,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.32
-    ease: 8
+    ease: 7
     rubberMode: 2
     overshootPixels: 0
     overshootStart: 0
@@ -402,7 +402,7 @@ MonoBehaviour:
     edgeThickness: 5
     hideEdgeOnComplete: 0
     duration: 0.38
-    ease: 12
+    ease: 11
     rubberMode: 0
     overshootPixels: 32
     overshootStart: 0.968
@@ -438,7 +438,7 @@ MonoBehaviour:
     edgeThickness: 5
     hideEdgeOnComplete: 1
     duration: 0.28
-    ease: 11
+    ease: 10
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -474,7 +474,7 @@ MonoBehaviour:
     edgeThickness: 3
     hideEdgeOnComplete: 1
     duration: 0.5
-    ease: 9
+    ease: 8
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -510,7 +510,7 @@ MonoBehaviour:
     edgeThickness: 3
     hideEdgeOnComplete: 1
     duration: 0.42
-    ease: 8
+    ease: 7
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -546,7 +546,7 @@ MonoBehaviour:
     edgeThickness: 3
     hideEdgeOnComplete: 1
     duration: 0.55
-    ease: 10
+    ease: 9
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -582,7 +582,7 @@ MonoBehaviour:
     edgeThickness: 3
     hideEdgeOnComplete: 1
     duration: 0.42
-    ease: 10
+    ease: 9
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -618,7 +618,7 @@ MonoBehaviour:
     edgeThickness: 2
     hideEdgeOnComplete: 1
     duration: 0.85
-    ease: 4
+    ease: 3
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -654,7 +654,7 @@ MonoBehaviour:
     edgeThickness: 2
     hideEdgeOnComplete: 1
     duration: 0.65
-    ease: 10
+    ease: 9
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -690,7 +690,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.4
-    ease: 10
+    ease: 9
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0
@@ -726,7 +726,7 @@ MonoBehaviour:
     edgeThickness: 4
     hideEdgeOnComplete: 1
     duration: 0.4
-    ease: 1
+    ease: 0
     rubberMode: 0
     overshootPixels: 0
     overshootStart: 0

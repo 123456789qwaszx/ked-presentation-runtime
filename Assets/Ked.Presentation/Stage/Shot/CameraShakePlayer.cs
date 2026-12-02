@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -15,7 +14,7 @@ public sealed class CameraShakePlayer
 {
     private readonly RectTransform _node;
 
-    private Tween _tween;
+    private CommandTween _tween;
 
     public CameraShakePlayer(RectTransform shakeNode)
     {
@@ -32,12 +31,14 @@ public sealed class CameraShakePlayer
         if (clip == null || !(clip.Duration > 0f) || clip.Channels == null || clip.Channels.Length == 0)
             return;
 
-        _tween = DOTween
-            .To(() => 0f, seconds => Apply(clip, intensity, seconds), clip.Duration, clip.Duration)
-            .SetEase(Ease.Linear)
-            .SetTarget(_node)
-            .SetUpdate(true)
-            .OnComplete(() =>
+        // 곧은 시간 — 진행도 × 길이가 클립의 시각(초)이다.
+        float duration = clip.Duration;
+
+        _tween = CommandTweens.Play(
+            _node,
+            duration,
+            progress => Apply(clip, intensity, progress * duration),
+            () =>
             {
                 _tween = null;
                 ResetNode();
@@ -47,7 +48,7 @@ public sealed class CameraShakePlayer
     /// <summary>지금 흔들림을 끊고 노드를 항등으로 돌린다. 압축 · 스텝 경계 · 장면 경계.</summary>
     public void Stop()
     {
-        _tween?.Kill(false);
+        _tween?.Stop();
         _tween = null;
 
         ResetNode();

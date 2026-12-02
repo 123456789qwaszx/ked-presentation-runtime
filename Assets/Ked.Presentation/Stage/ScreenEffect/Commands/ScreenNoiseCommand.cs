@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -15,7 +15,7 @@ public sealed class ScreenNoiseCommandSpec : CommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.35f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 // 노이즈 의도를 프리셋에서 계산해 넘기기만 한다 — 전환은 컨트롤러가 소유한다.

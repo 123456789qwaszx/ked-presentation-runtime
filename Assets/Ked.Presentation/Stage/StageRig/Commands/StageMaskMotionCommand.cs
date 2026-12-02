@@ -1,5 +1,5 @@
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [System.Serializable]
@@ -114,7 +114,7 @@ public sealed class StageMaskMotionCommand : CommandBase
             edgeThickness = 4f,
             hideEdgeOnComplete = false,
             duration = 0.45f,
-            ease = Ease.OutCubic,
+            ease = EaseKind.OutCubic,
             rubberMode = StageMaskRubberMode.None,
             irisAspect = 1f,
             irisSegments = 64,

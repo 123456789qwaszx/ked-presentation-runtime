@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +23,7 @@ public sealed class SetEmotionPortraitWipeCommandSpecCharR : CharacterRigCommand
     [Range(0f, 2f)]
     public float duration = 0.38f;
 
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 
     [Header("Sizing Policy")]
     public CharRigImageSizingMode sizingMode = CharRigImageSizingMode.SourcePixels;
@@ -41,7 +41,6 @@ public sealed class SetEmotionPortraitWipeCommandCharR : CommandBase
     private CanvasGroup _overlayCanvasGroup;
 
     private Sprite _targetSprite;
-    private Sequence _seq;
 
     private bool _resolveAttempted;
     private bool _hasResolvedTargetSprite;
@@ -66,7 +65,7 @@ public sealed class SetEmotionPortraitWipeCommandCharR : CommandBase
         => CompleteInFlight(rig.CharacterPortraitSpriteOverlay_Root);
 
     private static void CompleteInFlight(RectTransform overlayRoot)
-        => overlayRoot.DOKill(true);
+        => CommandTweens.Complete(overlayRoot);
 
     protected override IEnumerator ExecuteInner(CommandRunScope scope)
     {
@@ -84,24 +83,38 @@ public sealed class SetEmotionPortraitWipeCommandCharR : CommandBase
             yield break;
         }
 
-        _seq = DOTween.Sequence()
-            .SetUpdate(true)
-            .SetTarget(_overlayRoot);
+        // 트윈 하나가 두 구간을 돈다 — 앞 절반에 위 겹이 덮고(0 → 1), 덮은 순간 밑장을 갈고, 뒤 절반에 걷는다(1 → 0).
+        // 구간마다 길이는 duration, 곡선은 스펙의 이징이다.
+        EaseKind ease = _spec.ease;
+        bool swapped = false;
 
-        _seq.Append(CreateOverlayTween(0f, 1f));
+        CommandTween tween = CommandTweens.Play(
+            _overlayRoot,
+            _spec.duration * 2f,
+            progress =>
+            {
+                if (progress < 0.5f)
+                {
+                    ApplyOverlayCoverage(EaseFunctions.Evaluate(ease, progress * 2f));
+                    return;
+                }
 
-        _seq.AppendCallback(() =>
-        {
-            _portraitImage.sprite = _targetSprite;
-            ApplySizing(_portraitImage, _targetSprite);
-        });
+                if (!swapped)
+                {
+                    swapped = true;
+                    _portraitImage.sprite = _targetSprite;
+                    ApplySizing(_portraitImage, _targetSprite);
+                }
 
-        _seq.Append(CreateOverlayTween(1f, 0f));
-
-        _seq.OnComplete(CommitFinalState);
+                ApplyOverlayCoverage(1f - EaseFunctions.Evaluate(ease, (progress - 0.5f) * 2f));
+            },
+            CommitFinalState);
 
         if (_spec.wait)
-            yield return _seq.WaitForCompletion();
+        {
+            while (tween.IsActive)
+                yield return null;
+        }
     }
 
     protected override void OnSkip()
@@ -156,11 +169,6 @@ public sealed class SetEmotionPortraitWipeCommandCharR : CommandBase
     }
 
     // 위 겹은 밑장의 형제라 초상 α를 물려받지 않는다 — 덮은 정도에 초상 α를 곱해 따라간다.
-    private Tween CreateOverlayTween(float from, float to)
-        => DOTween
-            .To(() => from, ApplyOverlayCoverage, to, _spec.duration)
-            .SetEase(_spec.ease);
-
     private void ApplyOverlayCoverage(float coverage)
         => _overlayCanvasGroup.alpha = coverage * _portraitCanvasGroup.alpha;
 

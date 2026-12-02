@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [CreateAssetMenu(
@@ -21,8 +21,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
         [Min(0f)] public float attackDuration;
         [Min(0f)] public float holdDuration;
         [Min(0f)] public float releaseDuration;
-        public Ease attackEase;
-        public Ease releaseEase;
+        public EaseKind attackEase;
+        public EaseKind releaseEase;
     }
 
     [SerializeField] private List<Entry> entries = new();
@@ -92,8 +92,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
                 attackDuration = 0f,
                 holdDuration = 0f,
                 releaseDuration = 0f,
-                attackEase = Ease.OutCubic,
-                releaseEase = Ease.OutCubic
+                attackEase = EaseKind.OutCubic,
+                releaseEase = EaseKind.OutCubic
             },
             new()
             {
@@ -103,8 +103,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
                 attackDuration = 0.02f,
                 holdDuration = 0.01f,
                 releaseDuration = 0.16f,
-                attackEase = Ease.OutCubic,
-                releaseEase = Ease.OutCubic
+                attackEase = EaseKind.OutCubic,
+                releaseEase = EaseKind.OutCubic
             },
             new()
             {
@@ -114,8 +114,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
                 attackDuration = 0.06f,
                 holdDuration = 0.02f,
                 releaseDuration = 0.30f,
-                attackEase = Ease.OutCubic,
-                releaseEase = Ease.OutCubic
+                attackEase = EaseKind.OutCubic,
+                releaseEase = EaseKind.OutCubic
             },
             new()
             {
@@ -125,8 +125,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
                 attackDuration = 0.015f,
                 holdDuration = 0.015f,
                 releaseDuration = 0.18f,
-                attackEase = Ease.OutCubic,
-                releaseEase = Ease.OutCubic
+                attackEase = EaseKind.OutCubic,
+                releaseEase = EaseKind.OutCubic
             },
             new()
             {
@@ -136,8 +136,8 @@ public sealed class ScreenFlashPresetDBSO : ScriptableObject
                 attackDuration = 0.01f,
                 holdDuration = 0f,
                 releaseDuration = 0.10f,
-                attackEase = Ease.OutQuad,
-                releaseEase = Ease.OutCubic
+                attackEase = EaseKind.OutQuad,
+                releaseEase = EaseKind.OutCubic
             },
         };
     }

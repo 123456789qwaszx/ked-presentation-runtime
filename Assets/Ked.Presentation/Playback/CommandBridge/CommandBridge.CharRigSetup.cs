@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -134,7 +133,7 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueRotateBySpec(string roleKey, float degree, string durationToken, string easeToken)
     {
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
 
         Collect(new RotateToCommandSpecCharR
         {
@@ -151,7 +150,7 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueRotateResetSpec(string roleKey, string durationToken, string easeToken)
     {
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
 
         Collect(new RotateToCommandSpecCharR
         {
@@ -169,7 +168,7 @@ public sealed partial class StageCommandBridge
     // 그 커맨드는 되살리지 않았다 — 여기서는 RotateTo의 절대 모드로 선다.
     private void EnqueuePortraitRotateToSpec(string roleKey, float degree, string durationToken, string easeToken)
     {
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
 
         Collect(new RotateToCommandSpecCharR
         {

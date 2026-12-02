@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -32,8 +31,8 @@ public sealed class StageCutInSlot
 
     public bool IsPlayingMotion => _motion != null;
 
-    // 에디트 모드(빌더 · 테스트)에서 DOTween을 깨우지 않으려고 DOTween.Kill(target) 대신 이 참조로 끊는다.
-    private Tween _motion;
+    // 창 모션은 이 슬롯이 하나만 소유한다 — 대상(창)으로 찾지 않고 이 참조로 확정하고 끊는다.
+    private CommandTween _motion;
 
     // 흰 덮개 · 창의 불투명도 — 쓰는 모션이 처음 올 때 세운다. 쓰지 않는 무대에는 없다.
     private StageCutInFlashGraphic _flash;
@@ -121,12 +120,12 @@ public sealed class StageCutInSlot
 
         WriteAt(0f);
 
-        _motion = DOTween
-            .To(() => 0f, seconds => WriteAt(seconds), duration, duration)
-            .SetEase(Ease.Linear)
-            .SetUpdate(true)
-            .SetTarget(Window)
-            .OnComplete(() =>
+        // 곧은 시간 — 진행도 × 길이가 흰빛의 시각(초)이다.
+        _motion = CommandTweens.Play(
+            Window,
+            duration,
+            progress => WriteAt(progress * duration),
+            () =>
             {
                 _motion = null;
 
@@ -162,12 +161,11 @@ public sealed class StageCutInSlot
         CanvasGroup group = EnsureGroup();
         group.alpha = 1f;
 
-        _motion = DOTween
-            .To(() => 1f, alpha => group.alpha = alpha, 0f, seconds)
-            .SetEase(Ease.Linear)
-            .SetUpdate(true)
-            .SetTarget(Window)
-            .OnComplete(() =>
+        _motion = CommandTweens.Play(
+            Window,
+            seconds,
+            progress => group.alpha = 1f - progress,
+            () =>
             {
                 _motion = null;
                 SetClosed();
@@ -184,7 +182,7 @@ public sealed class StageCutInSlot
     /// <summary>중립 — 창 항등. 마스크는 건드리지 않는다(부른 쪽이 정한다).</summary>
     public void Reset()
     {
-        _motion?.Kill(false);
+        _motion?.Stop();
         _motion = null;
 
         // 다시 묶인 슬롯(빌더가 새로 만든다)은 앞 슬롯이 세운 덮개 · 불투명도를 모른다 — 창에서 되찾아 함께 중립으로.
@@ -323,7 +321,7 @@ public sealed class StageCutInSlot
     }
 
     // 앞 모션을 끝값으로 확정한다(OnComplete가 돈다). 없으면 아무것도 안 한다.
-    private void CompleteMotion() => _motion?.Kill(true);
+    private void CompleteMotion() => _motion?.Complete();
 
     // 시작값은 창의 지금 값(열기는 Layout이 세운 1 · 0), 끝값은 클립의 마지막 키.
     private void PlayMotion(MotionClip clip, Action onEnd)
@@ -338,12 +336,14 @@ public sealed class StageCutInSlot
             return;
         }
 
-        _motion = DOTween
-            .To(() => 0f, seconds => WriteAt(clip, startScale, startEuler, seconds), clip.Duration, clip.Duration)
-            .SetEase(Ease.Linear)
-            .SetUpdate(true)
-            .SetTarget(Window)
-            .OnComplete(() =>
+        // 곧은 시간 — 진행도 × 길이가 클립의 시각(초)이다.
+        float duration = clip.Duration;
+
+        _motion = CommandTweens.Play(
+            Window,
+            duration,
+            progress => WriteAt(clip, startScale, startEuler, progress * duration),
+            () =>
             {
                 _motion = null;
                 WriteEnd(clip, startScale, startEuler);

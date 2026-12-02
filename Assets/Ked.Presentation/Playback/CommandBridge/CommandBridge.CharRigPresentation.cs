@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -59,7 +58,7 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueScaleSpec(string roleKey, float xyValue, string durationToken, string easeToken)
     {
-        Ease ease = YarnEaseParser.Parse(easeToken);
+        EaseKind ease = YarnEaseParser.Parse(easeToken);
 
         Collect(new ScaleToCommandSpecCharR
         {

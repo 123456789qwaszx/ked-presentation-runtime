@@ -1,5 +1,5 @@
 using System;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -15,7 +15,7 @@ public sealed class FadeCommandSpecCharR : CharacterRigCommandSpecBase
     [Tooltip("페이드 시간(초). 0 이하이면 즉시 스냅합니다.")]
     public float duration = 0.4f;
 
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 /// <summary>
@@ -46,14 +46,16 @@ public sealed class FadeCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _group.DOKill(true);
+        CommandTweens.Complete(_group);
     }
 
-    protected override Tween CreateTween(float duration)
-        => _group
-            .DOFade(_spec.targetAlpha, duration)
-            .SetEase(_spec.ease)
-            .SetTarget(_group);
+    protected override CommandTween CreateTween(float duration)
+    {
+        float from = _group.alpha;
+        float to = _spec.targetAlpha;
+
+        return EasedTween.Play(_group, duration, _spec.ease, t => _group.alpha = Mathf.LerpUnclamped(from, to, t));
+    }
 
     protected override void OnCommitFinalState()
     {

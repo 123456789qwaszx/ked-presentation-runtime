@@ -1,5 +1,5 @@
 using System;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
@@ -200,15 +200,15 @@ public sealed class RigVisualEffectController : IDisposable
         MarkMaterialDirty();
     }
 
-    public void FollowStyle(in Style style, float duration, Ease ease) => _styleTransition.Follow(style, duration, ease);
+    public void FollowStyle(in Style style, float duration, EaseKind ease) => _styleTransition.Follow(style, duration, ease);
     public void SnapStyle(in Style style) => _styleTransition.Snap(style);
     public void AccelerateStyle(float speedUpMultiplier) => _styleTransition.Accelerate(speedUpMultiplier);
 
-    public void FollowFocusBlur(float blur, float duration, Ease ease) => _focusBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
+    public void FollowFocusBlur(float blur, float duration, EaseKind ease) => _focusBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
     public void SnapFocusBlur(float blur) => _focusBlurTransition.Snap(Mathf.Clamp01(blur));
     public void AccelerateFocusBlur(float speedUpMultiplier) => _focusBlurTransition.Accelerate(speedUpMultiplier);
 
-    public void FollowLayerBlur(float blur, float duration, Ease ease) => _layerBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
+    public void FollowLayerBlur(float blur, float duration, EaseKind ease) => _layerBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
     public void SnapLayerBlur(float blur) => _layerBlurTransition.Snap(Mathf.Clamp01(blur));
     public void AccelerateLayerBlur(float speedUpMultiplier) => _layerBlurTransition.Accelerate(speedUpMultiplier);
 
@@ -274,7 +274,7 @@ public sealed class RigVisualEffectController : IDisposable
         _styleTransition.Stop();
         _focusBlurTransition.Stop();
         _layerBlurTransition.Stop();
-        DOTween.Kill(this, false);
+        CommandTweens.Stop(this);
 
         if (_runtimeMaterial != null)
         {

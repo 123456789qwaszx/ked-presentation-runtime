@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -22,7 +21,7 @@ public class RotateToCommandSpecCharR : CharacterRigCommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.4f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 public sealed class RotateToCommandCharR : ClaimTweenCommandBase
@@ -54,7 +53,7 @@ public sealed class RotateToCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _rect.DOKill(true);
+        CommandTweens.Complete(_rect);
 
         if (_spec.overrideFromEuler)
             _rect.localEulerAngles = _spec.fromEuler;
@@ -69,13 +68,34 @@ public sealed class RotateToCommandCharR : ClaimTweenCommandBase
         _targetEuler = target.Value.ToUnity();
     }
 
-    protected override Tween CreateTween(float duration)
-        => _rect
-            .DOLocalRotate(_targetEuler, duration, RotateMode.Fast)
-            .SetEase(_spec.ease)
-            .SetTarget(_rect);
+    // 가까운 쪽으로 돈다 — 축마다 180°를 넘는 변화는 반대로 돈다. 도는 동안은 시작값 + 변화 × 진행도를 쓰고, 끝값은 확정이 쓴다.
+    protected override CommandTween CreateTween(float duration)
+    {
+        Vector3 from = _rect.localEulerAngles;
+
+        Vector3 change = new(
+            ShortestChange(from.x, _targetEuler.x),
+            ShortestChange(from.y, _targetEuler.y),
+            ShortestChange(from.z, _targetEuler.z));
+
+        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.localEulerAngles = from + change * t);
+    }
 
     protected override void OnCommitFinalState()
         => _rect.localEulerAngles = _targetEuler;
+
+    private static float ShortestChange(float from, float to)
+    {
+        if (to > 360f)
+            to %= 360f;
+
+        float change = to - from;
+        float size = Mathf.Abs(change);
+
+        if (size > 180f)
+            change = change > 0f ? -(360f - size) : 360f - size;
+
+        return change;
+    }
 
 }

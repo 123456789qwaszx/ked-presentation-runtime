@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -122,7 +121,7 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
     /// intent에서 axes의 값만 읽어 그 축들을 다시 조준한다. 나머지 축은 건드리지 않는다.
     /// 이미 그 자리인 축은 전환을 만들지 않는다 — 기다리는 커맨드가 빈 전환을 기다리지 않게.
     /// </summary>
-    public void Follow(in PresentationIntentState intent, ShotAxes axes, float duration, Ease ease)
+    public void Follow(in PresentationIntentState intent, ShotAxes axes, float duration, EaseKind ease)
     {
         for (int i = 0; i < _axes.Length; i++)
         {
@@ -184,7 +183,7 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
     private interface IAxis
     {
         bool IsTransitioning { get; }
-        void Follow(in PresentationIntentState intent, float duration, Ease ease);
+        void Follow(in PresentationIntentState intent, float duration, EaseKind ease);
         void Snap(in PresentationIntentState intent);
         void Accelerate(float speedUp);
         void WriteIntentTo(ref PresentationIntentState state);
@@ -222,7 +221,7 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
 
         public bool IsTransitioning => _transition.IsTransitioning;
 
-        public void Follow(in PresentationIntentState intent, float duration, Ease ease)
+        public void Follow(in PresentationIntentState intent, float duration, EaseKind ease)
         {
             T target = _read(intent);
 

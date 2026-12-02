@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -24,7 +23,7 @@ public class MoveByCommandSpecCharR : CharacterRigCommandSpecBase
     [Tooltip("트윈 시간. <= 0이면 즉시 dest로 스냅")]
     public float duration = 0.4f;
 
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 public sealed class MoveByCommandCharR : ClaimTweenCommandBase
@@ -56,7 +55,7 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _rect.DOKill(true);
+        CommandTweens.Complete(_rect);
         _startPos = _rect.anchoredPosition;
 
         NodeTarget target = RigTargets.MoveBy(_rect, _spec, _startPos);
@@ -64,11 +63,12 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
         _destPos = target.Value.XY.ToUnity();
     }
 
-    protected override Tween CreateTween(float duration)
-        => _rect
-            .DOAnchorPos(_destPos, duration)
-            .SetEase(_spec.ease)
-            .SetTarget(_rect);
+    protected override CommandTween CreateTween(float duration)
+    {
+        Vector2 from = _rect.anchoredPosition;
+
+        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.anchoredPosition = Vector2.LerpUnclamped(from, _destPos, t));
+    }
 
     protected override void OnCommitFinalState()
         => _rect.anchoredPosition = _destPos;

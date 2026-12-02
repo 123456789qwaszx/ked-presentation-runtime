@@ -1,4 +1,3 @@
-using DG.Tweening;
 using UnityEngine;
 
 // 재생의 시계 — 연출 · 글 · 줄의 간격 · 이모지가 함께 읽는 배율 하나(docs/PLAN_playback-clock.md).
@@ -7,9 +6,8 @@ using UnityEngine;
 // 재생의 시간은 유니티의 시간 배율(Time.timeScale)과 떨어져 있다 — 게임이 그것을 무엇에 쓰든 재생은 제 박자로 돈다.
 // 그래서 배율도 여기 따로 둔다. 바꾸는 곳은 한 군데다(PlaybackFeatureController).
 //
-// 연출의 트윈은 모두 유니티의 시간 배율과 떨어진 트윈(SetUpdate(true))이라, DOTween이 그런 트윈에만 거는
-// 전체 배율(DOTween.unscaledTimeScale)로 맞춘다 — 트윈을 만드는 곳마다 배율을 넘기지 않는다.
-// 이 값은 전역이다: 게임이 UI에 같은 종류의 트윈을 쓰면 그것도 함께 느려진다. 그때는 트윈마다 배율을 준다.
+// 연출의 트윈도 이 시계로 돈다 — 호스트의 Update가 프레임마다 CommandTweens.Tick(DeltaTime)을 부른다.
+// 배율은 넘기는 초에 이미 들어 있어, 트윈을 만드는 곳마다 배율을 넘기지 않는다. 재생 밖의 것(게임의 UI)은 느려지지 않는다.
 public sealed class PlaybackClock
 {
     public const float NormalRate = 1f;
@@ -38,6 +36,5 @@ public sealed class PlaybackClock
         _realAtRateChange = Time.unscaledTimeAsDouble;
 
         Rate = Mathf.Clamp(rate, MinRate, NormalRate);
-        DOTween.unscaledTimeScale = Rate;
     }
 }

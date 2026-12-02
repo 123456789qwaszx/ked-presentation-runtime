@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -90,7 +90,7 @@ public sealed class ScreenFlashCommand : CommandBase
             0.02f,
             0.01f,
             0.16f,
-            Ease.OutCubic,
-            Ease.OutCubic);
+            EaseKind.OutCubic,
+            EaseKind.OutCubic);
     }
 }

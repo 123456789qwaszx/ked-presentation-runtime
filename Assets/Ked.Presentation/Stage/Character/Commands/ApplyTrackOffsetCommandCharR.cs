@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using DG.Tweening;
 using UnityEngine;
 
 [Serializable]
@@ -70,7 +69,7 @@ public sealed class ApplyTrackOffsetCommandCharR : CommandBase
         if (_spec.resetCharTrack)
             ResetRect(_rigRefs.CharSlot_Track);
 
-        _rect.DOKill(true);
+        CommandTweens.Complete(_rect);
 
         if (_spec.applyFromZero)
             _rect.anchoredPosition = Vector2.zero;
@@ -80,7 +79,7 @@ public sealed class ApplyTrackOffsetCommandCharR : CommandBase
     
     private static void ResetRect(RectTransform rect)
     {
-        rect.DOKill(true);
+        CommandTweens.Complete(rect);
         rect.anchoredPosition = Vector2.zero;
     }
 }

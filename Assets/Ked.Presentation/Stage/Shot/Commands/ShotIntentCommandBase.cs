@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -10,7 +10,7 @@ public abstract class ShotIntentCommandSpecBase : CommandSpecBase
     [Tooltip("0 이하이면 즉시 스냅합니다.")]
     public float duration = 0.45f;
 
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 // 샷 커맨드는 다음 의도를 계산해 넘기기만 한다 — 전환은 PresentationShotResponseSystem이 소유한다.

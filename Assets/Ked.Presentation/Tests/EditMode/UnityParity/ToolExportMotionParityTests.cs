@@ -22,7 +22,7 @@ namespace Ked.Presentation.Tests.UnityParity
     ///
     /// 툴 쪽(StageParityTests, CI)은 같은 표를 툴 미리보기·반입 코어 리듀서로 지킨다. 여기서만 볼 수 있는 것은
     /// 런타임 로더(MotionLibrary — JsonUtility)와 런타임 리그 스키마(CharacterRigSchema)다.
-    /// 시간에 따른 재생(MotionCommandCharR · DOTween)은 플레이모드라 여기서 보지 않는다.
+    /// 시간에 따른 재생(MotionCommandCharR · CommandTweens)은 플레이모드라 여기서 보지 않는다.
     /// </summary>
     public sealed class ToolExportMotionParityTests
     {

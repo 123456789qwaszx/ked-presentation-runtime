@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -196,7 +195,7 @@ public sealed class SetAnchorCommandCharR : CommandBase
 
     private void KillTweenAndClearPlacementTarget(RectTransform rect)
     {
-        rect.DOKill(true);
+        CommandTweens.Complete(rect);
 
         ClearPlacementTarget(rect);
     }

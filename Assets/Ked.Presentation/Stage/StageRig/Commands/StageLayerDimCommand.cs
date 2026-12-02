@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -26,7 +25,7 @@ public sealed class StageLayerDimCommandSpec : CommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.3f;
-    public Ease ease = Ease.Linear;
+    public EaseKind ease = EaseKind.Linear;
 }
 
 // 어둡게 — 무대 리그의 층마다 선 어둡기 판(StageLayerDimController)의 세기를 쓴다(docs/PLAN_screen-cover.md §3.2).

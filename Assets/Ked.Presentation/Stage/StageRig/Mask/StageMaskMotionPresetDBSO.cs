@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [CreateAssetMenu(
@@ -61,7 +61,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
 
         [Header("Tween")]
         public float duration;
-        public Ease ease;
+        public EaseKind ease;
 
         [Header("Rubber")]
         public StageMaskRubberMode rubberMode;
@@ -136,7 +136,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Leading,
                 edgeColor = new Color(1f, 1f, 1f, 0.92f), edgeThickness = 6f,
                 hideEdgeOnComplete = false,
-                duration = 0.65f, ease = Ease.OutCubic,
+                duration = 0.65f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.OvershootEnd,
                 overshootPixels = 72f, overshootStart = 0.72f,
             },
@@ -150,7 +150,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Leading,
                 edgeColor = new Color(1f, 1f, 1f, 0.86f), edgeThickness = 6f,
                 hideEdgeOnComplete = true,
-                duration = 0.45f, ease = Ease.InCubic,
+                duration = 0.45f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.PullStart,
                 pullPixels = 24f, pullEnd = 0.28f,
             },
@@ -165,7 +165,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.82f), edgeThickness = 4f,
                 hideEdgeOnComplete = false,
-                duration = 0.45f, ease = Ease.OutCubic,
+                duration = 0.45f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -179,7 +179,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.72f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.34f, ease = Ease.InCubic,
+                duration = 0.34f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -191,7 +191,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.82f), edgeThickness = 4f,
                 hideEdgeOnComplete = false,
-                duration = 0.45f, ease = Ease.OutCubic,
+                duration = 0.45f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.OvershootEnd,
                 overshootPixels = 48f, overshootStart = 0.74f,
             },
@@ -204,7 +204,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.72f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.34f, ease = Ease.InCubic,
+                duration = 0.34f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.PullStart,
                 pullPixels = 18f, pullEnd = 0.25f,
             },
@@ -219,7 +219,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.78f), edgeThickness = 4f,
                 hideEdgeOnComplete = false,
-                duration = 0.42f, ease = Ease.OutCubic,
+                duration = 0.42f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -233,7 +233,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.72f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.32f, ease = Ease.InCubic,
+                duration = 0.32f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -245,7 +245,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.78f), edgeThickness = 4f,
                 hideEdgeOnComplete = false,
-                duration = 0.42f, ease = Ease.OutCubic,
+                duration = 0.42f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.OvershootEnd,
                 overshootPixels = 42f, overshootStart = 0.72f,
             },
@@ -258,7 +258,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.72f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.32f, ease = Ease.InCubic,
+                duration = 0.32f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.PullStart,
                 pullPixels = 18f, pullEnd = 0.25f,
             },
@@ -272,7 +272,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.88f), edgeThickness = 5f,
                 hideEdgeOnComplete = false,
-                duration = 0.38f, ease = Ease.OutQuart,
+                duration = 0.38f, ease = EaseKind.OutQuart,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -285,7 +285,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.78f), edgeThickness = 5f,
                 hideEdgeOnComplete = true,
-                duration = 0.28f, ease = Ease.InQuart,
+                duration = 0.28f, ease = EaseKind.InQuart,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -298,7 +298,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Outline,
                 edgeColor = new Color(1f, 1f, 1f, 0.66f), edgeThickness = 3f,
                 hideEdgeOnComplete = true,
-                duration = 0.5f, ease = Ease.OutCubic,
+                duration = 0.5f, ease = EaseKind.OutCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -311,7 +311,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Outline,
                 edgeColor = new Color(1f, 1f, 1f, 0.66f), edgeThickness = 3f,
                 hideEdgeOnComplete = true,
-                duration = 0.42f, ease = Ease.InCubic,
+                duration = 0.42f, ease = EaseKind.InCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -325,7 +325,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.32f), edgeThickness = 2f,
                 hideEdgeOnComplete = true,
-                duration = 0.85f, ease = Ease.InOutCubic,
+                duration = 0.85f, ease = EaseKind.InOutCubic,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -339,7 +339,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Both,
                 edgeColor = new Color(1f, 1f, 1f, 0.32f), edgeThickness = 2f,
                 hideEdgeOnComplete = true,
-                duration = 0.65f, ease = Ease.InOutCubic,
+                duration = 0.65f, ease = EaseKind.InOutCubic,
                 fullVisibleOnComplete = true,
                 rubberMode = StageMaskRubberMode.None,
             },
@@ -352,7 +352,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Leading,  // 쓸고 지나가는 단일 날
                 edgeColor = new Color(1f, 1f, 1f, 0.4f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.4f, ease = Ease.Linear,
+                duration = 0.4f, ease = EaseKind.Linear,
                 rubberMode = StageMaskRubberMode.None,
             },
             new()
@@ -364,7 +364,7 @@ public sealed class StageMaskMotionPresetDBSO : ScriptableObject
                 showEdge = true, edgeMode = StageMaskEdgeMode.Leading,
                 edgeColor = new Color(1f, 1f, 1f, 0.4f), edgeThickness = 4f,
                 hideEdgeOnComplete = true,
-                duration = 0.4f, ease = Ease.Linear,
+                duration = 0.4f, ease = EaseKind.Linear,
                 fullVisibleOnComplete = true,
                 rubberMode = StageMaskRubberMode.None,
             },

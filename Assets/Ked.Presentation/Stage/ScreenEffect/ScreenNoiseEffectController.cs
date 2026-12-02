@@ -1,4 +1,4 @@
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -172,7 +172,7 @@ public sealed class ScreenNoiseEffectController :
         ApplyMaterialValues();
     }
 
-    public void Follow(in State intent, float duration, Ease ease) => Transition.Follow(intent, duration, ease);
+    public void Follow(in State intent, float duration, EaseKind ease) => Transition.Follow(intent, duration, ease);
 
     public void Snap(in State intent) => Transition.Snap(intent);
 

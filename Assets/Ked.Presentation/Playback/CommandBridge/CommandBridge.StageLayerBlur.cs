@@ -44,7 +44,7 @@ public sealed partial class StageCommandBridge
             layerDepth = all ? StageLayerLabels.Close : StageKeyParser.ParseLayerDepth(layerKey),
             amount = Mathf.Clamp01(amount),
             duration = YarnDurationParser.Parse(durationToken),
-            ease = YarnEaseParser.Parse(easeToken, DG.Tweening.Ease.Linear),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
     }
 
@@ -55,7 +55,7 @@ public sealed partial class StageCommandBridge
             resetAll = true,
             amount = 0f,
             duration = YarnDurationParser.Parse(durationToken),
-            ease = YarnEaseParser.Parse(easeToken, DG.Tweening.Ease.Linear),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
     }
 

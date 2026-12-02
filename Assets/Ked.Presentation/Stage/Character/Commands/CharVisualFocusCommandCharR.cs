@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -15,7 +15,7 @@ public sealed class CharVisualFocusCommandSpecCharR : CharacterRigCommandSpecBas
 
     [Header("Tween")]
     public float duration = 0.25f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 // char_visual — 프리셋으로 그 리그의 모양(어둡게·림·자체 블러) 의도를 계산해 넘기기만 한다.

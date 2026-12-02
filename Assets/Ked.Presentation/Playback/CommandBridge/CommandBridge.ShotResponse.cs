@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 

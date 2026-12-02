@@ -1,6 +1,6 @@
 using System;
 using System.Collections;
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 
 [Serializable]
@@ -19,7 +19,7 @@ public sealed class StageLayerBlurCommandSpec : CommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.8f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 /// <summary>

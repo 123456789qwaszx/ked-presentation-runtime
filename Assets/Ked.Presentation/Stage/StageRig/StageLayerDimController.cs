@@ -1,4 +1,4 @@
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -46,7 +46,7 @@ public sealed class StageLayerDimController : MonoBehaviour
         Apply(_amount);
     }
 
-    public void Follow(float amount, float duration, Ease ease) => Transition.Follow(Mathf.Clamp01(amount), duration, ease);
+    public void Follow(float amount, float duration, EaseKind ease) => Transition.Follow(Mathf.Clamp01(amount), duration, ease);
 
     public void Snap(float amount) => Transition.Snap(Mathf.Clamp01(amount));
 

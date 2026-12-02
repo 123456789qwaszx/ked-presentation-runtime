@@ -1,4 +1,3 @@
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -85,7 +84,7 @@ public sealed partial class StageCommandBridge
             useAbsolutePosition = false,
             delta = new Vector2(ParseSignedUnit(xToken), ParseSignedUnit(yToken)),
             duration = YarnDurationParser.Parse(durationToken, BackgroundDefaultDurationSeconds),
-            ease = Ease.OutCubic
+            ease = EaseKind.OutCubic
         });
 
     private void EnqueueScaleBackgroundDslSpec(string rigKey, float scale, string durationToken)

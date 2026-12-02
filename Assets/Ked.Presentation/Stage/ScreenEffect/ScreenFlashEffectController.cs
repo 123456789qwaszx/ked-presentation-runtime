@@ -1,4 +1,4 @@
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,8 +17,8 @@ public sealed class ScreenFlashEffectController :
         public readonly float AttackDuration;
         public readonly float HoldDuration;
         public readonly float ReleaseDuration;
-        public readonly Ease AttackEase;
-        public readonly Ease ReleaseEase;
+        public readonly EaseKind AttackEase;
+        public readonly EaseKind ReleaseEase;
 
         public Pulse(
             Color color,
@@ -26,8 +26,8 @@ public sealed class ScreenFlashEffectController :
             float attackDuration,
             float holdDuration,
             float releaseDuration,
-            Ease attackEase,
-            Ease releaseEase)
+            EaseKind attackEase,
+            EaseKind releaseEase)
         {
             Color = color;
             Amount = Mathf.Clamp01(amount);
@@ -55,7 +55,7 @@ public sealed class ScreenFlashEffectController :
     private float _flashAmount;
     private Color _flashColor;
 
-    private Sequence _pulse;
+    private CommandTween _pulse;
 
     private static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
     private static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
@@ -139,45 +139,38 @@ public sealed class ScreenFlashEffectController :
             pulse.ReleaseDuration <= 0f)
             return;
 
-        Sequence sequence = DOTween.Sequence()
-            .SetTarget(this)
-            .SetUpdate(true);
+        // 트윈 하나가 세 구간을 돈다 — 오름(0 → 세기) · 머묾(세기) · 내림(세기 → 0). 길이가 0인 구간은 건너뛴다.
+        float attack = pulse.AttackDuration;
+        float hold = pulse.HoldDuration;
+        float release = pulse.ReleaseDuration;
+        float total = attack + hold + release;
 
-        if (pulse.AttackDuration > 0f)
-        {
-            sequence.Append(DOTween.To(
-                    () => _flashAmount,
-                    value => ApplyImmediate(value, color),
-                    pulse.Amount,
-                    pulse.AttackDuration)
-                .SetEase(pulse.AttackEase));
-        }
-        else
-        {
-            float amount = pulse.Amount;
-            sequence.AppendCallback(() => ApplyImmediate(amount, color));
-        }
+        float peak = pulse.Amount;
+        EaseKind attackEase = pulse.AttackEase;
+        EaseKind releaseEase = pulse.ReleaseEase;
 
-        if (pulse.HoldDuration > 0f)
-            sequence.AppendInterval(pulse.HoldDuration);
+        _pulse = CommandTweens.Play(
+            this,
+            total,
+            progress =>
+            {
+                float seconds = progress * total;
+                float amount;
 
-        if (pulse.ReleaseDuration > 0f)
-        {
-            sequence.Append(DOTween.To(
-                    () => _flashAmount,
-                    value => ApplyImmediate(value, color),
-                    0f,
-                    pulse.ReleaseDuration)
-                .SetEase(pulse.ReleaseEase));
-        }
+                if (seconds < attack)
+                    amount = peak * EaseFunctions.Evaluate(attackEase, seconds / attack);
+                else if (seconds < attack + hold || release <= 0f)
+                    amount = peak;
+                else
+                    amount = peak * (1f - EaseFunctions.Evaluate(releaseEase, Mathf.Clamp01((seconds - attack - hold) / release)));
 
-        sequence.OnComplete(() =>
-        {
-            _pulse = null;
-            ApplyImmediate(0f, color);
-        });
-
-        _pulse = sequence;
+                ApplyImmediate(amount, color);
+            },
+            () =>
+            {
+                _pulse = null;
+                ApplyImmediate(0f, color);
+            });
     }
 
     // 기준 상태 — 재생 중인 플래시를 끊고 0으로.
@@ -198,7 +191,7 @@ public sealed class ScreenFlashEffectController :
 
     private void StopPulse()
     {
-        _pulse?.Kill(false);
+        _pulse?.Stop();
         _pulse = null;
     }
 

@@ -1,5 +1,4 @@
 using System;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -26,7 +25,7 @@ public sealed class SetDepthCommandSpecCharR : CharacterRigCommandSpecBase
 
     [Header("Tween")]
     public float duration = 0.4f;
-    public Ease ease = Ease.OutCubic;
+    public EaseKind ease = EaseKind.OutCubic;
 }
 
 /// <summary>
@@ -74,8 +73,8 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
 
     protected override void ClaimTarget()
     {
-        _depthYRect.DOKill(true);
-        _depthScaleRect.DOKill(true);
+        CommandTweens.Complete(_depthYRect);
+        CommandTweens.Complete(_depthScaleRect);
 
         if (_spec.useScale)
         {
@@ -104,32 +103,22 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
     }
 
     /// <summary>
-    /// 깊이는 Y와 배율이 함께 움직여야 한 몸이라, 두 트윈을 한 시퀀스로 묶는다. 시퀀스의 표적은 배율 노드다 —
-    /// Y를 건드리지 않는 size도 앞 size의 시퀀스를 끝낼 수 있게(ClaimTarget이 두 노드를 다 DOKill한다).
+    /// 깊이는 Y와 배율이 함께 움직여야 한 몸이라, 트윈 하나가 두 노드를 같은 진행도로 쓴다. 트윈의 대상은 배율 노드다 —
+    /// Y를 건드리지 않는 size도 앞 size의 트윈을 끝낼 수 있게(ClaimTarget이 두 노드를 다 확정한다).
     /// </summary>
-    protected override Tween CreateTween(float duration)
+    protected override CommandTween CreateTween(float duration)
     {
-        Sequence sequence = DOTween.Sequence()
-            .SetTarget(_depthScaleRect);
+        Vector2 fromY = _depthYRect.anchoredPosition;
+        Vector3 fromScale = _depthScaleRect.localScale;
+        Vector3 toScale = new(_destDepthScale.x, _destDepthScale.y, 1f);
 
-        if (_movesY)
+        return EasedTween.Play(_depthScaleRect, duration, _spec.ease, t =>
         {
-            sequence.Join(
-                _depthYRect
-                    .DOAnchorPos(_destDepthY, duration)
-                    .SetEase(_spec.ease)
-                    .SetUpdate(true)
-                    .SetTarget(_depthYRect));
-        }
+            if (_movesY)
+                _depthYRect.anchoredPosition = Vector2.LerpUnclamped(fromY, _destDepthY, t);
 
-        sequence.Join(
-            _depthScaleRect
-                .DOScale(new Vector3(_destDepthScale.x, _destDepthScale.y, 1f), duration)
-                .SetEase(_spec.ease)
-                .SetUpdate(true)
-                .SetTarget(_depthScaleRect));
-
-        return sequence;
+            _depthScaleRect.localScale = Vector3.LerpUnclamped(fromScale, toScale, t);
+        });
     }
 
     protected override void OnCommitFinalState()

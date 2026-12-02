@@ -3,8 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Ked.Presentation.Core",
-        "Ked.CommandExecutor",
-        "DOTween.Modules"
+        "Ked.CommandExecutor"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

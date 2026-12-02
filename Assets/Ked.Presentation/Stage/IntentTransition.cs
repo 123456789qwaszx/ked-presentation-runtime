@@ -1,5 +1,5 @@
 using System;
-using DG.Tweening;
+using Ked.Presentation.Core;
 
 // 장면 전역 의도 하나와 그것을 따라가는 전환 — 의도는 커맨드가 쓰고, 화면은 이것이 따라간다.
 // 전환은 하나뿐이다. 새 의도가 오면 지금 보이는 값에서 다시 조준한다(앞 전환을 완주시키지 않는다).
@@ -10,7 +10,7 @@ public sealed class IntentTransition<TState>
     private readonly Func<TState, TState, float, TState> _lerp;
     private readonly object _tweenTarget;
 
-    private Tween _tween;
+    private CommandTween _tween;
 
     public IntentTransition(
         TState initial,
@@ -30,7 +30,7 @@ public sealed class IntentTransition<TState>
 
     public bool IsTransitioning => _tween != null;
 
-    public void Follow(TState intent, float duration, Ease ease)
+    public void Follow(TState intent, float duration, EaseKind ease)
     {
         Intent = intent;
         Stop();
@@ -59,27 +59,27 @@ public sealed class IntentTransition<TState>
         if (_tween == null)
             return;
 
-        _tween.timeScale = speedUp;
+        _tween.Speed = speedUp;
     }
 
     // 확정 없이 지금 자리에서 멈춘다.
     public void Stop()
     {
-        _tween?.Kill(false);
+        _tween?.Stop();
         _tween = null;
     }
 
-    private void StartTween(float duration, Ease ease)
+    private void StartTween(float duration, EaseKind ease)
     {
         TState from = _readPresented();
         TState to = Intent;
 
-        _tween = DOTween
-            .To(() => 0f, t => _apply(_lerp(from, to, t)), 1f, duration)
-            .SetEase(ease)
-            .SetUpdate(true)
-            .SetTarget(_tweenTarget)
-            .OnComplete(() =>
+        _tween = EasedTween.Play(
+            _tweenTarget,
+            duration,
+            ease,
+            t => _apply(_lerp(from, to, t)),
+            () =>
             {
                 _tween = null;
                 _apply(to);

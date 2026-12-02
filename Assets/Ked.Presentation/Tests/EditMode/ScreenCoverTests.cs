@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using DG.Tweening;
 using Ked.Presentation.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -48,10 +47,10 @@ public class ScreenCoverTests
 
     // 덮기는 전경이다 — 파서가 wait를 세운다(문법 시험이 본다).
     private static ScreenCoverCommandSpec Cover(string preset, float duration)
-        => new() { wait = true, presetKey = preset, duration = duration, ease = Ease.Linear };
+        => new() { wait = true, presetKey = preset, duration = duration, ease = EaseKind.Linear };
 
     private static ScreenCoverCommandSpec Clear(float duration)
-        => new() { clear = true, duration = duration, ease = Ease.Linear };
+        => new() { clear = true, duration = duration, ease = EaseKind.Linear };
 
     // ── 리그 ─────────────────────────────────────────────────────
 
@@ -215,7 +214,7 @@ public class ScreenCoverTests
         Assert.IsTrue(spec.wait, "덮기는 다 덮일 때까지 기다린다");
         Assert.AreEqual("black", spec.presetKey);
         Assert.AreEqual(0.5f, spec.duration, 1e-4f);
-        Assert.AreEqual(Ease.Linear, spec.ease);
+        Assert.AreEqual(EaseKind.Linear, spec.ease);
     }
 
     [Test]
@@ -230,13 +229,13 @@ public class ScreenCoverTests
         ScreenCoverCommandSpec cover = (ScreenCoverCommandSpec)output[0];
         Assert.AreEqual("white", cover.presetKey);
         Assert.AreEqual(0.3f, cover.duration, 1e-4f);
-        Assert.AreEqual(Ease.OutSine, cover.ease);
+        Assert.AreEqual(EaseKind.OutSine, cover.ease);
 
         ScreenCoverCommandSpec clear = (ScreenCoverCommandSpec)output[1];
         Assert.IsTrue(clear.clear);
         Assert.IsFalse(clear.wait, "걷기는 기다리지 않는다");
         Assert.AreEqual(0.8f, clear.duration, 1e-4f);
-        Assert.AreEqual(Ease.Linear, clear.ease);
+        Assert.AreEqual(EaseKind.Linear, clear.ease);
     }
 
     // 커맨드는 안쪽 코루틴을 객체로 yield한다(CommandBase.Execute) — Unity처럼 안쪽부터 돌린다.

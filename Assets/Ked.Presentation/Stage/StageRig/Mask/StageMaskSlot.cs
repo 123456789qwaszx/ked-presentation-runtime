@@ -1,4 +1,4 @@
-using DG.Tweening;
+using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +12,7 @@ public sealed class StageMaskSlot : MonoBehaviour
     [SerializeField] private StageMaskEdgeGraphic _edgeGraphic;
     [SerializeField] private Mask _mask;
 
-    private Tween _motion;
+    private CommandTween _motion;
 
     // 씬에 저장된 테두리 — 기준으로 돌아갈 때 되쓴다. 마스크 모양의 기준은 FullRect·오프셋 0이다(씬 기본값).
     private bool _baselineCaptured;
@@ -77,25 +77,19 @@ public sealed class StageMaskSlot : MonoBehaviour
         _graphic.ShapeOffsetPixels = start;
         ApplyShapeAt(e, 0f);
 
-        _motion = DOTween
-            .To(
-                () => 0f,
-                t =>
-                {
-                    float eased = DOVirtual.EasedValue(0f, 1f, t, e.ease);
+        _motion = EasedTween.Play(
+            this,
+            duration,
+            e.ease,
+            eased =>
+            {
+                Vector2 baseOffset = Vector2.LerpUnclamped(start, dest, eased);
+                Vector2 rubberOffset = CalculateRubberOffset(e, eased, moveDir);
 
-                    Vector2 baseOffset = Vector2.LerpUnclamped(start, dest, eased);
-                    Vector2 rubberOffset = CalculateRubberOffset(e, eased, moveDir);
-
-                    _graphic.ShapeOffsetPixels = baseOffset + rubberOffset;
-                    ApplyShapeAt(e, eased);
-                },
-                1f,
-                duration)
-            .SetEase(Ease.Linear)
-            .SetUpdate(true)
-            .SetTarget(this)
-            .OnComplete(() =>
+                _graphic.ShapeOffsetPixels = baseOffset + rubberOffset;
+                ApplyShapeAt(e, eased);
+            },
+            () =>
             {
                 _motion = null;
                 ApplyMotionEnd(e);
@@ -152,7 +146,7 @@ public sealed class StageMaskSlot : MonoBehaviour
 
     public void StopMotion()
     {
-        _motion?.Kill(false);
+        _motion?.Stop();
         _motion = null;
     }
 

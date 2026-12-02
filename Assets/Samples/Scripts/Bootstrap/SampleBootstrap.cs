@@ -206,7 +206,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
 
     private void OnDestroy()
     {
-        // 느린 배속은 DOTween의 전체 배율에 걸려 있다 — 재생을 떠날 때 보통으로 되돌린다.
+        // 재생을 떠날 때 배율을 보통으로 되돌린다.
         _playbackClock.SetRate(PlaybackClock.NormalRate);
 
         _lineHost?.Dispose();
@@ -504,6 +504,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
     private void Update()
     {
         _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
+
+        // 연출의 트윈과 이모지는 재생의 시계로 돈다 — 느린 배속이면 넘기는 초가 그만큼 줄어든다.
+        // 트윈은 여기서 밀지 않으면 아무것도 움직이지 않는다(CommandTweens).
+        CommandTweens.Tick(_playbackClock.DeltaTime);
         _emojiPlayback?.Tick(_playbackClock.DeltaTime);
 
 #if UNITY_EDITOR

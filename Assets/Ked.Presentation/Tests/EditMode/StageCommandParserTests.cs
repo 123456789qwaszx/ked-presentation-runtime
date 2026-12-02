@@ -150,7 +150,7 @@ public class StageCommandParserTests
         Assert.IsFalse(size.keepY);
         Assert.AreEqual(14f, size.level, 1e-6f);
         Assert.AreEqual(1f, size.duration, 1e-6f, "30fr = 1초");
-        Assert.AreEqual(DG.Tweening.Ease.InOutCubic, size.ease);
+        Assert.AreEqual(EaseKind.InOutCubic, size.ease);
         Assert.AreEqual(CharacterRigNode.CharacterPortrait_DepthOffset, size.depthYNode);
         Assert.AreEqual(CharacterRigNode.CharacterPortrait_DepthScale, size.depthScaleNode);
     }
@@ -164,7 +164,7 @@ public class StageCommandParserTests
         Assert.IsFalse(size.useLevel);
         Assert.AreEqual(CharacterDepthKey.Front, size.preset);
         Assert.AreEqual(1f, size.duration, 1e-6f);
-        Assert.AreEqual(DG.Tweening.Ease.OutCubic, size.ease);
+        Assert.AreEqual(EaseKind.OutCubic, size.ease);
     }
 
     [Test]
@@ -187,7 +187,7 @@ public class StageCommandParserTests
         Assert.IsTrue(place.useAbsolutePosition);
         Assert.AreEqual(new Vector2(-120f, 60f), place.delta);
         Assert.AreEqual(0.8f, place.duration, 1e-6f);
-        Assert.AreEqual(DG.Tweening.Ease.OutBack, place.ease);
+        Assert.AreEqual(EaseKind.OutBack, place.ease);
 
         MoveByCommandSpecCharR focus = (MoveByCommandSpecCharR)Parse(NewParser(), Cmd("focus_move", "c1", "2u", "-1u"))[0];
 
@@ -296,7 +296,7 @@ public class StageCommandParserTests
         Assert.AreEqual(x, move.delta.x, 1e-4f);
         Assert.AreEqual(y, move.delta.y, 1e-4f);
         Assert.AreEqual(12f / 30f, move.duration, 1e-6f);
-        Assert.AreEqual(DG.Tweening.Ease.Linear, move.ease);
+        Assert.AreEqual(EaseKind.Linear, move.ease);
     }
 
     [Test]
@@ -306,7 +306,7 @@ public class StageCommandParserTests
 
         Assert.AreEqual(80f, move.delta.x, 1e-4f, "left -2u = right 2u");
         Assert.AreEqual(0.4f, move.duration, 1e-6f);
-        Assert.AreEqual(DG.Tweening.Ease.OutCubic, move.ease);
+        Assert.AreEqual(EaseKind.OutCubic, move.ease);
     }
 
     [Test]
