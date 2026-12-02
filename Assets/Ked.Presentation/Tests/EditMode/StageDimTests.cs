@@ -33,8 +33,8 @@ public class StageDimTests
         mount.sizeDelta = new Vector2(1920f, 1080f);
 
         _stages = new StageRigRegistry(new StageRigBuilder());
-        _stages.Build(mount, "stage00", StageLayerLabels.Depths);
-        _stages.Build(mount, "stage01", StageLayerLabels.Depths);
+        _stages.Build(mount, "stage00");
+        _stages.Build(mount, "stage01");
 
         _rigs = new CharacterRigRegistry();
         _dim = new RigDimSystem(_stages, _rigs);
@@ -66,14 +66,12 @@ public class StageDimTests
     private CharacterRigRefs BuildRig(string stageKey)
     {
         StageRigRefs stage = _stages.Get(stageKey);
-        StageLayerRefs layer = stage.GetLayer(StageLayerLabels.Mid);
-
         CharacterRigBuilder builder = new();
         RectTransform rigRoot = builder.BuildCharacterRigRoot();
-        rigRoot.SetParent(layer.Content, false);
+        rigRoot.SetParent(stage.RigMount, false);
 
         builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-        refs.StandOn(stage, layer);
+        refs.StandOn(stage);
 
         refs.VisualEffect = new RigVisualEffectController(
             refs.CharacterPortraitSprite_Image,

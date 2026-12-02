@@ -22,7 +22,7 @@ public sealed partial class StageCommandBridge
             rigPrefab = _charRigPrefab,
 
             stage = stage,
-            layerDepth = StageKeyParser.ParseLayerDepth(layerKey)
+            depth = StageKeyParser.ParseSlotDepth(layerKey)
         });
     }
 

@@ -326,22 +326,9 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
 
         for (int i = 0; i < stages.Count; i++)
         {
-            StageRigRefs stage = stages[i];
-
-            if (!stage.IsShotOwned(rect, out StageLayerRefs layer))
-                continue;
-
             // 카메라 노드 — 항등(위에서 넣어 둔 값 그대로).
-            if (layer == null)
+            if (stages[i].IsShotOwned(rect))
                 return true;
-
-            ShotIntentState neutral = ShotIntentState.Default;
-
-            LayerResponse response = ShotLayoutMath.SolveLayer(in neutral, layer.Depth, _profile);
-            anchoredPosition = response.LocalPosition.ToUnity();
-            localScale = new Vector3(response.Scale.X, response.Scale.Y, 1f);
-
-            return true;
         }
 
         return false;

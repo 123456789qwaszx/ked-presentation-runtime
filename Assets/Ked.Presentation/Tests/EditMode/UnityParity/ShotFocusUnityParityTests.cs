@@ -36,7 +36,7 @@ namespace Ked.Presentation.Tests.UnityParity
             RectTransform mount = NewRoot("__StageViewportLayer");
 
             StageRigRegistry stages = new(new StageRigBuilder());
-            _stage = stages.Build(mount, "stage00", StageLayerLabels.Depths);
+            _stage = stages.Build(mount, "stage00");
 
             _rigs = new CharacterRigRegistry();
             _system = new PresentationShotResponseSystem(stages, _rigs, LayerProfileCurve.DefaultByLevel);
@@ -71,14 +71,13 @@ namespace Ked.Presentation.Tests.UnityParity
         // 카메라 반응은 리그의 깊이로 풀린다 — 어느 층에 섰는지는 상관없다.
         private CharacterRigRefs BuildRigAt(float level, Vector2 trackPosition)
         {
-            StageLayerRefs layer = _stage.GetLayer(StageLayerLabels.Mid);
 
             CharacterRigBuilder builder = new();
             RectTransform rigRoot = builder.BuildCharacterRigRoot();
-            rigRoot.SetParent(layer.Content, false);
+            rigRoot.SetParent(_stage.RigMount, false);
 
             builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-            refs.StandOn(_stage, layer);
+            refs.StandOn(_stage);
             refs.Depth = level;
 
             _rigs.Register($"rig_{_rigCount++}", refs);

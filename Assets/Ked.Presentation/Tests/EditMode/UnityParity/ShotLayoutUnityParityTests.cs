@@ -9,12 +9,12 @@ namespace Ked.Presentation.Tests.UnityParity
     /// <summary>
     /// 무대 리그 리팩터의 오라클 — 런타임 샷 시스템이 무대에 쓰는 트랜스폼 전부(무대마다 카메라 노드 5 + 그 무대에 선 리그의 루트)가
     /// 코어 ShotLayoutMath의 출력과 같아야 한다. 본 무대는 Solve(intent), 덮는 무대는 Solve(Default)다(2026-11-06 역할).
-    /// 깊이에 따른 차이는 리그 루트에 쓴다 — 리그의 깊이(level 눈금)로 푼다. 층 노드는 항등으로 남는다(docs/PLAN_slot-depth.md).
+    /// 깊이에 따른 차이는 리그 루트에 쓴다 — 리그의 깊이(level 눈금)로 푼다. 층 노드는 없다(docs/PLAN_slot-depth.md).
     ///
     /// P1에서는 종전 런타임 식(PresentationResponseMath)과 코어 식이 같음을 고정했고,
     /// P2/P3(런타임이 코어 식을 쓰고 무대를 스키마가 세운 뒤)에도 같은 판정이 그대로 통과한다 — 동작 불변의 증명이다.
     ///
-    /// 무대는 StageRigBuilder가 세운다(씬과 같은 경로). 세 무대 × 층 다섯, 무대마다 깊이가 다른 리그 넷.
+    /// 무대는 StageRigBuilder가 세운다(씬과 같은 경로). 세 무대, 무대마다 깊이가 다른 리그 넷.
     /// </summary>
     public sealed class ShotLayoutUnityParityTests
     {
@@ -46,7 +46,7 @@ namespace Ked.Presentation.Tests.UnityParity
             _stages = new StageRigRegistry(new StageRigBuilder());
 
             foreach (string key in StageKeys)
-                _stages.Build(_mount, key, StageLayerLabels.Depths);
+                _stages.Build(_mount, key);
 
             _rigs = new CharacterRigRegistry();
             _system = new PresentationShotResponseSystem(_stages, _rigs, Curve);
@@ -64,17 +64,15 @@ namespace Ked.Presentation.Tests.UnityParity
             }
         }
 
-        // SetupCharRigCommand와 같은 배선 — 층의 Content 아래에 세우고, 무대 · 층 · 깊이를 적고, 장부에 올린다.
+        // SetupCharRigCommand와 같은 배선 — 무대의 RigMount 아래에 세우고, 무대 · 깊이를 적고, 장부에 올린다.
         private CharacterRigRefs BuildRigOn(StageRigRefs stage, float level)
         {
-            StageLayerRefs layer = stage.GetLayer(StageLayerLabels.Mid);
-
             CharacterRigBuilder builder = new();
             RectTransform rigRoot = builder.BuildCharacterRigRoot();
-            rigRoot.SetParent(layer.Content, false);
+            rigRoot.SetParent(stage.RigMount, false);
 
             builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-            refs.StandOn(stage, layer);
+            refs.StandOn(stage);
             refs.Depth = level;
 
             _rigs.Register($"{stage.StageKey}_rig_{_rigCount++}", refs);
@@ -160,13 +158,6 @@ namespace Ked.Presentation.Tests.UnityParity
                         Assert.That(rig.RigRoot.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps), $"{where} 배율 x");
                         Assert.That(rig.RigRoot.localScale.y, Is.EqualTo(expected.Scale.Y).Within(Eps), $"{where} 배율 y");
                     }
-
-                    // 층 노드에는 쓰지 않는다 — 항등 그대로다.
-                    foreach (StageLayerRefs layer in stage.Layers)
-                    {
-                        Assert.That(layer.Rect.anchoredPosition, Is.EqualTo(Vector2.zero), $"{tag} {stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 층 위치");
-                        Assert.That(layer.Rect.localScale, Is.EqualTo(Vector3.one), $"{tag} {stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 층 배율");
-                    }
                 }
             }
         }
@@ -192,10 +183,11 @@ namespace Ked.Presentation.Tests.UnityParity
                     Assert.That(rect.localEulerAngles, Is.EqualTo(Vector3.zero), $"{stage.StageKey} {node.Id} 회전");
                 }
 
-                foreach (StageLayerRefs layer in stage.Layers)
+                // 덮는 무대의 리그 루트도 항등이다 — Solve(Default)는 어느 깊이에서나 항등.
+                foreach (CharacterRigRefs rig in _rigsByStage[stage.StageKey])
                 {
-                    Assert.That(layer.Rect.anchoredPosition, Is.EqualTo(Vector2.zero), $"{stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 위치");
-                    Assert.That(layer.Rect.localScale, Is.EqualTo(Vector3.one), $"{stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 배율");
+                    Assert.That(rig.RigRoot.anchoredPosition, Is.EqualTo(Vector2.zero), $"{stage.StageKey}/깊이 {rig.Depth} 위치");
+                    Assert.That(rig.RigRoot.localScale, Is.EqualTo(Vector3.one), $"{stage.StageKey}/깊이 {rig.Depth} 배율");
                 }
             }
         }
@@ -215,8 +207,6 @@ namespace Ked.Presentation.Tests.UnityParity
             _system.Snap(Intents[4].ToUnity());
 
             StageRigRefs stage = _stages.Get("stage01");
-            ShotLayout neutral = ShotLayoutMath.Solve(ShotIntentState.Default, stage.LayerDepths, LayerProfileCurve.Default);
-
             // 카메라 노드의 중립은 전부 항등이다 — 본 무대의 것도(지금 샷이 움직여 놓았다).
             foreach (StageRigRefs each in _stages.All)
             foreach (CameraRigSchema.NodeDef node in CameraRigSchema.Nodes)
@@ -224,15 +214,6 @@ namespace Ked.Presentation.Tests.UnityParity
                 Assert.That(_system.TryGetNeutral(each.Camera.Get(node.Id), out Vector2 cameraPos, out Vector3 cameraScale), Is.True, $"{each.StageKey} {node.Id}");
                 Assert.That(cameraPos, Is.EqualTo(Vector2.zero), $"{each.StageKey} {node.Id} 위치");
                 Assert.That(cameraScale, Is.EqualTo(Vector3.one), $"{each.StageKey} {node.Id} 배율");
-            }
-
-            for (int l = 0; l < stage.Layers.Count; l++)
-            {
-                StageLayerRefs layer = stage.Layers[l];
-
-                Assert.That(_system.TryGetNeutral(layer.Rect, out Vector2 pos, out Vector3 scale), Is.True, StageLayerLabels.NameOf(layer.Depth));
-                Assert.That(pos.x, Is.EqualTo(neutral.Layers[l].LocalPosition.X).Within(Eps));
-                Assert.That(scale.x, Is.EqualTo(neutral.Layers[l].Scale.X).Within(Eps));
             }
 
             // 리그 루트의 중립은 항등이다 — 본 무대의 것도(지금 샷이 깊이만큼의 반응을 써 놓았다).
@@ -244,10 +225,9 @@ namespace Ked.Presentation.Tests.UnityParity
                 Assert.That(rootScale, Is.EqualTo(Vector3.one), $"{each.StageKey} 깊이 {rig.Depth} 배율");
             }
 
-            // 무대 루트 · 마스크 · Content · 무대 밖은 샷 소유가 아니다.
+            // 무대 루트 · 마스크 · 무대 밖은 샷 소유가 아니다.
             Assert.That(_system.TryGetNeutral(stage.Root, out _, out _), Is.False);
             Assert.That(_system.TryGetNeutral(stage.MaskRoot, out _, out _), Is.False);
-            Assert.That(_system.TryGetNeutral(stage.Layers[0].Content, out _, out _), Is.False);
             Assert.That(_system.TryGetNeutral(_mount, out _, out _), Is.False);
         }
 

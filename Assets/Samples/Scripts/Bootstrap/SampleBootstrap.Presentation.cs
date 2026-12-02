@@ -106,7 +106,7 @@ public partial class SampleBootstrap
 
         // 무대 틀(창, 컷인 판, 그림 팝업)은 리그 다음에 - 창이 무대 루트를 감싼다.
         foreach (string stageKey in StageKeys)
-            _stageRigs.Build(stage.StageMount, stageKey, StageLayerLabels.Depths);
+            _stageRigs.Build(stage.StageMount, stageKey);
 
         _stageFrames = new StageFrameRegistry(_stageRigs);
 

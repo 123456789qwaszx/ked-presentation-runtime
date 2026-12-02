@@ -19,6 +19,9 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
     // 슬롯의 깊이 — depth 커맨드가 숫자를 넘기고, 이 시스템이 화면(크기 · Y · 카메라 반응)을 푼다.
     private readonly SlotDepthSystem _slotDepth;
 
+    // 그리는 차례 — 깊이 순. 리그가 설 때와 깊이가 바뀔 때 맞춘다.
+    private readonly RigDrawOrder _drawOrder;
+
     // 어둡게 — dim · stage_dim이 의도를 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
     private readonly RigDimSystem _rigDim;
 
@@ -41,7 +44,8 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         _characterVisualFocusPresetDb = characterVisualFocusPresetDb ? characterVisualFocusPresetDb : throw new ArgumentNullException(nameof(characterVisualFocusPresetDb));
         _characterDepthTuning = characterDepthTuning ? characterDepthTuning : throw new ArgumentNullException(nameof(characterDepthTuning));
         _shotResponse = shotResponse ?? throw new ArgumentNullException(nameof(shotResponse));
-        _slotDepth = new SlotDepthSystem(_characterDepthTuning, _shotResponse);
+        _drawOrder = new RigDrawOrder(_stage.characterRigs);
+        _slotDepth = new SlotDepthSystem(_characterDepthTuning, _shotResponse, _drawOrder);
         _rigDim = rigDim ?? throw new ArgumentNullException(nameof(rigDim));
     }
 
@@ -52,7 +56,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             null => null,
 
             // Setup / Casting
-            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, _rigDim, s),
+            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, _rigDim, _drawOrder, s),
             CastCharacterCommandSpec s => new CastCharacterCommand(_stage, s),
             SetPortraitPoseCommandSpecCharR s => new SetPortraitPoseCommandCharR(_stage, s),
 

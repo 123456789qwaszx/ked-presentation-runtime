@@ -40,7 +40,7 @@ namespace Ked.Presentation.Tests.UnityParity
             _spawned.Clear();
         }
 
-        private StageRigRefs BuildRig(string stageKey) => _rigBuilder.Build(_mount, stageKey, StageLayerLabels.Depths);
+        private StageRigRefs BuildRig(string stageKey) => _rigBuilder.Build(_mount, stageKey);
 
         // ── 창 · 컷인 (docs/PLAN_cutin.md) ──────────────────────────
 

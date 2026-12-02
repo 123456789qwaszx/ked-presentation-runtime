@@ -1127,6 +1127,22 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
+        public void 스폰의_자리_라벨은_처음_깊이다()
+        {
+            // 층은 걷었다 — slot · bg_spawn의 자리 라벨(far…close)은 슬롯의 처음 깊이(level 눈금)를 정한다. 런타임 SetupCharRigCommand와 같은 값.
+            StageState state = Fold(
+                Cmd("slot", "c1", "stage00", "front"),
+                Cmd("slot", "c2", "stage00", "far"),
+                Cmd("slot", "c3", "stage00", "nowhere"),
+                Cmd("bg_spawn", "bg", "room", "stage00", "back"));
+
+            Assert.That(state.GetSlotDepth("c1"), Is.EqualTo(DepthLevelLabels.Front));
+            Assert.That(state.GetSlotDepth("c2"), Is.EqualTo(DepthLevelLabels.Far));
+            Assert.That(state.GetSlotDepth("c3"), Is.EqualTo(DepthLevelLabels.Mid), "모르는 라벨은 mid");
+            Assert.That(state.GetSlotDepth("bg"), Is.EqualTo(DepthLevelLabels.Back));
+        }
+
+        [Test]
         public void depth는_깊이_숫자를_바꾸고_size와_같은_크기를_놓는다()
         {
             StageReducerTuning tuning = NewTuningWithDepthLevel();

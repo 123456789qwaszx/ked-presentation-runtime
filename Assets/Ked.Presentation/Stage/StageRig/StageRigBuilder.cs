@@ -13,8 +13,8 @@ public sealed class StageRigBuilder
 {
     private readonly CameraRigBuilder _camera = new();
 
-    /// <summary>mount 아래에 무대 하나를 세운다. 층은 initialDepths만큼 미리 세운다(없어도 된다 — 참조될 때 선다).</summary>
-    public StageRigRefs Build(RectTransform mount, string stageKey, ReadOnlySpan<float> initialDepths)
+    /// <summary>mount 아래에 무대 하나를 세운다. 리그가 설 자리(카메라 리그의 가장 안쪽)는 빈 채로 선다.</summary>
+    public StageRigRefs Build(RectTransform mount, string stageKey)
     {
         string rootName = StageRigSchema.NodeName(stageKey, StageRigSchema.Refs.Stage_Root);
 
@@ -28,12 +28,7 @@ public sealed class StageRigBuilder
             StretchFull(root);
         }
 
-        StageRigRefs refs = BindRefsFromRoot(root, stageKey);
-
-        for (int i = 0; i < initialDepths.Length; i++)
-            EnsureLayer(refs, initialDepths[i]);
-
-        return refs;
+        return BindRefsFromRoot(root, stageKey);
     }
 
     /// <summary>있는 루트에서 참조를 묶는다. 계층이 스키마와 다르면 자식을 전부 부수고 다시 세운다.</summary>
@@ -73,50 +68,7 @@ public sealed class StageRigBuilder
         refs.Mask = EnsureMask(refs.MaskRoot, refs.MaskEdgeRoot);
         refs.Camera = _camera.Build(refs.MaskRoot, stageKey);
 
-        // 이미 서 있는 층을 거둔다(검증 통과한 계층이거나, 방금 다시 세워 비어 있다).
-        RectTransform mount = refs.Camera.Mount;
-
-        for (int i = 0; i < mount.childCount; i++)
-        {
-            RectTransform child = (RectTransform)mount.GetChild(i);
-
-            if (!StageRigSchema.TryParseLayerName(stageKey, child.name, out float depth))
-                continue;
-
-            RectTransform content = EnsureRect(child, StageRigSchema.ContentName(stageKey, depth));
-            StageLayerDimController dim = EnsureDim(child, content, StageRigSchema.DimName(stageKey, depth));
-            refs.AddLayer(new StageLayerRefs(depth, child, content, dim));
-        }
-
-        SortLayers(refs);
-
         return refs;
-    }
-
-    /// <summary>깊이 d인 층을 보장한다. 없으면 세우고, 먼 층이 뒤에 그려지도록 형제 순서를 d 오름차순으로 맞춘다.</summary>
-    public StageLayerRefs EnsureLayer(StageRigRefs refs, float depth)
-    {
-        if (refs.TryGetLayer(depth, out StageLayerRefs existing))
-            return existing;
-
-        RectTransform rect = EnsureRect(refs.Camera.Mount, StageRigSchema.LayerName(refs.StageKey, depth));
-        RectTransform content = EnsureRect(rect, StageRigSchema.ContentName(refs.StageKey, depth));
-        StageLayerDimController dim = EnsureDim(rect, content, StageRigSchema.DimName(refs.StageKey, depth));
-
-        StageLayerRefs layer = new(depth, rect, content, dim);
-        refs.AddLayer(layer);
-
-        SortLayers(refs);
-
-        return layer;
-    }
-
-    private static void SortLayers(StageRigRefs refs)
-    {
-        IReadOnlyList<StageLayerRefs> layers = refs.Layers;
-
-        for (int i = 0; i < layers.Count; i++)
-            layers[i].Rect.SetSiblingIndex(i);
     }
 
     // ── 검증 ─────────────────────────────────────────────────────────
@@ -158,26 +110,9 @@ public sealed class StageRigBuilder
         if (!map[StageRigSchema.Refs.MaskEdge_Root].TryGetComponent(out StageMaskEdgeGraphic _))
             return false;
 
-        // 카메라 리그의 가장 안쪽(Mount)의 자식은 전부 층이어야 하고, 층은 Content와 그 다음의 어둡기 판(Dim) 둘을 가진다.
-        for (int i = 0; i < mount.childCount; i++)
-        {
-            RectTransform child = (RectTransform)mount.GetChild(i);
-
-            if (!StageRigSchema.TryParseLayerName(stageKey, child.name, out float depth))
-                return false;
-
-            if (!IsIdentityStretch(child))
-                return false;
-
-            RectTransform content = FindDirectChild(child, StageRigSchema.ContentName(stageKey, depth));
-            RectTransform dim = FindDirectChild(child, StageRigSchema.DimName(stageKey, depth));
-
-            if (content == null || !IsIdentityStretch(content) || dim == null || !IsDimPlate(dim) || !ChildrenAreExactly(child, content, dim))
-                return false;
-
-            if (content.GetSiblingIndex() != 0)
-                return false;
-        }
+        // 리그가 설 자리(Mount)는 비어 있어야 한다 — 리그는 재생 중에 선다. 무언가 남아 있으면(옛 층 노드 · 남은 리그) 어긋남이다.
+        if (mount.childCount != 0)
+            return false;
 
         return true;
     }
@@ -207,17 +142,6 @@ public sealed class StageRigBuilder
         return true;
     }
 
-    private static bool IsDimPlate(RectTransform rect)
-        => rect.anchorMin == DimAnchorMin
-           && rect.anchorMax == DimAnchorMax
-           && rect.pivot == new Vector2(0.5f, 0.5f)
-           && rect.anchoredPosition == Vector2.zero
-           && rect.sizeDelta == Vector2.zero
-           && rect.localScale == Vector3.one
-           && rect.localEulerAngles == Vector3.zero
-           && rect.TryGetComponent(out Image _)
-           && rect.TryGetComponent(out StageLayerDimController _);
-
     private static bool IsIdentityStretch(RectTransform rect)
         => rect.anchorMin == Vector2.zero
            && rect.anchorMax == Vector2.one
@@ -242,39 +166,6 @@ public sealed class StageRigBuilder
             RectTransform parent = map[node.Parent.Value];
             map[node.Id] = EnsureRect(parent, StageRigSchema.NodeName(stageKey, node.Id));
         }
-    }
-
-    // 어둡기 판 — 층 크기의 가로세로 3배(가운데 맞춤). 층은 카메라를 타므로 넓히기(줌 · 달리 −) · 기울이기 · 옮기기에도
-    // 판의 가장자리가 무대 창 안에 드러나지 않게 넉넉히 둔다. 창 밖은 무대 마스크가 자른다.
-    private static readonly Vector2 DimAnchorMin = new(-1f, -1f);
-    private static readonly Vector2 DimAnchorMax = new(2f, 2f);
-
-    // 판은 Content의 다음 형제다 — 형제 차례가 그리는 차례라, 이 층과 그 뒤의 층을 모두 가린다. 처음은 걷힌 채(세기 0).
-    private static StageLayerDimController EnsureDim(RectTransform layer, RectTransform content, string name)
-    {
-        RectTransform rt = EnsureRect(layer, name);
-
-        rt.anchorMin = DimAnchorMin;
-        rt.anchorMax = DimAnchorMax;
-        rt.sizeDelta = Vector2.zero;
-        rt.anchoredPosition = Vector2.zero;
-
-        if (!rt.TryGetComponent(out Image image))
-        {
-            image = rt.gameObject.AddComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0f);
-            image.raycastTarget = false;
-        }
-
-        if (!rt.TryGetComponent(out StageLayerDimController dim))
-            dim = rt.gameObject.AddComponent<StageLayerDimController>();
-
-        dim.Bind(image);
-
-        content.SetSiblingIndex(0);
-        rt.SetAsLastSibling();
-
-        return dim;
     }
 
     // 마스크 컴포넌트는 코드 기본값으로 선다 — 씬 값이 세 무대 모두 기본값과 같았다(2026-11-05 확인).

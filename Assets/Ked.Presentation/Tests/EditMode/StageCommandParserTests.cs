@@ -370,7 +370,7 @@ public class StageCommandParserTests
         SetupCharRigCommandSpec setup = (SetupCharRigCommandSpec)specs[0];
         Assert.AreEqual(key, setup.roleKey);
         Assert.AreEqual("stage02", setup.stage);
-        Assert.AreEqual(StageLayerLabels.Far, setup.layerDepth, "인물(mid · front)보다 뒤");
+        Assert.AreEqual(DepthLevelLabels.Far, setup.depth, "인물(mid · front)보다 뒤");
         Assert.IsTrue(setup.asBackground);
         Assert.IsTrue(setup.outsideFold, "폴드 밖 — 하네스가 캡처하지 않는다");
 
@@ -470,9 +470,9 @@ public class StageCommandParserTests
     // ── 그림 팝업 (docs/PLAN_popup.md) ───────────────────────────
 
     [Test]
-    public void popup은_그림_리그를_close_층에_세우고_페이드_인한다()
+    public void popup은_그림_리그를_가장_앞에_세우고_페이드_인한다()
     {
-        // 팝업은 그림 하나다 — 배경처럼 그 무대의 close 층에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim all로 깐다(뒤 무대의 리그 전부).
+        // 팝업은 그림 하나다 — 배경처럼 서되 그 무대의 가장 앞(깊이 close)에 서는 리그(docs/PLAN_stage-visibility.md §3.3). 뒷막은 대본이 stage_dim all로 깐다(뒤 무대의 리그 전부).
         List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "stage02", "sample_letter", "2u", "-1.5u", "1.2"));
         string key = StageCommandBridge.PopupSlotKey("stage02");
 
@@ -481,7 +481,7 @@ public class StageCommandParserTests
         SetupCharRigCommandSpec setup = (SetupCharRigCommandSpec)specs[0];
         Assert.AreEqual(key, setup.roleKey);
         Assert.AreEqual("stage02", setup.stage);
-        Assert.AreEqual(StageLayerLabels.Close, setup.layerDepth, "그 무대의 가장 앞 층");
+        Assert.AreEqual(DepthLevelLabels.Close, setup.depth, "그 무대의 가장 앞");
         Assert.IsTrue(setup.asBackground);
         Assert.IsTrue(setup.outsideFold, "폴드 밖 — 하네스가 캡처하지 않는다");
 
@@ -740,7 +740,7 @@ public class StageCommandParserTests
         SetupCharRigCommandSpec setup = (SetupCharRigCommandSpec)specs[0];
         Assert.AreEqual("bg_main", setup.roleKey);
         Assert.AreEqual("stage00", setup.stage);
-        Assert.AreEqual(StageLayerLabels.Far, setup.layerDepth);
+        Assert.AreEqual(DepthLevelLabels.Far, setup.depth);
         Assert.IsTrue(setup.asBackground, "배역 있는 슬롯을 덮으면 배역을 푸는 경로");
 
         SetSpriteCommandSpecCharR sprite = (SetSpriteCommandSpecCharR)specs[1];
@@ -757,11 +757,11 @@ public class StageCommandParserTests
     {
         SetupCharRigCommandSpec a = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_a", "class_day", "stage01"))[0];
         Assert.AreEqual("stage01", a.stage);
-        Assert.AreEqual(StageLayerLabels.Far, a.layerDepth, "층 생략값은 far");
+        Assert.AreEqual(DepthLevelLabels.Far, a.depth, "자리 생략값은 far");
 
         SetupCharRigCommandSpec b = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_b", "class_day", "stage02", "mid"))[0];
         Assert.AreEqual("stage02", b.stage);
-        Assert.AreEqual(StageLayerLabels.Mid, b.layerDepth);
+        Assert.AreEqual(DepthLevelLabels.Mid, b.depth, "자리 라벨은 처음 깊이다");
     }
 
     [Test]

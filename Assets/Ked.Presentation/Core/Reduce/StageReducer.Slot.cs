@@ -61,9 +61,10 @@ namespace Ked.Presentation.Core
 
             state.SetAttachment(slotKey, new SlotAttachment(stageKey, layerKey));
 
-            // 깊이의 기본값 — 인물이 서는 mid. 배경은 스폰 뒤에 far로 고쳐 적는다(ApplyBackgroundSpawn).
-            // 다시 세운 슬롯도 기본값으로 돌아간다(새 리그다).
-            state.SetSlotDepth(slotKey, DepthLevelLabels.Mid);
+            // 처음 깊이 — 세울 때 적은 자리 라벨의 눈금이다(생략값은 인물 mid · 배경 far). 모르는 라벨은 mid.
+            // 다시 세운 슬롯도 여기로 돌아간다(새 리그다). 런타임 SetupCharRigCommand와 같은 값이다.
+            DepthLevelLabels.TryGetLevelOfSlotLabel(layerKey, out float initialDepth);
+            state.SetSlotDepth(slotKey, initialDepth);
 
             // 초기 가시성: 덤프의 CanvasGroup alpha.
             // 초상·오버레이·이모지 루트는 0으로 태어난다 — 기본값 1로 두면

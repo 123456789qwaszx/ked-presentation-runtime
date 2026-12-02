@@ -7,7 +7,7 @@ using UnityEngine;
 // 깊이에서 풀리는 것:
 //   · 크기 · Y     level 커브(CharacterDepthTuningSO) → 초상의 DepthOffset · DepthScale. 인물만 — 배경 · 판 · 그림은 끈다
 //   · 카메라 반응   샷 시스템이 리그 루트에 쓴다 — 깊이가 바뀔 때마다 그 리그를 다시 쓰게 한다
-//   · (다음 단계) 그리는 차례
+//   · 그리는 차례   깊이 순(RigDrawOrder) — 깊이가 바뀔 때마다 그 무대를 다시 맞춘다
 //
 // 전환은 슬롯마다 하나이고 리그가 든다(CharacterRigRefs.DepthTransition) — 리그가 부서지면 함께 사라진다.
 // 전환은 깊이 숫자를 보간하고, 숫자가 바뀔 때마다 커브에서 크기 · Y를 다시 푼다. 그래서 가는 길도 커브를 따른다.
@@ -15,11 +15,13 @@ public sealed class SlotDepthSystem
 {
     private readonly CharacterDepthTuningSO _tuning;
     private readonly PresentationShotResponseSystem _shot;
+    private readonly RigDrawOrder _drawOrder;
 
-    public SlotDepthSystem(CharacterDepthTuningSO tuning, PresentationShotResponseSystem shot)
+    public SlotDepthSystem(CharacterDepthTuningSO tuning, PresentationShotResponseSystem shot, RigDrawOrder drawOrder)
     {
         _tuning = tuning;
         _shot = shot;
+        _drawOrder = drawOrder;
     }
 
     /// <summary>저작된 깊이 — 전환이 끝나면 닿는 값. 화면에 보이는 값은 rig.Depth다.</summary>
@@ -73,6 +75,9 @@ public sealed class SlotDepthSystem
 
         // 카메라 반응은 깊이의 함수다 — 깊이가 바뀌었으니 이 리그를 지금 샷으로 다시 쓴다.
         _shot.ApplyResponseTo(rig);
+
+        // 그리는 차례도 깊이의 함수다 — 다른 리그와 엇갈렸으면 그 순간 뒤집는다.
+        _drawOrder.Apply(rig.Stage);
 
         if (!rig.DepthDrivesSize)
             return;

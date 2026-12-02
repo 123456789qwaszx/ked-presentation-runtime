@@ -55,7 +55,7 @@ public sealed partial class StageCommandBridge
             roleKey = slotKey,
             rigPrefab = _charRigPrefab,
             stage = stageKey,
-            layerDepth = StageLayerLabels.Close,
+            depth = DepthLevelLabels.Close,
             asBackground = true,
             outsideFold = true,
         });

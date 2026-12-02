@@ -19,7 +19,7 @@ public class StageRigRegistryOffscreenTests
         _offscreenMount = Mount("__OffscreenMount");
 
         _stages = new StageRigRegistry(new StageRigBuilder());
-        _stages.Build(mount, "stage00", StageLayerLabels.Depths);
+        _stages.Build(mount, "stage00");
     }
 
     [TearDown]
@@ -56,14 +56,12 @@ public class StageRigRegistryOffscreenTests
     }
 
     [Test]
-    public void 화면_밖_무대에도_층이_선다()
+    public void 화면_밖_무대에도_리그가_설_자리가_있다()
     {
-        _stages.BuildOffscreen(_offscreenMount, PortraitStudio.StageKey);
+        StageRigRefs offscreen = _stages.BuildOffscreen(_offscreenMount, PortraitStudio.StageKey);
 
-        StageLayerRefs layer = _stages.EnsureLayer(PortraitStudio.StageKey, StageLayerLabels.Mid);
-
-        Assert.That(layer.Content, Is.Not.Null);
-        Assert.That(layer.Content.IsChildOf(_offscreenMount), Is.True);
+        Assert.That(offscreen.RigMount, Is.Not.Null);
+        Assert.That(offscreen.RigMount.IsChildOf(_offscreenMount), Is.True);
     }
 
     [Test]
