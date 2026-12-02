@@ -49,7 +49,8 @@ public sealed class StageMaskSlot : MonoBehaviour
     }
 #endif
 
-    public void PlayMotion(in StageMaskMotionPresetDBSO.Entry entry, float duration)
+    /// <param name="onEnd">모션이 끝 모양에 닿았을 때 한 번 — 다른 모션이 끊으면(StopMotion) 오지 않는다.</param>
+    public void PlayMotion(in StageMaskMotionPresetDBSO.Entry entry, float duration, System.Action onEnd = null)
     {
         StopMotion();
 
@@ -61,6 +62,7 @@ public sealed class StageMaskSlot : MonoBehaviour
         if (duration <= 0f)
         {
             ApplyMotionEnd(entry);
+            onEnd?.Invoke();
             return;
         }
 
@@ -93,6 +95,7 @@ public sealed class StageMaskSlot : MonoBehaviour
             {
                 _motion = null;
                 ApplyMotionEnd(e);
+                onEnd?.Invoke();
             });
     }
 

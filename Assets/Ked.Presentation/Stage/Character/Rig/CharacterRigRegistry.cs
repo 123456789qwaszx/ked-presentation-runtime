@@ -46,6 +46,30 @@ public sealed class CharacterRigRegistry
         return true;
     }
 
+    /// <summary>그 리그 공간에 선 리그를 모두 부수고 장부에서 뺀다 — 덮는 화면이 닫힐 때. 뺀 수를 돌려준다.</summary>
+    public int RemoveIn(RigSpaceRefs space)
+    {
+        if (space == null)
+            return 0;
+
+        List<string> doomed = new();
+
+        foreach (KeyValuePair<string, CharacterRigRefs> pair in _rigs)
+        {
+            if (pair.Value != null && pair.Value.Space == space)
+                doomed.Add(pair.Key);
+        }
+
+        for (int i = 0; i < doomed.Count; i++)
+        {
+            DestroyRig(_rigs[doomed[i]]);
+            _rigs.Remove(doomed[i]);
+            _outsideFold.Remove(doomed[i]);
+        }
+
+        return doomed.Count;
+    }
+
     public void Clear()
     {
         foreach (CharacterRigRefs rigRefs in _rigs.Values)

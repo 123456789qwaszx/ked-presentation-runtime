@@ -27,8 +27,14 @@ public sealed class StageRigRegistry
     /// <summary>덮는 화면이 새로 섰다 — 틀(창)을 세우는 쪽이 듣는다(StageFrameRegistry).</summary>
     public event Action<StageRigRefs> OverlayBuilt;
 
-    /// <summary>덮는 화면이 사라졌다(장면 경계).</summary>
+    /// <summary>덮는 화면이 곧 사라진다 — 그 안에 선 리그를 장부에서 치우는 쪽이 듣는다(ScenePresentation). 화면은 아직 서 있다.</summary>
+    public event Action<StageRigRefs> OverlayDestroying;
+
+    /// <summary>덮는 화면이 사라졌다(닫힘 · 장면 경계).</summary>
     public event Action<string> OverlayDestroyed;
+
+    // 닫는 모션이 돌고 있는 화면 — 모션이 끝나면 부서진다. 그 전에 같은 이름을 다시 부르면 바로 부수고 새로 세운다.
+    private readonly HashSet<string> _closing = new(StringComparer.Ordinal);
 
     /// <summary>
     /// 화면에 그려지는 무대 — 조립이 세운 순서(뒤가 위). 화면 전체에 걸리는 일(마스크 지우기 · 어둡게 · 샷 · 틀 · 캡처)이 이것을 돈다.
@@ -68,6 +74,10 @@ public sealed class StageRigRegistry
 
     public StageRigRefs Get(string stageKey)
     {
+        // 닫는 중인 화면을 다시 부르면 닫기를 끝내고 새로 세운다 — 사라질 화면에 리그를 세우지 않는다.
+        if (_closing.Contains(stageKey))
+            DestroyOverlay(stageKey);
+
         if (_stages.TryGetValue(stageKey, out StageRigRefs refs))
             return refs;
 
@@ -108,34 +118,52 @@ public sealed class StageRigRegistry
     }
 
     /// <summary>
-    /// 장면 경계 — 덮는 화면을 모두 부순다. 그 안의 리그는 장부(CharacterRigRegistry.Clear)가 먼저 치운 뒤에 부른다.
-    /// 본 무대와 화면 밖 무대(촬영소)는 남는다.
+    /// 장면 경계 — 덮는 화면을 모두 부순다. 본 무대와 화면 밖 무대(촬영소)는 남는다.
     /// </summary>
     public void DestroyOverlays()
     {
         for (int i = _ordered.Count - 1; i >= 0; i--)
         {
-            StageRigRefs stage = _ordered[i];
-
-            if (stage.Role != StageRole.Overlay)
-                continue;
-
-            _ordered.RemoveAt(i);
-            _stages.Remove(stage.StageKey);
-
-            // 돌고 있는 모션(마스크 전환 · 창)을 끊은 뒤에 부순다 — 틀은 구독한 쪽이 끊는다.
-            stage.Mask.ResetToBaseline();
-            OverlayDestroyed?.Invoke(stage.StageKey);
-
-            // 파괴 전에 뗀다 — 같은 프레임에 같은 이름으로 다시 세울 때 이름 찾기가 삭제 예정 노드를 잡지 않게.
-            Transform top = TopNodeOf(stage);
-            top.SetParent(null, false);
-
-            if (Application.isPlaying)
-                UnityEngine.Object.Destroy(top.gameObject);
-            else
-                UnityEngine.Object.DestroyImmediate(top.gameObject);
+            if (_ordered[i].Role == StageRole.Overlay)
+                DestroyOverlay(_ordered[i].StageKey);
         }
+    }
+
+    /// <summary>그 덮는 화면은 닫는 중이다 — 닫는 모션을 건 쪽이 알리고, 모션이 끝나면 DestroyOverlay를 부른다.</summary>
+    public void BeginClosing(string stageKey)
+    {
+        if (_stages.TryGetValue(stageKey, out StageRigRefs stage) && stage.Role == StageRole.Overlay)
+            _closing.Add(stageKey);
+    }
+
+    /// <summary>
+    /// 덮는 화면 하나를 부순다 — 닫으면 안의 것이 함께 사라진다(docs/PLAN_overlay-screens.md D6).
+    /// 그 안의 리그는 OverlayDestroying을 듣는 쪽이 장부에서 치운다. 없는 이름 · 본 무대면 아무 일도 없다(여러 번 불러도 된다).
+    /// </summary>
+    public void DestroyOverlay(string stageKey)
+    {
+        _closing.Remove(stageKey);
+
+        if (!_stages.TryGetValue(stageKey, out StageRigRefs stage) || stage.Role != StageRole.Overlay || !_ordered.Contains(stage))
+            return;
+
+        OverlayDestroying?.Invoke(stage);
+
+        _ordered.Remove(stage);
+        _stages.Remove(stageKey);
+
+        // 돌고 있는 모션(마스크 전환 · 창)을 끊은 뒤에 부순다 — 틀은 구독한 쪽이 끊는다.
+        stage.Mask.StopMotion();
+        OverlayDestroyed?.Invoke(stageKey);
+
+        // 파괴 전에 뗀다 — 같은 프레임에 같은 이름으로 다시 세울 때 이름 찾기가 삭제 예정 노드를 잡지 않게.
+        Transform top = TopNodeOf(stage);
+        top.SetParent(null, false);
+
+        if (Application.isPlaying)
+            UnityEngine.Object.Destroy(top.gameObject);
+        else
+            UnityEngine.Object.DestroyImmediate(top.gameObject);
     }
 
     // 그 무대의 맨 위 노드 — 틀이 섰으면 창, 아니면 무대 루트.

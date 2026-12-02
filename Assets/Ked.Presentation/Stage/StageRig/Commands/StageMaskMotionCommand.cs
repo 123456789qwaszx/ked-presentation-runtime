@@ -15,6 +15,10 @@ public sealed class StageMaskMotionCommandSpec : CommandSpecBase
     [Header("Tween Override")]
     [Tooltip("음수이면 preset의 duration을 사용합니다. 0이면 즉시 커밋.")]
     public float durationOverride = -1f;
+
+    [Header("Overlay")]
+    [Tooltip("insert_close — 모션이 끝나면 그 덮는 화면을 부순다(안의 리그까지). 본 무대에는 뜻이 없다.")]
+    public bool closesScreen;
 }
 
 // stage_mask — 프리셋을 골라 무대 슬롯에 모션을 걸기만 한다. 모션은 슬롯이 소유한다(StageMaskSlot.PlayMotion).
@@ -48,7 +52,19 @@ public sealed class StageMaskMotionCommand : CommandBase
         if (!_resolveAttempted)
             ResolveRefs();
 
-        _slot.PlayMotion(_entry, _duration);
+        if (_spec.closesScreen)
+        {
+            // 닫는 모션이 끝나면 화면이 사라진다 — 기다리지 않는 줄이어도(모션이 슬롯의 것이라) 끝에서 부순다.
+            string stageKey = _spec.stage;
+            StageRigRegistry stages = _stages;
+
+            stages.BeginClosing(stageKey);
+            _slot.PlayMotion(_entry, _duration, () => stages.DestroyOverlay(stageKey));
+        }
+        else
+        {
+            _slot.PlayMotion(_entry, _duration);
+        }
 
         if (!_spec.wait)
             yield break;
@@ -63,6 +79,9 @@ public sealed class StageMaskMotionCommand : CommandBase
             ResolveRefs();
 
         _slot.SnapMotionEnd(_entry);
+
+        if (_spec.closesScreen)
+            _stages.DestroyOverlay(_spec.stage);
     }
 
     private void ResolveRefs()

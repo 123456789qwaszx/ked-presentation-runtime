@@ -61,6 +61,9 @@ public sealed class ScenePresentation : IPlaybackStage
         _audio = audio;
         _sceneBgm = sceneBgm;
         _presentationStage = presentationStage;
+
+        // 덮는 화면이 사라질 때 그 안에 선 리그를 장부에서 치운다 — 닫으면 판 · 인물이 함께 사라진다.
+        _stages.OverlayDestroying += overlay => _presentationStage.characterRigs.RemoveIn(overlay.Space);
         _dialogueSurfaceState = dialogueSurfaceState;
         _dialogueBox = dialogueBox;
         _presentationScope = presentationScope;

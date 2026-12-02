@@ -56,6 +56,8 @@ public sealed class CutInCloseCommand : CommandBase
         if (!HasCutInToClose())
             yield break;
 
+        _frames.BeginClosing(_spec.stage);
+
         if (_spec.motion == CutInCloseMotion.FadeOut)
             _slot.PlayFadeClose(_preset.fadeOutSeconds);
         else

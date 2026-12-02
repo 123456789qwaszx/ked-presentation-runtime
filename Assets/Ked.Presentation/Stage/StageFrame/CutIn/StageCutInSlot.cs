@@ -141,7 +141,7 @@ public sealed class StageCutInSlot
     public void PlayClose(MotionClip clip)
     {
         CompleteMotion();
-        PlayMotion(clip, SetClosed);
+        PlayMotion(clip, FinishClose);
     }
 
     /// <summary>
@@ -154,7 +154,7 @@ public sealed class StageCutInSlot
 
         if (!(seconds > 0f))
         {
-            SetClosed();
+            FinishClose();
             return;
         }
 
@@ -168,7 +168,7 @@ public sealed class StageCutInSlot
             () =>
             {
                 _motion = null;
-                SetClosed();
+                FinishClose();
             });
     }
 
@@ -176,7 +176,16 @@ public sealed class StageCutInSlot
     public void SnapClose()
     {
         CompleteMotion();
+        FinishClose();
+    }
+
+    /// <summary>닫기가 끝났다(모션의 끝 · 바로 닫힘 · 압축) — 덮는 화면을 치우는 쪽이 듣는다(StageFrameRegistry).</summary>
+    public event Action Closed;
+
+    private void FinishClose()
+    {
         SetClosed();
+        Closed?.Invoke();
     }
 
     /// <summary>중립 — 창 항등. 마스크는 건드리지 않는다(부른 쪽이 정한다).</summary>

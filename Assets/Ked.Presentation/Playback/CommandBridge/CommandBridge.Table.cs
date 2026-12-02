@@ -89,6 +89,9 @@ public sealed partial class StageCommandBridge
         ["bg_scale"] = c => EnqueueScaleBackgroundDslSpec(c.Arg(0), Float(c, 1, 0f), c.Arg(2, "13fr")),
         ["stage_mask"] = c => EnqueueStageMaskMotionPresetSpec(c.Arg(0), c.Arg(1, "stage01"), c.Arg(2, "")),
         ["stage_mask_reset"] = c => EnqueueStageMaskClearSpec(),
+        // 인서트 — 판 없는 덮는 화면을 마스크 전환으로 여닫는다. 닫으면 그 화면과 안의 슬롯이 사라진다(docs/PLAN_overlay-screens.md)
+        ["insert_open"] = c => EnqueueInsertSpec("insert_open", c.Arg(0), c.Arg(1), c.Arg(2, ""), closes: false),
+        ["insert_close"] = c => EnqueueInsertSpec("insert_close", c.Arg(0), c.Arg(1), c.Arg(2, ""), closes: true),
         // 컷인 — 덮는 무대의 창 · 판 · 마스크(CommandBridge.CutIn, docs/PLAN_cutin.md)
         ["cutin_open"] = c => EnqueueCutInOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2, "0u"), c.Arg(3, "0u"), Float(c, 4, 1f), c.Arg(5)),
         ["cutin_close"] = c => EnqueueCutInCloseSpec(c.Arg(0, "stage01"), c.Arg(1)),

@@ -17,7 +17,16 @@ public sealed class StageFrameRegistry
         foreach (StageRigRefs stage in stages.All)
             _frames[stage.StageKey] = StageFrameBuilder.Build(stage);
 
-        stages.OverlayBuilt += stage => _frames[stage.StageKey] = StageFrameBuilder.Build(stage);
+        stages.OverlayBuilt += stage =>
+        {
+            StageCutInSlot slot = StageFrameBuilder.Build(stage);
+            string stageKey = stage.StageKey;
+
+            // 컷인이 닫히면 그 화면이 사라진다 — 판 · 인물까지(docs/PLAN_overlay-screens.md D6).
+            slot.Closed += () => stages.DestroyOverlay(stageKey);
+
+            _frames[stageKey] = slot;
+        };
         stages.OverlayDestroyed += stageKey =>
         {
             if (_frames.TryGetValue(stageKey, out StageCutInSlot slot))
@@ -36,6 +45,9 @@ public sealed class StageFrameRegistry
             ? slot
             : throw new InvalidOperationException($"[StageFrameRegistry] 무대 '{stageKey}'의 틀이 없다.");
     }
+
+    /// <summary>그 화면의 컷인을 닫기 시작한다고 알린다 — 닫는 모션 중에 같은 이름을 다시 부르면 바로 치우고 새로 선다.</summary>
+    public void BeginClosing(string stageKey) => _stages.BeginClosing(stageKey);
 
     /// <summary>장면 경계 — 모든 무대의 틀을 중립으로.</summary>
     public void ResetAll()
