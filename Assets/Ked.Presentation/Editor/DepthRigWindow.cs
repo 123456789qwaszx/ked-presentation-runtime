@@ -15,6 +15,10 @@ using UnityEngine;
 /// 재생 전에는 앵커 표와 곡선의 모양만 보인다. 무대는 씬에서 IDepthRigSource(조립)를 찾아 받는다.
 ///
 /// 슬라이더(깊이 · 배율 · Y)도 되돌리기(Ctrl+Z)에 든다 — 창이 제 값을 Undo에 적고, 되돌아오면 화면에 다시 얹는다.
+///
+/// 한꺼번에 보기 — 고른 슬롯의 모습을 앵커마다 하나씩 나란히 세운다(먼 곳부터 가까운 곳까지를 한 화면에서).
+/// 세운 것은 보기만 하는 사본이다: 장부에 오르지 않고(대본의 명령이 닿지 않는다) 카메라를 따라가지 않으며, 그 무대의 맨 앞에 그려진다.
+/// 앵커를 고치면 사본도 따라 바뀐다. 재생을 멈추거나 그 슬롯이 사라지면 걷힌다.
 /// </summary>
 public sealed class DepthRigWindow : EditorWindow
 {
@@ -46,6 +50,18 @@ public sealed class DepthRigWindow : EditorWindow
     // 마지막으로 무대에 얹었을 때의 앵커 — 달라졌으면 서 있는 인물을 모두 다시 세운다.
     private int _appliedAnchorsHash;
 
+    // 한꺼번에 보기의 사본 — 깊이마다 하나.
+    private sealed class Ghost
+    {
+        public float Depth;
+        public RectTransform Root;
+        public RectTransform Offset;
+        public RectTransform Scale;
+    }
+
+    private readonly List<Ghost> _ghosts = new();
+    private CharacterRigRefs _ghostSource;
+
     private Vector2 _scroll;
     private readonly List<KeyValuePair<string, CharacterRigRefs>> _rigs = new();
 
@@ -62,10 +78,12 @@ public sealed class DepthRigWindow : EditorWindow
     {
         EditorApplication.playModeStateChanged -= OnPlayModeChanged;
         Undo.undoRedoPerformed -= OnUndoRedo;
+        ClearGhosts();
     }
 
     private void OnPlayModeChanged(PlayModeStateChange change)
     {
+        ClearGhosts();
         _slotKey = null;
         _previewDirty = false;
         Repaint();
@@ -84,8 +102,11 @@ public sealed class DepthRigWindow : EditorWindow
     // 재생 중에는 슬롯이 서고 사라진다 — 목록이 따라가게 다시 그린다.
     private void OnInspectorUpdate()
     {
-        if (Application.isPlaying)
-            Repaint();
+        if (!Application.isPlaying)
+            return;
+
+        KeepGhosts();
+        Repaint();
     }
 
     private void OnGUI()
@@ -118,6 +139,9 @@ public sealed class DepthRigWindow : EditorWindow
 
         EditorGUILayout.Space();
         DrawAnchorTable(source);
+
+        EditorGUILayout.Space();
+        DrawGhosts(source);
 
         EditorGUILayout.Space();
         DrawCurveShape();
@@ -429,6 +453,169 @@ public sealed class DepthRigWindow : EditorWindow
                 rig.CharacterPortrait_DepthScale.localScale = new Vector3(_scale, _scale, 1f);
             }
         }
+
+        if (curveChanged)
+            PoseGhosts();
+    }
+
+    // ── 한꺼번에 보기 ────────────────────────────────────────────────
+
+    private void DrawGhosts(IDepthRigSource source)
+    {
+        EditorGUILayout.LabelField("한꺼번에 보기", EditorStyles.boldLabel);
+
+        CharacterRigRefs rig = SelectedRigOrNull(source);
+
+        EditorGUILayout.BeginHorizontal();
+
+        using (new EditorGUI.DisabledScope(rig == null))
+        {
+            if (GUILayout.Button(_ghosts.Count > 0 ? "앵커마다 다시 세우기" : "앵커마다 세워 보기"))
+                BuildGhosts(rig);
+        }
+
+        using (new EditorGUI.DisabledScope(_ghosts.Count == 0))
+        {
+            if (GUILayout.Button("걷기"))
+                ClearGhosts();
+        }
+
+        EditorGUILayout.EndHorizontal();
+
+        EditorGUILayout.HelpBox(
+            rig == null
+                ? "재생 중에 슬롯을 고르면, 그 인물을 앵커마다 하나씩 나란히 세워 볼 수 있다."
+                : "고른 슬롯의 지금 모습을 앵커의 깊이마다 하나씩 세운다 — 왼쪽이 먼 곳. 보기만 하는 사본이라 대본의 명령과 카메라를 따르지 않는다.",
+            MessageType.None);
+    }
+
+    // 고른 리그를 앵커 수만큼 복제해 무대 폭에 고르게 늘어놓는다 — 먼 깊이가 왼쪽 · 뒤.
+    private void BuildGhosts(CharacterRigRefs rig)
+    {
+        ClearGhosts();
+
+        if (rig == null || rig.Stage == null)
+            return;
+
+        List<float> depths = new();
+
+        for (int i = 0; i < _tuning.anchors.Count; i++)
+        {
+            if (!depths.Exists(d => Mathf.Abs(d - _tuning.anchors[i].depth) <= SameDepthEpsilon))
+                depths.Add(_tuning.anchors[i].depth);
+        }
+
+        depths.Sort();
+
+        float width = rig.Stage.Root.rect.width;
+        string offsetName = rig.CharacterPortrait_DepthOffset.name;
+        string scaleName = rig.CharacterPortrait_DepthScale.name;
+
+        for (int i = 0; i < depths.Count; i++)
+        {
+            GameObject copy = Instantiate(rig.RigRoot.gameObject, rig.Stage.RigMount, false);
+            copy.name = $"__깊이 리그 사본 — 깊이 {depths[i]:0.##}{MarkOf(depths[i])}";
+            copy.hideFlags = HideFlags.DontSave;
+
+            RectTransform root = (RectTransform)copy.transform;
+
+            // 사본은 카메라 반응을 받지 않는다 — 항등에서 가로로만 벌린다(가운데가 0).
+            float t = depths.Count == 1 ? 0.5f : (float)i / (depths.Count - 1);
+            root.anchoredPosition = new Vector2(Mathf.Lerp(-0.4f, 0.4f, t) * width, 0f);
+            root.localScale = Vector3.one;
+
+            _ghosts.Add(new Ghost
+            {
+                Depth = depths[i],
+                Root = root,
+                Offset = FindByName(root, offsetName),
+                Scale = FindByName(root, scaleName),
+            });
+        }
+
+        _ghostSource = rig;
+
+        PoseGhosts();
+        KeepGhosts();
+    }
+
+    // 사본마다 제 깊이의 값을 곡선에서 다시 푼다 — 앵커를 고치면 따라 바뀐다.
+    private void PoseGhosts()
+    {
+        for (int i = 0; i < _ghosts.Count; i++)
+        {
+            Ghost ghost = _ghosts[i];
+
+            if (ghost.Root == null || ghost.Offset == null || ghost.Scale == null)
+                continue;
+
+            CharacterDepthPresetValue value = _tuning.ResolveLevel(ghost.Depth);
+
+            ghost.Offset.anchoredPosition = value.depthY;
+            ghost.Scale.localScale = new Vector3(value.depthScale, value.depthScale, 1f);
+        }
+    }
+
+    // 본이 사라졌으면 걷고, 남아 있으면 그 무대의 맨 앞에 깊이 순으로 둔다(리그가 서고 깊이가 바뀔 때마다 차례가 다시 맞춰지므로).
+    private void KeepGhosts()
+    {
+        if (_ghosts.Count == 0)
+            return;
+
+        if (_ghostSource == null || _ghostSource.RigRoot == null)
+        {
+            ClearGhosts();
+            return;
+        }
+
+        for (int i = 0; i < _ghosts.Count; i++)
+        {
+            if (_ghosts[i].Root != null)
+                _ghosts[i].Root.SetAsLastSibling();
+        }
+    }
+
+    private void ClearGhosts()
+    {
+        for (int i = 0; i < _ghosts.Count; i++)
+        {
+            if (_ghosts[i].Root == null)
+                continue;
+
+            if (Application.isPlaying)
+                Destroy(_ghosts[i].Root.gameObject);
+            else
+                DestroyImmediate(_ghosts[i].Root.gameObject);
+        }
+
+        _ghosts.Clear();
+        _ghostSource = null;
+    }
+
+    private CharacterRigRefs SelectedRigOrNull(IDepthRigSource source)
+    {
+        if (!IsLive(source) || string.IsNullOrEmpty(_slotKey))
+            return null;
+
+        return source.DepthRigStage.characterRigs.TryPeekRig(_slotKey, out CharacterRigRefs rig) && rig != null && rig.RigRoot != null
+            ? rig
+            : null;
+    }
+
+    private static RectTransform FindByName(Transform root, string name)
+    {
+        if (root.name == name)
+            return root as RectTransform;
+
+        for (int i = 0; i < root.childCount; i++)
+        {
+            RectTransform found = FindByName(root.GetChild(i), name);
+
+            if (found != null)
+                return found;
+        }
+
+        return null;
     }
 
     private int HashOfAnchors()
