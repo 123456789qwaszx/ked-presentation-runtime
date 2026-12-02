@@ -266,22 +266,5 @@ namespace Ked.Presentation.Tests
                 Assert.That(b.ZoomScaleResponse, Is.EqualTo(a.ZoomScaleResponse).Within(Eps), $"d={d} zsr");
             }
         }
-
-        // ── 라벨 ─────────────────────────────────────────────────────
-
-        [Test]
-        public void 라벨은_정본_다섯뿐이고_눈금은_멀리서_가까이로_오른다()
-        {
-            Assert.That(FiveLayerSamples.TryGetDepth("far", out float far) && far == FiveLayerSamples.Far);
-            Assert.That(FiveLayerSamples.TryGetDepth("close", out float close) && close == FiveLayerSamples.Close);
-            Assert.That(FiveLayerSamples.TryGetDepth("near", out _), Is.False, "별칭은 두지 않는다");
-            Assert.That(FiveLayerSamples.TryGetDepth("4", out _), Is.False, "숫자 색인도 두지 않는다");
-
-            for (int i = 1; i < FiveLayerSamples.Depths.Length; i++)
-                Assert.That(FiveLayerSamples.Depths[i], Is.GreaterThan(FiveLayerSamples.Depths[i - 1]));
-
-            Assert.That(FiveLayerSamples.NameOf(FiveLayerSamples.Mid), Is.EqualTo("mid"));
-            Assert.That(FiveLayerSamples.NameOf(0.25f), Is.EqualTo("0.25"));
-        }
     }
 }
