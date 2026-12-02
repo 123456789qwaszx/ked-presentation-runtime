@@ -6,7 +6,7 @@
 | 왜 | 어떤 프로젝트에서든 쓸 수 있는 경량 구조인데, 외부 플러그인 하나가 실행기(`Ked.CommandExecutor`)부터 묶여 있다. 쓰는 기능은 "값 하나를 시간에 걸쳐 옮긴다" 하나뿐이다 |
 | 원칙 | 화면은 그대로다. 끝값은 등가 하네스가, 곡선은 굳혀 둔 골든 값이 지킨다 |
 | 결정 | 아미야(소유자) 2026-12-02: 걷는다. dev에서 시작한다 |
-| 확인 | 아미야(소유자) 2026-12-02: 1~3단계를 Unity에서 확인했다 → dev에 합친다. 남은 것은 4단계(포크 · 분리본) |
+| 확인 | 아미야(소유자) 2026-12-02: 1~3단계를 Unity에서 확인했다 → dev에 합쳤다. 포크(ked-vn-workspace)도 같은 날 들여 확인했다(`165ca4f`). 분리본 둘은 맞추지 않는다(소유자) |
 
 ## 1. DOTween이 맡고 있던 일
 
@@ -62,7 +62,7 @@ Ked.Presentation.Stage/
 | 1 | 이징 테스트가 골든 파일을 보게 한다 | EditMode 테스트 |
 | 2 | `CommandTween` · `CommandTweens` · `EasedTween`을 세우고, 기반 둘(`ClaimTweenCommandBase` · `IntentTransition`)과 커맨드 · 슬롯 · 재생기를 옮긴다. 이징 타입과 에셋 숫자를 옮긴다. asmdef 참조를 걷는다 | 컴파일 · EditMode 테스트 · 재생해서 눈으로 |
 | 3 | 플러그인 폴더(`Assets/Plugins/Demigiant`)를 걷고 문서를 고친다 | 컴파일 |
-| 4 | 포크와 분리본을 맞춘다 | 따로 |
+| 4 | 포크를 맞춘다 — 끝(12-02). 분리본 둘(ked-command-executor · ked-stage-runtime)은 맞추지 않는다(소유자 12-02) | 포크의 Unity |
 
 2는 한 커밋이다 — `CreateTween`의 반환 타입이 바뀌어 기반과 커맨드를 나눠 옮길 수 없다.
 
