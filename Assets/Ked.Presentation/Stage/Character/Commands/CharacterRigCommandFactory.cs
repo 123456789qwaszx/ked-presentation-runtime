@@ -13,6 +13,9 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
     
     private readonly CharacterDepthTuningSO _characterDepthTuning;
 
+    // 슬롯의 깊이 — depth 커맨드가 숫자를 넘기고, 이 시스템이 화면(크기 · Y)을 푼다.
+    private readonly SlotDepthSystem _slotDepth;
+
     public CharacterRigCommandFactory(
         PresentationStage stage,
         CharRigSlotResolver charRigSlotResolver,
@@ -29,6 +32,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         _roleTuningDb = roleTuningDb ? roleTuningDb : throw new ArgumentNullException(nameof(roleTuningDb));
         _characterVisualFocusPresetDb = characterVisualFocusPresetDb ? characterVisualFocusPresetDb : throw new ArgumentNullException(nameof(characterVisualFocusPresetDb));
         _characterDepthTuning = characterDepthTuning ? characterDepthTuning : throw new ArgumentNullException(nameof(characterDepthTuning));
+        _slotDepth = new SlotDepthSystem(_characterDepthTuning);
     }
 
     public bool TryCreate(CommandSpecBase spec, out ISequenceCommand command)
@@ -50,6 +54,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             SetCharacterSiblingOrderCommandSpecCharR s => new SetCharacterSiblingOrderCommandCharR(_stage, s),
             
             SetDepthCommandSpecCharR s => new SetDepthCommandCharR(_stage, s, _characterDepthTuning),
+            DepthCommandSpecCharR s => new DepthCommandCharR(_stage, s, _slotDepth),
 
             // Visibility / Root Layers
             FadeCommandSpecCharR s => new FadeCommandCharR(_stage, s),

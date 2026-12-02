@@ -28,7 +28,8 @@ public sealed class IntentTransition<TState>
 
     public TState Intent { get; private set; }
 
-    public bool IsTransitioning => _tween != null;
+    // 트윈이 밖에서 내려갔어도(대상이 부서졌다 · 대상으로 끊었다) 도는 중이 아니다 — 기다리는 쪽이 끝없이 기다리지 않는다.
+    public bool IsTransitioning => _tween != null && _tween.IsActive;
 
     public void Follow(TState intent, float duration, EaseKind ease)
     {

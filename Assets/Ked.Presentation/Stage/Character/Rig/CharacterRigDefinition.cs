@@ -212,6 +212,16 @@ public sealed class CharacterRigRefs
     // CoC 공식이 필요로 하는 것도 스케일이다. Far 0.68 ~ Close 1.38로 단조증가한다.
     public float SettledDepthScale = 1f;
 
+    // 깊이(level 눈금 — 코어 DepthLevelLabels) — 지금 화면에 보이는 값. 슬롯마다 숫자 하나이고 SlotDepthSystem이 쓴다
+    // (docs/PLAN_slot-depth.md). slot이 기본값을 남긴다 — 인물은 mid, 배경은 far.
+    public float Depth = Ked.Presentation.Core.DepthLevelLabels.Mid;
+
+    // 깊이가 이 리그의 크기 · Y를 정하는가. 배경 · 컷인 판 · 팝업 그림은 그려진 크기 그대로 서야 해서 끈다.
+    public bool DepthDrivesSize = true;
+
+    // 깊이의 전환 — SlotDepthSystem이 처음 쓸 때 세운다. 리그가 들고 있어 리그와 함께 사라진다.
+    public IntentTransition<float> DepthTransition;
+
     // Focus axis - 대화할 때만 서는 자리
     public RectTransform CharFocus_Track;
     public RectTransform CharFocus_Rotation;

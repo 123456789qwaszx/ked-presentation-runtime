@@ -66,6 +66,8 @@ public sealed partial class StageCommandBridge
             EnqueueDepthAtPresetSpec(c.Arg(0), c.Arg(1), keepY, c.Arg(tail, DefaultDepthDurationToken), c.Arg(tail + 1, ""));
         },
         ["size_reset"] = c => EnqueueDepthResetSpec(c.Arg(0), Float(c, 1, 0f), c.Arg(2, "")),
+        // depth 슬롯 <레벨·라벨> [길이] [이징] — 슬롯의 깊이 숫자를 바꾼다. 크기 · Y는 깊이 시스템이 푼다(docs/PLAN_slot-depth.md).
+        ["depth"] = c => EnqueueSlotDepthSpec(c.Arg(0), c.Arg(1), c.Arg(2, DefaultDepthDurationToken), c.Arg(3, "")),
         ["fade_in"] = c => EnqueueFadeInSpec(c.Arg(0), c.Arg(1, "18fr")),
         ["fade_out"] = c => EnqueueFadeOutSpec(c.Arg(0), c.Arg(1, "18fr")),
         ["fade"] = c => EnqueueFadeToSpec(c.Arg(0), Float(c, 1, 1f), c.Arg(2, "18fr")),

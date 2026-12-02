@@ -117,6 +117,11 @@ public sealed class SetupCharRigCommand : CommandBase
         _rigBuilder.BindRefsFromRoot(rigRoot, rolePrefix, out CharacterRigRefs refs);
         refs.StandOn(stageRefs, layer);
 
+        // 깊이의 기본값 — 인물은 mid, 배경(과 배경 방식으로 서는 판 · 그림)은 far이고 크기를 깊이에 맡기지 않는다.
+        // 코어 StageReducer.SpawnSlot · ApplyBackgroundSpawn과 같은 값이다.
+        refs.Depth = spec.asBackground ? Ked.Presentation.Core.DepthLevelLabels.Far : Ked.Presentation.Core.DepthLevelLabels.Mid;
+        refs.DepthDrivesSize = !spec.asBackground;
+
         // 배경은 화면 전체를 덮는다 — 리그 안의 그래픽 전부(본 그림·위 겹)가 클릭을 받지 않게 한다.
         // 위 겹(CharacterPortraitSpriteOverlay_Image)은 스프라이트 없이 화면 크기로 늘어나 있어 그대로면 레이캐스트를 받는다.
         if (spec.asBackground)
