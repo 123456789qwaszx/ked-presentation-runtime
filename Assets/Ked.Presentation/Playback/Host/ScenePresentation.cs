@@ -75,6 +75,9 @@ public sealed class ScenePresentation : IPlaybackStage
 
         _presentationView.GoToPresentationView();
         _presentationStage.Clear();
+
+        // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
+        _stages.DestroyOverlays();
         _dialogueSurfaceState.Reset();
         _dialogueBox?.CloseAll();
         _sceneBgm?.BeginScene();
@@ -114,6 +117,9 @@ public sealed class ScenePresentation : IPlaybackStage
         // 같은 단위를 루트부터 다시 달린다 — 새 재생 구간이다.
         _presentationView.GoToPresentationView();
         _presentationStage.Clear();
+
+        // 덮는 화면은 장면과 함께 사라진다 — 안의 리그를 장부가 치운 뒤에 부순다.
+        _stages.DestroyOverlays();
         _dialogueSurfaceState.Reset();
         _dialogueBox?.CloseAll();
         _sceneBgm?.BeginScene();

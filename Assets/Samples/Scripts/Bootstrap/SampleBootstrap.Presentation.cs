@@ -7,9 +7,10 @@ using UnityEngine;
 // 진행 · 저장을 모른다. 결과(PresentationRuntime)에 재생 호스트를 붙이면 돈다(Awake → InstallProgression).
 public partial class SampleBootstrap
 {
-    // 무대 키 — 대본의 slot · bg_spawn · stage_mask가 부르는 이름. 역할은 키로 정한다(StageRoles):
-    // stage00은 본 무대(샷이 움직인다, 생략값), stage01 · stage02는 덮는 무대(컷인 · 인서트 · 커튼, 카메라 고정).
-    private static readonly string[] StageKeys = { "stage00", "stage01", "stage02" };
+    // 본 무대 하나만 미리 세운다(샷이 움직인다 — 대본에서 무대를 생략하면 여기다).
+    // 덮는 화면(컷인 · 인서트 · 팝업)은 대본이 부른 이름으로 그때 서고 장면이 끝나면 사라진다 — 옛 대본의 stage01 · stage02도 이름일 뿐이다
+    // (docs/PLAN_overlay-screens.md).
+    private const string MainStageKey = StageRoles.MainStageKey;
     
     /// <summary>대본 번들 폴더(Assets/Dialogue — 저작 툴이 내는 자리). 모션(motions.json)도 대본 곁에 산다.</summary>
     private static string DialogueFolder =>
@@ -100,14 +101,13 @@ public partial class SampleBootstrap
 
     private void BootstrapPresentationRoots()
     {
-        // 무대 셋은 스키마가 세운다(StageRigSchema). 씬에는 뷰포트 층만 있다.
-        // 깊이 층 다섯은 미리 세운다. 그려지는 순서(먼 층이 뒤)를 처음부터 고정하기 위함.
+        // 무대는 스키마가 세운다(StageRigSchema). 씬에는 뷰포트 층만 있다.
+        // 본 무대만 미리 세우고, 덮는 화면은 같은 mount 아래에 대본이 부를 때 선다.
         StageRigBuilder stageRigBuilder = new();
-        _stageRigs = new StageRigRegistry(stageRigBuilder);
+        _stageRigs = new StageRigRegistry(stageRigBuilder) { OverlayMount = stage.StageMount };
+        _stageRigs.Build(stage.StageMount, MainStageKey);
 
-        // 무대 틀(창, 컷인 판, 그림 팝업)은 리그 다음에 - 창이 무대 루트를 감싼다.
-        foreach (string stageKey in StageKeys)
-            _stageRigs.Build(stage.StageMount, stageKey);
+        // 무대 틀(창)은 리그 다음에 - 창이 무대 루트를 감싼다. 덮는 화면의 틀은 그 화면이 설 때 선다.
 
         _stageFrames = new StageFrameRegistry(_stageRigs);
 

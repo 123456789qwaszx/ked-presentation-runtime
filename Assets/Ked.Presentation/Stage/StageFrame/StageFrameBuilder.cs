@@ -19,13 +19,14 @@ public static class StageFrameBuilder
         return EnsureCutIn(window, stage.Root, stage.StageKey, stage.Mask);
     }
 
-    private static string WindowName(string stageKey) => $"{stageKey}_Window";
+    /// <summary>그 무대의 창 노드의 이름 — 무대 장부가 맨 위 노드를 찾을 때 쓴다.</summary>
+    public static string WindowNameOf(string stageKey) => $"{stageKey}_Window";
 
     // 창은 무대 루트의 **부모**다 — 무대 전체를 들고 움직이되 리그 좌표 계산(무대 루트까지)에는 들지 않는다.
     // 옛 씬(무대 루트가 mount 바로 아래)은 그 자리에 창을 끼워 넣는다 — 부수지 않는다(무대 루트는 창과 같은 rect로 선다).
     private static RectTransform EnsureWindow(RectTransform root, string stageKey)
     {
-        string windowName = WindowName(stageKey);
+        string windowName = WindowNameOf(stageKey);
         RectTransform parent = root.parent as RectTransform;
 
         if (parent != null && parent.name == windowName)
