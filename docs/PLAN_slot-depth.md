@@ -131,7 +131,7 @@ depth s1 16 0.4s                   슬롯의 깊이 숫자만 바꾼다
 | 6a | 코어에 남은 옛 층 눈금을 걷는다 — `StageLayerLabels`(d −1…1) · `SlotAttachment.LayerDepth` · `StageState.AttachedLayerDepths` · `StageReducerTuning.LayerProfile` · `LayerProfileCurve.Default`. 곡선은 `DefaultByLevel` 하나다(값은 그대로). `layer-profile.json`도 level 눈금으로 낸다. 샷 식의 시험은 견본 곡선(`FiveLayerSamples`)을 쓴다 | 유니티(시험) |
 | 6b | 툴 쪽 — story-tools · characterRig의 코어 사본 동기화(characterRig는 `depth.json`의 앵커를 읽게) | 툴의 빌드 · 시험 |
 
-## 7. 이 뒤의 일 — 컷인 · 팝업을 이름 붙인 물건으로 (따로 계획한다)
+## 7. 이 뒤의 일 — 컷인 · 팝업을 이름 붙인 물건으로 (계획: `docs/PLAN_overlay-screens.md`)
 
 지금 컷인 · 팝업은 "화면 위에 띄우는 물건"인데 **미리 세워 둔 번호 붙은 무대 하나를 통째로 차지한다.**
 
