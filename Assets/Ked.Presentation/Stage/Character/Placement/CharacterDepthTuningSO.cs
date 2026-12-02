@@ -1,191 +1,91 @@
 using System;
+using System.Collections.Generic;
+using Ked.Presentation.Core;
 using UnityEngine;
 
+/// <summary>깊이 하나에서 풀린 값 — 초상의 DepthOffset(Y)과 DepthScale(배율)에 쓴다.</summary>
 [Serializable]
 public struct CharacterDepthPresetValue
 {
-    [Header("Depth Transform")]
     public Vector2 depthY;
 
     public float depthScale;
-
-    public static CharacterDepthPresetValue Far => new()
-    {
-        depthY = new Vector2(0f, 480f),
-        depthScale = 0.68f,
-    };
-
-    public static CharacterDepthPresetValue Back => new()
-    {
-        depthY = new Vector2(0f, 240f),
-        depthScale = 0.86f,
-    };
-
-    public static CharacterDepthPresetValue Mid => new()
-    {
-        depthY = Vector2.zero,
-        depthScale = 1f,
-    };
-
-    public static CharacterDepthPresetValue Front => new()
-    {
-        depthY = new Vector2(0f, -320f),
-        depthScale = 1.18f,
-    };
-
-    public static CharacterDepthPresetValue Close => new()
-    {
-        depthY = new Vector2(0f, 440f),
-        depthScale = 1.38f,
-    };
 }
 
+/// <summary>깊이의 앵커 하나 — "깊이 얼마일 때 배율 · Y는 이것".</summary>
 [Serializable]
-public struct CharacterDepthTuningSet
+public struct CharacterDepthAnchor
 {
-    public CharacterDepthPresetValue far;
-    public CharacterDepthPresetValue back;
-    public CharacterDepthPresetValue mid;
-    public CharacterDepthPresetValue front;
-    public CharacterDepthPresetValue close;
+    [Tooltip("깊이(level 눈금 — 설계 구간 0 ~ 20. far 0 · back 10 · mid 14 · front 16 · close 20).")]
+    public float depth;
 
-    public CharacterDepthPresetValue exp1;
-    public CharacterDepthPresetValue exp2;
+    [Tooltip("그 깊이에서의 배율.")]
+    public float scale;
 
-    public CharacterDepthPresetValue Get(CharacterDepthKey preset) => preset switch
+    [Tooltip("그 깊이에서의 Y(px — 위가 +).")]
+    public float y;
+
+    public CharacterDepthAnchor(float depth, float scale, float y)
     {
-        CharacterDepthKey.None => mid,
-
-        CharacterDepthKey.Far => far,
-        CharacterDepthKey.Back => back,
-        CharacterDepthKey.Mid => mid,
-        CharacterDepthKey.Front => front,
-        CharacterDepthKey.Close => close,
-
-        CharacterDepthKey.Exp1 => exp1,
-        CharacterDepthKey.Exp2 => exp2,
-
-        _ => mid,
-    };
-
-    public static CharacterDepthTuningSet Default => new()
-    {
-        far = CharacterDepthPresetValue.Far,
-        back = CharacterDepthPresetValue.Back,
-        mid = CharacterDepthPresetValue.Mid,
-        front = CharacterDepthPresetValue.Front,
-        close = CharacterDepthPresetValue.Close,
-
-        exp1 = CharacterDepthPresetValue.Mid,
-        exp2 = CharacterDepthPresetValue.Mid,
-    };
+        this.depth = depth;
+        this.scale = scale;
+        this.y = y;
+    }
 }
 
-// 연속 numeric level(설계 구간 [0,20] 커브) 입력 모델. 라벨(far·mid…)도 이 커브 위의
-// 눈금이므로(코어 DepthLevelLabels) 모든 depth가 이 한 장을 지난다.
-// 구간 밖 수치도 받는다 — 끝 두 키의 할선으로 외삽한다.
-[Serializable]
-public struct CharacterDepthLevelTuningSet
-{
-    [Header("Level Curves")]
-    [Tooltip("depth level에 대한 Y 커브입니다. 키 범위 밖의 값은 끝 키의 기울기로 외삽됩니다.")]
-    public AnimationCurve yCurve;
-
-    [Tooltip("depth level에 대한 Scale 커브입니다. 키 범위 밖의 값은 끝 키의 기울기로 외삽됩니다.")]
-    public AnimationCurve scaleCurve;
-
-    public CharacterDepthPresetValue Resolve(float level)
-    {
-        float depthY = EvaluateUnclamped(yCurve, level);
-        float depthScale = EvaluateUnclamped(scaleCurve, level);
-
-        return new CharacterDepthPresetValue
-        {
-            depthY = new Vector2(0f, depthY),
-            depthScale = Mathf.Max(0.0001f, depthScale),
-        };
-    }
-
-    public static CharacterDepthLevelTuningSet Default => new()
-    {
-        // 설계 구간은 [0,20]이다.
-        // y는 종전 기울기 그대로 직선(-56/레벨).
-        // scale은 close(레벨 10)에 무릎이 있다: 0~10은 종전 기울기(+0.052/레벨)라
-        // 라벨 값이 그대로고, 10~20은 더 가파르다(+0.082/레벨 → 상한 2.2).
-        yCurve = AnimationCurve.Linear(0f, 120f, 20f, -1000f),
-        scaleCurve = new AnimationCurve(
-            new Keyframe(0f, 0.86f, 0f, 0.052f),
-            new Keyframe(10f, 1.38f, 0.052f, 0.082f),
-            new Keyframe(20f, 2.2f, 0.082f, 0f)),
-    };
-
-    #region Curve Math
-    private static float EvaluateUnclamped(AnimationCurve curve, float time)
-    {
-        if (curve == null || curve.length <= 0)
-            return 0f;
-
-        if (curve.length == 1)
-            return curve.keys[0].value;
-
-        Keyframe first = curve.keys[0];
-        Keyframe last = curve.keys[curve.length - 1];
-
-        if (time < first.time)
-        {
-            Keyframe next = curve.keys[1];
-            float slope = CalculateSlope(first, next);
-            return first.value + slope * (time - first.time);
-        }
-
-        if (time > last.time)
-        {
-            Keyframe prev = curve.keys[curve.length - 2];
-            float slope = CalculateSlope(prev, last);
-            return last.value + slope * (time - last.time);
-        }
-
-        return curve.Evaluate(time);
-    }
-
-    private static float CalculateSlope(Keyframe a, Keyframe b)
-    {
-        float dt = b.time - a.time;
-
-        if (Mathf.Abs(dt) <= 0.0001f)
-            return 0f;
-
-        return (b.value - a.value) / dt;
-    }
-    #endregion
-}
-
+/// <summary>
+/// 깊이 → 크기 · Y. 앵커의 목록 하나다(docs/PLAN_slot-depth.md §4) — 깊이마다 앵커를 놓으면 그 사이는 코어 AnchorCurve가
+/// 앵커의 값만으로 부드럽게 잇는다(접선을 저장하지 않는다). 양 끝 밖은 끝 기울기로 이어 간다.
+/// 라벨(far · mid …)은 독립된 값이 아니라 이 곡선 위의 눈금이다(코어 DepthLevelLabels).
+/// 재생 · 폴드 · 툴의 미리보기가 같은 함수를 지난다 — 덤프는 presets/depth.json.
+/// 앵커는 깊이 리그 도구(Ked/깊이 리그)로 화면을 보며 잡는다.
+/// </summary>
 [CreateAssetMenu(menuName = "CPS/CharRig/Tuning/Character Depth Tuning", fileName = "CharacterDepthTuning")]
 public sealed class CharacterDepthTuningSO : ScriptableObject
 {
-    [Header("Preset (사장 데이터 — 읽지 않는다)")]
-    [Tooltip(
-        "라벨이 level 커브의 눈금이 된 뒤로 이 표는 읽지 않는다. 에셋 호환을 위해 필드만 남겼다. " +
-        "깊이 값을 바꾸려면 아래 Numeric Level 커브를 고쳐라.")]
-    public CharacterDepthTuningSet presets = CharacterDepthTuningSet.Default;
+    [Tooltip("깊이의 앵커 — 차례는 상관없다(깊이 순으로 읽는다). 같은 깊이가 둘이면 뒤의 것을 쓴다.")]
+    public List<CharacterDepthAnchor> anchors = DefaultAnchors();
 
-    [Header("Numeric Level")]
-    public CharacterDepthLevelTuningSet level = CharacterDepthLevelTuningSet.Default;
+    // 곡선에 넘길 꼴(깊이 오름차순의 배열 셋) — 앵커가 바뀌면 다시 편다.
+    [NonSerialized] private float[] _depths;
+    [NonSerialized] private float[] _scales;
+    [NonSerialized] private float[] _ys;
 
-    /// <summary>
-    /// 라벨(far·mid…)은 독립 프리셋이 아니라 level 커브 위의 눈금이다 —
-    /// 코어 DepthLevelLabels가 그 눈금표이고, 재생·폴드·툴 프리뷰가 같은 커브를 지난다.
-    /// (presets 표는 더 이상 읽지 않는다. 필드 주석 참조.)
-    /// </summary>
-    public CharacterDepthPresetValue ResolvePreset(CharacterDepthKey preset)
+    /// <summary>눈금 다섯에 앵커 하나씩 — 층이 있던 때의 곡선(0 · 10 · 20의 꺾은선)이 그 눈금에서 내던 값이다.</summary>
+    public static List<CharacterDepthAnchor> DefaultAnchors() => new()
     {
-        Ked.Presentation.Core.DepthLevelLabels.TryGetLevel(preset.ToString(), out float levelValue);
-
-        return ResolveLevel(levelValue);
-    }
+        new CharacterDepthAnchor(DepthLevelLabels.Far, 0.86f, 120f),
+        new CharacterDepthAnchor(DepthLevelLabels.Back, 1.38f, -440f),
+        new CharacterDepthAnchor(DepthLevelLabels.Mid, 1.708f, -664f),
+        new CharacterDepthAnchor(DepthLevelLabels.Front, 1.872f, -776f),
+        new CharacterDepthAnchor(DepthLevelLabels.Close, 2.2f, -1000f),
+    };
 
     public CharacterDepthPresetValue ResolveLevel(float levelValue)
     {
-        return level.Resolve(levelValue);
+        if (_depths == null)
+            Rebuild();
+
+        // 앵커가 없으면 그려진 크기 그대로 — 배율 1 · Y 0.
+        if (_depths.Length == 0)
+            return new CharacterDepthPresetValue { depthY = Vector2.zero, depthScale = 1f };
+
+        return new CharacterDepthPresetValue
+        {
+            depthY = new Vector2(0f, AnchorCurve.Evaluate(_depths, _ys, levelValue)),
+            depthScale = DepthAnchors.ClampScale(AnchorCurve.Evaluate(_depths, _scales, levelValue)),
+        };
+    }
+
+    /// <summary>앵커를 코드에서 고친 뒤 부른다(깊이 리그 도구) — 다음 ResolveLevel이 새 앵커로 푼다.</summary>
+    public void Invalidate() => _depths = null;
+
+    private void OnValidate() => Invalidate();
+
+    private void Rebuild()
+    {
+        IReadOnlyList<CharacterDepthAnchor> list = anchors ?? new List<CharacterDepthAnchor>();
+
+        DepthAnchors.Sorted(list, a => a.depth, a => a.scale, a => a.y, out _depths, out _scales, out _ys);
     }
 }

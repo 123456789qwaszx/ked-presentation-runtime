@@ -45,29 +45,23 @@ namespace Ked.Presentation.Tests
             },
         };
 
-        /// <summary>presets/depth.json의 level 커브 실값 — 깊이의 유일한 진실.</summary>
+        /// <summary>
+        /// presets/depth.json의 앵커 — 깊이의 유일한 진실. 시험이 쓰는 깊이(0 · 5 · 10 · 12 · 14 · 16 · 20)마다 앵커를 둔다:
+        /// 값은 Y = 120 − 56 × 깊이, 배율은 0 ~ 10에서 0.86 + 0.052 × 깊이 · 10 ~ 20에서 1.38 + 0.082 × (깊이 − 10).
+        /// </summary>
         private static DepthLevelTuningDto DepthLevel() => new()
         {
-            yCurve = Curve((0f, 120f, 0f, -56f), (20f, -1000f, -56f, 0f)),
-            scaleCurve = Curve(
-                (0f, 0.86f, 0f, 0.052f),
-                (10f, 1.38f, 0.052f, 0.082f),
-                (20f, 2.2f, 0.082f, 0f)),
+            anchors = new List<DepthAnchorDto>
+            {
+                new() { depth = 0f, scale = 0.86f, y = 120f },
+                new() { depth = 5f, scale = 1.12f, y = -160f },
+                new() { depth = 10f, scale = 1.38f, y = -440f },
+                new() { depth = 12f, scale = 1.544f, y = -552f },
+                new() { depth = 14f, scale = 1.708f, y = -664f },
+                new() { depth = 16f, scale = 1.872f, y = -776f },
+                new() { depth = 20f, scale = 2.2f, y = -1000f },
+            },
         };
-
-        private static AnimationCurveDto Curve(
-            params (float time, float value, float inSlope, float outSlope)[] keys)
-        {
-            AnimationCurveDto dto = new();
-
-            foreach ((float time, float value, float inSlope, float outSlope) k in keys)
-                dto.m_Curve.Add(new KeyframeDto
-                {
-                    time = k.time, value = k.value, inSlope = k.inSlope, outSlope = k.outSlope,
-                });
-
-            return dto;
-        }
 
         // ── 합성 리그 (실제 부모 사슬) ───────────────────────────────
 

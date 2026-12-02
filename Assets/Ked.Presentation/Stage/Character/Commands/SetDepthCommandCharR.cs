@@ -86,7 +86,7 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
         {
             CharacterDepthPresetValue depth = _spec.useLevel
                 ? _globalTuning.ResolveLevel(_spec.level)
-                : _globalTuning.ResolvePreset(_spec.preset);
+                : _globalTuning.ResolveLevel(LevelOf(_spec.preset));
 
             _movesY = !_spec.keepY;
             _destDepthY = depth.depthY;
@@ -126,4 +126,11 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
         _depthScaleRect.localScale = new Vector3(_destDepthScale.x, _destDepthScale.y, 1f);
     }
 
+
+    // 라벨은 깊이 곡선 위의 눈금이다(코어 DepthLevelLabels) — 독립된 프리셋 값이 없다.
+    private static float LevelOf(CharacterDepthKey preset)
+    {
+        DepthLevelLabels.TryGetLevel(preset.ToString(), out float level);
+        return level;
+    }
 }

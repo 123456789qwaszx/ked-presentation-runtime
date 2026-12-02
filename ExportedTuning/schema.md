@@ -137,31 +137,29 @@ new RectSpace(capturedUnderParentSize, Vec2.Half)
 
 ### `depth.json` — `CharacterDepthTuningSO`
 
-`size` 계열 커맨드가 쓰는 depth 값. `size`는 이 값을 그대로 놓는다 — 초점을 재서 보정하지 않는다(2026-11-21, 재생 저장소 `docs/PLAN_rig-layers.md` L6). 놓는 노드는 초상의 깊이(`CharacterPortrait_DepthOffset` · `_DepthScale`)다.
+깊이 → 크기 · Y. `depth`(와 `size`의 라벨 · 숫자)가 이 값을 놓는다 — 초점을 재서 보정하지 않는다. 놓는 노드는 초상의 깊이(`CharacterPortrait_DepthOffset` · `_DepthScale`)다.
 
 ```
 MonoBehaviour
-├─ presets : { far, back, mid, front, close, exp1, exp2 }
-│    └─ depthY(px, Vec2) · depthScale(무단위)
-└─ level   : { yCurve, scaleCurve }
+└─ anchors : [ { depth, scale, y } … ]      깊이(level 눈금) · 배율(무단위) · Y(px — 위가 +)
 ```
 
-현재 값:
+현재 값(2026-12-02 — 눈금 다섯에 앵커 하나씩):
 
-| 프리셋 | `depthY.y` | `depthScale` |
-|---|---|---|
-| far | 480 | 1.00 |
-| back | 240 | 1.14 |
-| mid | 0 | 1.00 |
-| front | −320 | 1.38 |
-| close | 440 | 1.58 |
+| 깊이 | 눈금 | `scale` | `y` |
+|---|---|---|---|
+| 0 | far | 0.86 | 120 |
+| 10 | back | 1.38 | −440 |
+| 14 | mid | 1.708 | −664 |
+| 16 | front | 1.872 | −776 |
+| 20 | close | 2.2 | −1000 |
 
-> `level`은 `AnimationCurve` 기반이고, 코어 DTO가 `m_Curve` 키 배열을 그대로 읽는다
-> (`m_PreInfinity`/`m_PostInfinity`는 읽지 않는다 — 런타임이 쓰지 않고 직접 외삽한다).
-> 레벨 수치 입력(커브 조회)도 접는다. 깊이의 진실은 `level` 커브 하나이고(설계 구간 [0,20]),
-> 프리셋 표(`presets`)는 더 이상 읽지 않는다 — 라벨 far·back·mid·front·close는 커브 위의
-> 눈금이다(코어 `DepthLevelLabels`: 0 · 2.5 · 5 · 7.5 · 10).
-> `scaleCurve`는 close(레벨 10)에 무릎이 있다 — 0~10은 +0.052/레벨, 10~20은 +0.082/레벨(상한 2.2).
+> 깊이의 진실은 **앵커의 목록 하나**다(설계 구간 [0,20]). 앵커 사이는 코어 `AnchorCurve`가 앵커의 값만으로 잇는다 —
+> 단조 3차 에르미트(PCHIP)라 앵커를 정확히 지나고 사이에서 튀지 않는다. 접선은 저장하지 않는다(유니티 `AnimationCurve`가 아니다).
+> 양 끝 밖은 끝 앵커의 기울기로 곧게 이어 간다. 차례는 상관없다(깊이 순으로 읽는다 — 같은 깊이는 뒤의 것).
+> 라벨 far · back · mid · front · close는 이 곡선 위의 눈금이다(코어 `DepthLevelLabels`: 0 · 10 · 14 · 16 · 20).
+> 2026-12-02 전에는 프리셋 표(`presets` — 읽지 않던 것)와 `level`의 곡선 둘(`yCurve` · `scaleCurve` — `AnimationCurve`)이었다.
+> 앵커는 유니티의 깊이 리그 도구(Ked/깊이 리그)로 잡는다.
 
 ### `focus-tuning.json` — `CharacterFocusTuningDBSO`
 

@@ -1094,23 +1094,13 @@ namespace Ked.Presentation.Tests
         {
             StageReducerTuning tuning = NewTuning();
 
+            // 앵커 둘이면 직선이다.
             tuning.DepthLevel = new DepthLevelTuningDto
             {
-                yCurve = new AnimationCurveDto
+                anchors = new List<DepthAnchorDto>
                 {
-                    m_Curve = new List<KeyframeDto>
-                    {
-                        new() { time = 0f, value = 0f, inSlope = -10f, outSlope = -10f },
-                        new() { time = 20f, value = -200f, inSlope = -10f, outSlope = -10f },
-                    },
-                },
-                scaleCurve = new AnimationCurveDto
-                {
-                    m_Curve = new List<KeyframeDto>
-                    {
-                        new() { time = 0f, value = 1f, inSlope = 0.1f, outSlope = 0.1f },
-                        new() { time = 20f, value = 3f, inSlope = 0.1f, outSlope = 0.1f },
-                    },
+                    new() { depth = 0f, scale = 1f, y = 0f },
+                    new() { depth = 20f, scale = 3f, y = -200f },
                 },
             };
 
