@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -117,6 +118,9 @@ public sealed class RigVisualEffectController : IDisposable
     private float _slotDim;
     private float _stageDim;
 
+    // 이 리그에 딸려 선 그림(이모지) — 초상과 같은 밝기를 받는다. 부서진 것은 쓸 때 잊는다.
+    private readonly List<Image> _dimFollowers = new();
+
     private readonly IntentTransition<Style> _styleTransition;
     private readonly IntentTransition<float> _slotDimTransition;
 
@@ -228,6 +232,27 @@ public sealed class RigVisualEffectController : IDisposable
 
         ApplyGray(_targetImage, gray);
         ApplyGray(_companionImage, gray);
+
+        for (int i = _dimFollowers.Count - 1; i >= 0; i--)
+        {
+            if (_dimFollowers[i] == null)
+                _dimFollowers.RemoveAt(i);
+            else
+                ApplyGray(_dimFollowers[i], gray);
+        }
+    }
+
+    /// <summary>
+    /// 이 리그에 딸려 선 그림을 어둡게에 올린다 — 지금 밝기로 바로 맞추고, 그 뒤의 변화도 따라간다.
+    /// 그림이 부서지면 스스로 잊는다(따로 내리지 않는다). 슬롯에 서는 이모지가 쓴다.
+    /// </summary>
+    public void AddDimFollower(Image image)
+    {
+        if (image == null || _dimFollowers.Contains(image))
+            return;
+
+        _dimFollowers.Add(image);
+        ApplyBrightness();
     }
 
     private static void ApplyGray(Image image, float gray)

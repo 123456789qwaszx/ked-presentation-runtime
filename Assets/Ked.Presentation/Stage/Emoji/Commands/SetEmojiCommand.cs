@@ -87,6 +87,7 @@ public sealed class SetEmojiCommand : CommandBase
         EmojiRefs emoji = _builder.BuildEmoji(locator, rolePrefix, definition.Name, rigNames);
 
         ApplyDefinition(emoji, definition);
+        FollowSlotDim(slotKey, emoji);
 
         if (definition.Stays)
             _stage.emojis.Register(slotKey, standNode, emoji);
@@ -98,6 +99,17 @@ public sealed class SetEmojiCommand : CommandBase
 
         while (_playback.IsPlaying(emoji))
             yield return null;
+    }
+
+    // 슬롯의 어둡게(dim · stage_dim all)를 이모지도 따른다 — 어두운 무대에서 이모지만 밝게 뜨지 않게.
+    // 그림을 슬롯의 비주얼 컨트롤러에 올리면 지금 밝기로 서고 그 뒤의 변화도 따라간다.
+    private void FollowSlotDim(string slotKey, EmojiRefs emoji)
+    {
+        if (!_stage.characterRigs.TryPeekRig(slotKey, out CharacterRigRefs rig) || rig?.VisualEffect == null)
+            return;
+
+        for (int i = 0; i < emoji.Rigs.Count; i++)
+            rig.VisualEffect.AddDimFollower(emoji.Rigs[i].Image);
     }
 
     /// <summary>정의의 값을 세운 이모지에 넣는다 — 오프셋 · 리그마다 기본 자리와 스프라이트.</summary>

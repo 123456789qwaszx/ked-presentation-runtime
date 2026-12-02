@@ -163,6 +163,30 @@ public class StageDimTests
     }
 
     [Test]
+    public void 딸린_그림_이모지도_같은_밝기를_따른다()
+    {
+        CharacterRigRefs rig = BuildRig("stage00");
+
+        Run(All(0.5f), compress: true);
+
+        // 어두운 무대에서 뜬 이모지 — 올리는 순간 지금 밝기로 선다.
+        GameObject go = new("__Emoji", typeof(RectTransform), typeof(Image));
+        go.transform.SetParent(rig.CharacterPortrait_DepthScale, false);
+        Image emoji = go.GetComponent<Image>();
+
+        rig.VisualEffect.AddDimFollower(emoji);
+        Assert.AreEqual(Gray(0.5f), emoji.color.r, 1e-4f);
+
+        // 그 뒤의 변화도 따라간다.
+        _dim.SnapSlot(rig, 0.5f);
+        Assert.AreEqual(Gray(0.25f), emoji.color.r, 1e-4f);
+
+        // 부서진 그림은 스스로 잊는다 — 다음 변화에서 예외가 없다.
+        Object.DestroyImmediate(go);
+        Assert.DoesNotThrow(() => Run(All(0f), compress: true));
+    }
+
+    [Test]
     public void 압축_중에는_끝값을_바로_세운다()
     {
         CharacterRigRefs rig = BuildRig("stage00");
