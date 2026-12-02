@@ -22,6 +22,9 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
     // 그리는 차례 — 깊이 순. 리그가 설 때와 깊이가 바뀔 때 맞춘다.
     private readonly RigDrawOrder _drawOrder;
 
+    /// <summary>슬롯의 깊이 시스템 — 편집기의 깊이 리그 도구가 조립을 거쳐 꺼낸다(IDepthRigSource).</summary>
+    public SlotDepthSystem SlotDepth => _slotDepth;
+
     // 어둡게 — dim · stage_dim이 의도를 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
     private readonly RigDimSystem _rigDim;
 

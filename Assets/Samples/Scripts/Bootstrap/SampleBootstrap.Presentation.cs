@@ -47,6 +47,7 @@ public partial class SampleBootstrap
     private PortraitStudio _portraitStudio;
     private PresentationShotResponseSystem _presentationResponseRig;
     private RigDimSystem _rigDim;
+    private CharacterRigCommandFactory _charRigFactory;
     private ScreenEffectRig _screenEffectRig;
 
     private PresentationScopeSession _presentationScopeSession;
@@ -190,6 +191,7 @@ public partial class SampleBootstrap
             characterDepthTuning,
             _presentationResponseRig,
             _rigDim);
+        _charRigFactory = charRigFactory;
 
         // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
         TryLoadEmojis(out _emojis);

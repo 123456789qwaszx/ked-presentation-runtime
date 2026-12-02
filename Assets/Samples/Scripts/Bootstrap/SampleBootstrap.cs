@@ -29,9 +29,14 @@ using KedUI = Ked.Samples.UI;
 ///
 /// 리그 프리팹은 IRigPrefabSource로도 내준다 — 본체의 튜닝 덤프 도구가 이 계약으로 찾는다.
 /// </summary>
-public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
+public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRigSource
 {
     RectTransform IRigPrefabSource.CharacterRigPrefab => rigPrefab;
+
+    // 편집기의 깊이 리그 도구(Ked/깊이 리그)가 재생 중인 무대를 찾는 길 — 조립 전에는 무대 · 시스템이 null이다.
+    PresentationStage IDepthRigSource.DepthRigStage => _presentationStage;
+    SlotDepthSystem IDepthRigSource.DepthRigSystem => _charRigFactory?.SlotDepth;
+    CharacterDepthTuningSO IDepthRigSource.DepthRigTuning => characterDepthTuning;
 
     private PresentationRuntime _runtime;
 
