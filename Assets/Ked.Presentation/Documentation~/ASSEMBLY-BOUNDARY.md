@@ -24,12 +24,12 @@
 
 | 어셈블리 | 위치 | 내용 |
 |---|---|---|
-| `Ked.CommandExecutor` | `Assets/Ked.CommandExecutor/` | **실행기** — 커맨드 수명(`CommandBase` · `ClaimTweenCommandBase`) · `CommandRunScope` · `CommandExecutor` · `SequencePlayer` · 포트 (참조: DOTween.Modules. **무대·재생·Yarn을 모른다**) |
+| `Ked.CommandExecutor` | `Assets/Ked.CommandExecutor/` | **실행기** — 커맨드 수명(`CommandBase` · `ClaimTweenCommandBase`) · `CommandRunScope` · `CommandExecutor` · `SequencePlayer` · 포트 · 트윈(`CommandTween` · `CommandTweens`) (참조 없음. **무대·재생·Yarn을 모른다**) |
 | `Ked.Presentation.Core` | `Assets/Ked.Presentation/Core/` | 순수 상태 계산 — 정지 프레임 리듀스·이징·튜닝 (**엔진 의존 0**, 참조 0) |
-| `Ked.Presentation.Stage` | `Assets/Ked.Presentation/Stage/` | **무대** 실행 계층 — 기능 하나에 폴더 하나, 시스템과 그 커맨드가 같이 산다(2026-11-06): `PresentationStage`(무대 상태) · Grammar(낱말 해석) · StageRig · Character(Rig · Portrait · Placement · Visual · Motion · Commands — 배경 = 캐스팅하지 않은 슬롯) · Shot · ScreenEffect(+ StageMask) · Audio · Control · Equivalence · Diagnostics (참조: Core · CommandExecutor · DOTween.Modules) |
-| `Ked.Presentation.Playback` | `Assets/Ked.Presentation/Playback/` | 대사 재생 루프와 연출 기억 — 줄 진행·선택지(DialoguePresenter) · 재생 제어·롤백 기록·백로그·VN 재생 상태(FeatureController) · 대본 커맨드 → 스펙(CommandBridge — 커맨드 표와 영역별 함수) · 재생 호스트 계약·재생 단위(Host) · 연출 기억과 그 입구 `PlaybackMemory`(Memory) · 등가성 하네스(Diagnostics) (참조: Core · Stage · CommandExecutor · TextMeshPro · UnityEngine.UI · DOTween.Modules) |
+| `Ked.Presentation.Stage` | `Assets/Ked.Presentation/Stage/` | **무대** 실행 계층 — 기능 하나에 폴더 하나, 시스템과 그 커맨드가 같이 산다(2026-11-06): `PresentationStage`(무대 상태) · Grammar(낱말 해석) · StageRig · Character(Rig · Portrait · Placement · Visual · Motion · Commands — 배경 = 캐스팅하지 않은 슬롯) · Shot · ScreenEffect(+ StageMask) · Audio · Control · Equivalence · Diagnostics (참조: Core · CommandExecutor) |
+| `Ked.Presentation.Playback` | `Assets/Ked.Presentation/Playback/` | 대사 재생 루프와 연출 기억 — 줄 진행·선택지(DialoguePresenter) · 재생 제어·롤백 기록·백로그·VN 재생 상태(FeatureController) · 대본 커맨드 → 스펙(CommandBridge — 커맨드 표와 영역별 함수) · 재생 호스트 계약·재생 단위(Host) · 연출 기억과 그 입구 `PlaybackMemory`(Memory) · 등가성 하네스(Diagnostics) (참조: Core · Stage · CommandExecutor · TextMeshPro · UnityEngine.UI) |
 | `Ked.Progression` · `Ked.Progression.Save` | `Assets/Ked.Progression/{Core,Save}/` | 진행 판정 코어와 진행 저장 (**엔진 의존 0**. 원본은 형제 저장소 `ked-progression-runtime`, [vendoring.md](../../Ked.Progression/Documentation~/vendoring.md)) |
-| `Ked.Presentation.Editor` (에디터 전용) | `Assets/Ked.Presentation/Editor/` | 무대 에디터 도구 — 초상 DB 빌더 · 튜닝 덤프 익스포터 · 이징 골든 (참조: Core · Stage · CommandExecutor · UnityEngine.UI · DOTween.Modules) |
+| `Ked.Presentation.Editor` (에디터 전용) | `Assets/Ked.Presentation/Editor/` | 무대 에디터 도구 — 초상 DB 빌더 · 튜닝 덤프 익스포터 (참조: Core · Stage · CommandExecutor · UnityEngine.UI) |
 | `Assembly-CSharp` (기본) | `Assets/Samples/Scripts/` | **예제 층** — Game(부트스트랩·조립·저장 흐름) · UI · ProgressionHost(진행 런타임을 꽂는 어댑터) |
 | `Ked.Samples.UI.Editor` | `Assets/Samples/UI/Kit/Common/Editor/` | 예제 UI 도구 — 화면 짓기 · 폰트 교체 (2026-11-06까지 폰트 교체는 `Assets/Samples/Editor/`의 Assembly-CSharp-Editor) |
 | `Ked.Presentation.Tests.EditMode` | `Assets/Ked.Presentation/Tests/EditMode/` | EditMode 테스트 (참조: Core · Stage · Editor) |
@@ -160,16 +160,14 @@ UI 타입이 기능 폴더의 계약을 구현하는 partial을 전부 여기 �
 Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현은 예제에 —
 대사창 뷰(`IPresentationDialogueBoxView`)와 화면 전환(`IPresentationView`)이 그렇다.
 
-## 7. ⚠ DOTween 의존
+## 7. 트윈 — 외부 플러그인이 없다
 
-`DOAnchorPos`(RectTransform) · `DOFade`(CanvasGroup) 같은 확장은 **DOTween 코어 DLL이 아니라
-`Assets/Plugins/Demigiant/DOTween/Modules/`의 소스 파일**에 있다. asmdef 없이 두면 그 소스가
-`Assembly-CSharp`에 컴파일되고, 코어는 기본 어셈블리를 참조할 수 없어 확장이 안 보인다.
+트윈은 실행기가 직접 돌린다(`Ked.CommandExecutor/Tween/` — `CommandTween` · `CommandTweens`). DOTween은 2026-12-02에 걷었다
+([docs/PLAN_remove-dotween.md](../../../docs/PLAN_remove-dotween.md)).
 
-그래서 `Modules/DOTween.Modules.asmdef`를 만들고 코어가 참조한다.
-
-> **DOTween을 업데이트하면 이 asmdef가 지워질 수 있다.**
-> 그때는 DOTween 유틸리티 패널의 "Create ASMDEF"로 다시 만들면 된다(같은 이름을 쓴다).
+- 실행기는 곧은 진행도(0 → 1)만 낸다. 이징은 코어(`EaseFunctions`)에 있고, 무대의 `EasedTween`이 둘을 잇는다.
+- **시간은 호스트가 준다.** 호스트의 `Update`가 `CommandTweens.Tick(초)`를 부르지 않으면 아무것도 움직이지 않는다 —
+  예제는 `SampleBootstrap.Update`가 재생의 시계(`PlaybackClock.DeltaTime`)를 넘긴다.
 
 ---
 
@@ -183,11 +181,11 @@ Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현�
 2. **같은 타입의 `partial`이 양쪽에 있는가?**
    → 파일을 가른다(§5). 인터페이스로는 못 푼다.
 3. **확장 메서드가 안 보이는가?**
-   → 그 확장이 어느 어셈블리에 있는지 본다. `Assembly-CSharp`이면 asmdef가 필요하다(§7).
+   → 그 확장이 어느 어셈블리에 있는지 본다. `Assembly-CSharp`이면 asmdef가 필요하다.
 
 ## 9. `Ked.Presentation.Stage`는 "순수 코어"가 아니다
 
-이 어셈블리는 **의도적으로 `UnityEngine`·DOTween·`MonoBehaviour`에 의존한다** — 실행 계층이다.
+이 어셈블리는 **의도적으로 `UnityEngine`·`MonoBehaviour`에 의존한다** — 실행 계층이다.
 순수 상태 계산은 U13-b에서 `Ked.Presentation.Core`로 뽑혀 나갔고(§1),
 이 어셈블리는 그 계산을 실제 무대에 재생하는 쪽을 맡는다.
 

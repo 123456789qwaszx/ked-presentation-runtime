@@ -20,6 +20,7 @@
 | 맞춘 것 | `Assets/Ked.CommandExecutor/` 전체 |
 | 일치 | `.cs`·`.meta`·`.asmdef`·README 기준 `diff -r` 0건 (아래 "대조" 명령) |
 | **갈린 것(2026-11-16)** | 원본이 앞섰다 — `CommandExecutor.PlaySpecsInStep`(지금 스텝에 덧붙여 실행, 스텝의 실행 수로 진행 표시 · 토큰을 내림). 분리본 둘은 아직 맞추지 않았다 (`docs/PLAN_stage-step-inline-markup.md` S5) |
+| **갈린 것(2026-12-02)** | 원본이 앞섰다 — DOTween을 걷었다(`Tween/` · `ClaimTweenCommandBase.CreateTween`이 `CommandTween`을 낸다 · asmdef 참조 없음). 분리본 둘은 아직 DOTween을 쓴다 — 맞출 때 그쪽 호스트에 `CommandTweens.Tick`을 더해야 한다 (`docs/PLAN_remove-dotween.md` §4) |
 
 **갈리면 이 표를 고친다.** 표가 낡으면 분리본이 어느 판인지 아무도 모른다.
 

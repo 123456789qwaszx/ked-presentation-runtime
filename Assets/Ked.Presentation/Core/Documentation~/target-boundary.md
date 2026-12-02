@@ -19,7 +19,7 @@
    ┌────────────────┼────────────────┐
    ↓                ↓                ↓
 ① 장부 게시      ② 트윈 종점      ③ 상태 폴드
-Ledger.Publish   DOTween 종점     target.ApplyTo(tree)
+Ledger.Publish   트윈 종점        target.ApplyTo(tree)
 (정착 예약)      (재생)           (정지 프레임)
 ```
 
@@ -35,7 +35,7 @@ Ledger.Publish   DOTween 종점     target.ApplyTo(tree)
 | 출력 타입 (`NodeTarget`) | **코어** | 게시·트윈 종점·폴드가 같은 값을 봐야 한다 |
 | `CommandBase` · 코루틴 · `WaitForCompletion` | 호스트 | MonoBehaviour 호스트를 문다 |
 | `ResolveRefs` (roleKey → RectTransform) | 호스트 | 유니티 참조 해석이다 |
-| `DOKill` · 트윈 생성/가속 (`OnStepLifetimeFinished`) | 호스트 | 시간의 세계다 |
+| 앞 트윈 확정(`CommandTweens.Complete`) · 트윈 생성/가속 (`OnStepLifetimeFinished`) | 호스트 | 시간의 세계다 |
 | Commit의 트랜스폼 쓰기 · Ledger `Clear` | 호스트 | 유니티에 쓰는 일이다 |
 | `HasClaimedTarget` 수명 관리 | 호스트 | 실행 수명의 일부다 |
 
@@ -68,7 +68,7 @@ public static partial class NodeTargets         // Reduce/NodeTargets.*.cs
 ```csharp
 protected override void ClaimTarget()
 {
-    _rect.DOKill(true);                                    // 호스트: 시간의 세계
+    CommandTweens.Complete(_rect);                         // 호스트: 시간의 세계
     _startPos = _rect.anchoredPosition;                    // 호스트: 현재 상태 읽기
 
     NodeTarget target = RigTargets.MoveBy(_rect, _spec, _startPos);     // ── 코어 ── (변환은 RigTargets가)
@@ -135,7 +135,7 @@ sizeDelta(Overlay) · 마스크(StageMaskMotion).
 ## 두 가지 주의 (표본 정독에서 드러난 것)
 
 **1. 이관 단위는 `ClaimTarget` 메서드가 아니라 "dest를 계산하는 자리"다.**
-`ScaleToCommandCharR.ClaimTarget`은 `DOKill`만 하고, 계산은 `CaptureTweenEndpoints` →
+`ScaleToCommandCharR.ClaimTarget`은 앞 트윈 확정(당시 `DOKill`)만 하고, 계산은 `CaptureTweenEndpoints` →
 `ResolveTargetScale`에, 게시는 `PublishSettledTarget`에 따로 있다.
 메서드 이름으로 찾으면 놓친다.
 
