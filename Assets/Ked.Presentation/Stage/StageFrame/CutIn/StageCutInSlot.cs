@@ -51,6 +51,18 @@ public sealed class StageCutInSlot
 
     // ── 판 그림 ──────────────────────────────────────────────────────
 
+    /// <summary>선 판의 그림만 바꾼다 — 자리 · 배율은 그대로. 판이 없으면(열지 않았다) false.</summary>
+    public bool SetPanelSprite(Sprite sprite)
+    {
+        if (_panel == null || sprite == null)
+            return false;
+
+        _panel.sprite = sprite;
+        _panel.enabled = true;
+        _panel.rectTransform.sizeDelta = sprite.rect.size;
+        return true;
+    }
+
     /// <summary>판 그림 노드의 이름 — 마스크 바로 아래, 리그가 서는 Mount의 앞 형제(= 인물 뒤에 그려진다).</summary>
     public static string PanelNodeName(string stageKey) => $"{stageKey}_CutInPanel";
 
