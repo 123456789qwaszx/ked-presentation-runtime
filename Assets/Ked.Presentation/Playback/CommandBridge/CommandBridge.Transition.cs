@@ -29,6 +29,8 @@ public sealed partial class StageCommandBridge
                 ? -1f
                 : YarnDurationParser.Parse(durationToken)
         });
+    }
+
     // <<insert_open 이름 전환프리셋 [시간]>> · <<insert_close 이름 전환프리셋 [시간]>> — 덮는 화면 하나를 마스크 전환으로 여닫는다.
     // stage_mask와 같은 모션이다. 다른 것은 뜻이다: 닫는 쪽은 모션 끝에 그 화면을 부순다(안에 선 슬롯까지).
     // 이름은 대본이 짓는다 — 본 무대(생략 포함)에는 쓰지 않는다.
@@ -57,8 +59,6 @@ public sealed partial class StageCommandBridge
                 : YarnDurationParser.Parse(durationToken),
             closesScreen = closes,
         });
-    }
-
     }
 
     private void EnqueueStageMaskClearSpec()
