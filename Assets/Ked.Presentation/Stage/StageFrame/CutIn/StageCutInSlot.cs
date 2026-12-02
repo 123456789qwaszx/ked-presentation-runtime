@@ -1,6 +1,7 @@
 using System;
 using Ked.Presentation.Core;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
 /// 무대 하나의 컷인 창 — docs/PLAN_cutin.md · docs/PLAN_stage-visibility.md.
@@ -46,6 +47,53 @@ public sealed class StageCutInSlot
         StageKey = stageKey;
         Window = window;
         _mask = mask;
+    }
+
+    // ── 판 그림 ──────────────────────────────────────────────────────
+
+    /// <summary>판 그림 노드의 이름 — 마스크 바로 아래, 리그가 서는 Mount의 앞 형제(= 인물 뒤에 그려진다).</summary>
+    public static string PanelNodeName(string stageKey) => $"{stageKey}_CutInPanel";
+
+    private Image _panel;
+
+    /// <summary>
+    /// 판 그림을 세운다 — 덮는 화면의 부품이다(리그가 아니다. docs/PLAN_overlay-screens.md 3c).
+    /// 마스크 안이라 마스크가 판과 인물을 함께 자르고, 화면이 사라질 때 함께 사라진다.
+    /// 크기는 원본 픽셀 × pictureScale, 자리는 화면 중심 기준 center. sprite가 null이면 판 없이 연다.
+    /// </summary>
+    public void SetPanel(Sprite sprite, Vector2 center, float pictureScale)
+    {
+        if (_mask == null)
+            return;
+
+        if (_panel == null)
+        {
+            Transform maskRoot = _mask.transform;
+            Transform found = maskRoot.Find(PanelNodeName(StageKey));
+
+            if (found == null || !found.TryGetComponent(out _panel))
+            {
+                GameObject go = new(PanelNodeName(StageKey), typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                go.transform.SetParent(maskRoot, false);
+                _panel = go.GetComponent<Image>();
+            }
+
+            _panel.raycastTarget = false;
+            _panel.transform.SetAsFirstSibling();
+        }
+
+        RectTransform rect = _panel.rectTransform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+
+        _panel.sprite = sprite;
+        _panel.enabled = sprite != null;
+
+        if (sprite != null)
+            rect.sizeDelta = sprite.rect.size;
+
+        rect.anchoredPosition = center;
+        rect.localScale = new Vector3(pictureScale, pictureScale, 1f);
+        rect.localEulerAngles = Vector3.zero;
     }
 
     /// <summary>

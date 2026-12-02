@@ -127,7 +127,10 @@ public sealed class StageRigBuilder
             RectTransform maskNode = map[StageRigSchema.Refs.Mask_Root];
             mount = FindDirectChild(maskNode, MountName(stageKey));
 
-            if (mount == null || maskNode.childCount != 1 || !IsIdentityStretch(mount))
+            // 마스크 아래에는 Mount 하나와, 컷인을 연 화면이면 판 그림 노드가 있다(StageCutInSlot.SetPanel).
+            int expected = maskNode.Find(StageCutInSlot.PanelNodeName(stageKey)) != null ? 2 : 1;
+
+            if (mount == null || maskNode.childCount != expected || !IsIdentityStretch(mount))
                 return false;
         }
 

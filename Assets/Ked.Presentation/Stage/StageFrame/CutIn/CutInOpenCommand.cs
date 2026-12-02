@@ -21,7 +21,10 @@ public sealed class CutInOpenCommandSpec : CommandSpecBase
     public string stage = "stage01";
 
     [Header("Panel")]
-    [Tooltip("판 중심. 무대 중심 기준 px, y 위. 판 그림은 파서가 같은 자리 · 배율로 세운 리그다.")]
+    [Tooltip("판 그림 — Resources/CutInPanels의 키. 덮는 화면의 부품으로 선다(마스크 안, 인물 뒤).")]
+    public string panelKey;
+
+    [Tooltip("판 중심. 화면 중심 기준 px, y 위.")]
     public Vector2 center;
 
     [Tooltip("판 기본 크기(프리셋)에 곱한다.")]
@@ -33,7 +36,7 @@ public sealed class CutInOpenCommandSpec : CommandSpecBase
 }
 
 // cutin_open의 창 — 창 피벗 · 마스크를 세우고 등장 모션을 걸기만 한다. 모션은 슬롯이 소유한다(StageCutInSlot.PlayOpen).
-// 판 그림은 이 커맨드가 아니라 파서가 바로 앞에 낸 판 리그 커맨드들이 세운다(docs/PLAN_stage-visibility.md §3.2).
+// 판 그림도 여기서 세운다 — 덮는 화면의 부품이다(StageCutInSlot.SetPanel. 리그가 아니다 — docs/PLAN_overlay-screens.md 3c).
 public sealed class CutInOpenCommand : CommandBase
 {
     private readonly CutInOpenCommandSpec _spec;
@@ -62,6 +65,8 @@ public sealed class CutInOpenCommand : CommandBase
         if (!_resolveAttempted)
             ResolveRefs();
 
+        SetPanel();
+
         if (_spec.motion == CutInOpenMotion.FlashIn)
             _slot.PlayFlashOpen(_preset, _spec.center, _spec.scale);
         else
@@ -79,7 +84,18 @@ public sealed class CutInOpenCommand : CommandBase
         if (!_resolveAttempted)
             ResolveRefs();
 
+        SetPanel();
         _slot.SnapOpen(_preset, _spec.center, _spec.scale, _clip);
+    }
+
+    // 판 그림은 캔버스의 PanelPictureResolution배 해상도로 그려져 있다 — 원본 픽셀 크기에 배율 ÷ 그 값을 곱한다.
+    private void SetPanel()
+    {
+        Sprite sprite = string.IsNullOrEmpty(_spec.panelKey)
+            ? null
+            : ResourcesSpriteResolver.Resolve(CutInPresetDBSO.PanelResourcesRoot, _spec.panelKey);
+
+        _slot.SetPanel(sprite, _spec.center, _spec.scale / CutInPresetDBSO.PanelPictureResolution);
     }
 
     private void ResolveRefs()
