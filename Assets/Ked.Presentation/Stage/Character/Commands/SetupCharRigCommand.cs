@@ -51,6 +51,7 @@ public sealed class SetupCharRigCommand : CommandBase
 
     private readonly CharRigSlotResolver _slotResolver;
     private readonly CharacterRigBuilder _rigBuilder;
+    private readonly PresentationShotResponseSystem _shotResponse;
     private readonly SetupCharRigCommandSpec _spec;
 
     protected override SkipPolicy SkipPolicy => SkipPolicy.ExecuteEvenIfSkipping;
@@ -61,11 +62,13 @@ public sealed class SetupCharRigCommand : CommandBase
         PresentationStage stage,
         CharRigSlotResolver slotResolver,
         CharacterRigBuilder rigBuilder,
+        PresentationShotResponseSystem shotResponse,
         SetupCharRigCommandSpec spec)
     {
         _stage = stage;
         _slotResolver = slotResolver;
         _rigBuilder = rigBuilder;
+        _shotResponse = shotResponse;
         _spec = spec;
     }
 
@@ -121,6 +124,9 @@ public sealed class SetupCharRigCommand : CommandBase
         // 코어 StageReducer.SpawnSlot · ApplyBackgroundSpawn과 같은 값이다.
         refs.Depth = spec.asBackground ? Ked.Presentation.Core.DepthLevelLabels.Far : Ked.Presentation.Core.DepthLevelLabels.Mid;
         refs.DepthDrivesSize = !spec.asBackground;
+
+        // 샷이 이미 움직여 있으면 새 리그도 제 깊이만큼의 카메라 반응으로 선다.
+        _shotResponse.ApplyResponseTo(refs);
 
         // 배경은 화면 전체를 덮는다 — 리그 안의 그래픽 전부(본 그림·위 겹)가 클릭을 받지 않게 한다.
         // 위 겹(CharacterPortraitSpriteOverlay_Image)은 스프라이트 없이 화면 크기로 늘어나 있어 그대로면 레이캐스트를 받는다.

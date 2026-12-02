@@ -90,6 +90,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource
 
     [SerializeField] private CharacterDepthTuningSO characterDepthTuning;
 
+    [Tooltip("깊이에 따른 카메라 반응의 세기. 0이면 배경과 인물이 한 장처럼 움직이고(시차 없음), 1이면 곡선 그대로다. 재생을 시작할 때 읽는다.")]
+    [Range(0f, 1f)]
+    [SerializeField] private float depthResponseStrength = 1f;
+
     [Header("Command")]
     [SerializeField] private CommandExecutor commandExecutor;
 

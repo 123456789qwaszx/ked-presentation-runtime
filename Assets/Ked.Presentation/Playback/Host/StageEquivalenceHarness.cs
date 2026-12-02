@@ -55,7 +55,6 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
     private EmojiLibrary _emojis = EmojiLibrary.Empty;
     private PresentationShotResponseSystem _shotSystem;
     private StageRigRegistry _stageRigs;
-    private LayerProfileCurve _layerProfile;
     private DialogueAdvanceDispatcher _dispatcher;
     private IEpisodeEvents _episodes;
 
@@ -226,8 +225,6 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
             // 층 반응 곡선. 없으면 코어 기본 — 런타임 조립이 쓰는 값과 같다.
             LayerProfile = LoadLayerProfile(tuningDir),
         };
-
-        _layerProfile = _tuning.ResolveLayerProfileCurve();
     }
 
     private static LayerProfileFileDto LoadLayerProfile(string tuningDir)
@@ -438,9 +435,9 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
                 _stage.characterRigs, _shotSystem, _tuning.BaseResolution);
 
             // 샷이 무대에 쓴 것(카메라 · 층)까지 판정한다 — 기대값은 접힌 샷 의도를 코어 식으로 푼 값이다.
-            StageViewSnapshot capturedView = StageStateCapture.CaptureStageView(_stageRigs);
+            StageViewSnapshot capturedView = StageStateCapture.CaptureStageView(_stageRigs, _stage.characterRigs);
 
-            StageStateComparer.Result result = StageStateComparer.Compare(folded, captured, capturedView, _layerProfile);
+            StageStateComparer.Result result = StageStateComparer.Compare(folded, captured, capturedView, _shotSystem.LayerProfile);
 
             LineVerdict verdict = new()
             {

@@ -46,12 +46,18 @@ public static class StageStateCapture
     }
 
     /// <summary>
-    /// 샷이 무대에 쓴 것 — 무대마다 카메라 리그의 노드 값, 층마다 무대 루트에서 본 중심 · 전체 배율 · 기울기.
-    /// 층은 런타임이 값을 카메라와 층에 어떻게 나눠 썼는지 보지 않는다. 보이는 결과만 읽는다.
+    /// 샷이 무대에 쓴 것 — 무대마다 카메라 리그의 노드 값, 그 무대에 리그가 선 깊이마다 무대 루트에서 본 중심 · 전체 배율 · 기울기.
+    /// 런타임이 값을 카메라와 리그 루트에 어떻게 나눠 썼는지 보지 않는다. 보이는 결과만 읽는다.
+    /// 깊이가 같은 리그는 반응도 같으므로 깊이마다 하나만 적는다(LayerEntry의 Depth는 리그의 깊이 — level 눈금이다).
     /// </summary>
-    public static StageViewSnapshot CaptureStageView(StageRigRegistry stages)
+    public static StageViewSnapshot CaptureStageView(StageRigRegistry stages, CharacterRigRegistry characterRigs)
     {
         StageViewSnapshot snapshot = new();
+
+        List<CharacterRigRefs> rigs = new();
+        characterRigs?.CollectAliveRigs(rigs);
+
+        HashSet<float> capturedDepths = new();
 
         foreach (StageRigRefs stage in stages.All)
         {
@@ -68,16 +74,23 @@ public static class StageStateCapture
                 camera.Shake.anchoredPosition.ToCore(),
                 camera.Shake.localEulerAngles.z));
 
-            foreach (StageLayerRefs layer in stage.Layers)
+            capturedDepths.Clear();
+
+            foreach (CharacterRigRefs rig in rigs)
             {
-                Vector3 center = stage.Root.InverseTransformPoint(layer.Rect.TransformPoint(Vector3.zero));
-                Vector3 right = stage.Root.InverseTransformVector(layer.Rect.TransformVector(Vector3.right));
-                Vector3 up = stage.Root.InverseTransformVector(layer.Rect.TransformVector(Vector3.up));
+                if (rig.Stage != stage || !capturedDepths.Add(rig.Depth))
+                    continue;
+
+                RectTransform root = rig.RigRoot;
+
+                Vector3 center = stage.Root.InverseTransformPoint(root.TransformPoint(Vector3.zero));
+                Vector3 right = stage.Root.InverseTransformVector(root.TransformVector(Vector3.right));
+                Vector3 up = stage.Root.InverseTransformVector(root.TransformVector(Vector3.up));
 
                 // 배율은 축 벡터의 길이로 읽는다 — 화면이 기울어 있어도 같은 크기가 나온다. 기울기는 오른쪽 축의 방향이다.
                 snapshot.Layers.Add(new StageViewSnapshot.LayerEntry(
                     stage.StageKey,
-                    layer.Depth,
+                    rig.Depth,
                     new Vec2(center.x, center.y),
                     new Vec2(((Vector2)right).magnitude, ((Vector2)up).magnitude),
                     Mathf.Atan2(right.y, right.x) * Mathf.Rad2Deg));
@@ -92,7 +105,7 @@ public static class StageStateCapture
         state.RegisterSlot(slotKey);
 
         string rootKey = StageState.NodeKeyOf(slotKey, RigSchemaLoader.RootKey);
-        state.Nodes.Add(rootKey, null, CaptureNode(refs.RigRoot));
+        state.Nodes.Add(rootKey, null, CaptureRigRootNeutral(refs.RigRoot));
         CaptureAlpha(state, rootKey, refs.RigRoot);
 
         // 스키마 선언 순서(부모 먼저)를 그대로 탄다 — 트리 Add의 부모 선행 조건과 맞는다.
@@ -112,6 +125,20 @@ public static class StageStateCapture
             state.Nodes.Add(key, parentKey, CaptureNode(rect));
             CaptureAlpha(state, key, rect);
         }
+    }
+
+    // 리그 루트의 위치 · 배율은 샷이 쓰는 값이다(깊이만큼의 카메라 반응) — 폴드의 노드 트리는 그것을 접지 않는다.
+    // 그래서 중립(항등)으로 적고, 샷이 쓴 값은 무대 뷰(CaptureStageView)에서 따로 견준다.
+    private static RectNodeState CaptureRigRootNeutral(RectTransform rect)
+    {
+        return new RectNodeState(
+            anchoredPosition: Vec2.Zero,
+            anchorMin: rect.anchorMin.ToCore(),
+            anchorMax: rect.anchorMax.ToCore(),
+            pivot: rect.pivot.ToCore(),
+            sizeDelta: rect.sizeDelta.ToCore(),
+            localScale: Vector3.one.ToCore(),
+            localEulerAngles: rect.localEulerAngles.ToCore());
     }
 
     private static RectNodeState CaptureNode(RectTransform rect)

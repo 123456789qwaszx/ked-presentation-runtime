@@ -26,7 +26,9 @@ namespace Ked.Presentation.Tests.UnityParity
         private readonly List<GameObject> _spawned = new();
 
         private StageRigRefs _stage;
+        private CharacterRigRegistry _rigs;
         private PresentationShotResponseSystem _system;
+        private int _rigCount;
 
         [SetUp]
         public void SetUp()
@@ -36,7 +38,8 @@ namespace Ked.Presentation.Tests.UnityParity
             StageRigRegistry stages = new(new StageRigBuilder());
             _stage = stages.Build(mount, "stage00", StageLayerLabels.Depths);
 
-            _system = new PresentationShotResponseSystem(stages, LayerProfileCurve.Default);
+            _rigs = new CharacterRigRegistry();
+            _system = new PresentationShotResponseSystem(stages, _rigs, LayerProfileCurve.DefaultByLevel);
         }
 
         [TearDown]
@@ -64,15 +67,21 @@ namespace Ked.Presentation.Tests.UnityParity
             return rect;
         }
 
-        // SetupCharRigCommand와 같은 배선: 층의 Content 아래에 세우고 무대 · 층을 적는다.
-        private CharacterRigRefs BuildRigOn(StageLayerRefs layer, Vector2 trackPosition)
+        // SetupCharRigCommand와 같은 배선: 층의 Content 아래에 세우고 무대 · 층 · 깊이(level 눈금)를 적고 장부에 올린다.
+        // 카메라 반응은 리그의 깊이로 풀린다 — 어느 층에 섰는지는 상관없다.
+        private CharacterRigRefs BuildRigAt(float level, Vector2 trackPosition)
         {
+            StageLayerRefs layer = _stage.GetLayer(StageLayerLabels.Mid);
+
             CharacterRigBuilder builder = new();
             RectTransform rigRoot = builder.BuildCharacterRigRoot();
             rigRoot.SetParent(layer.Content, false);
 
             builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
             refs.StandOn(_stage, layer);
+            refs.Depth = level;
+
+            _rigs.Register($"rig_{_rigCount++}", refs);
 
             refs.CharFocus_Track.anchoredPosition = trackPosition;
             return refs;
@@ -103,7 +112,7 @@ namespace Ked.Presentation.Tests.UnityParity
                 zoom,
                 MeasureInStageSpace(refs).ToCore(),
                 desired.ToCore(),
-                refs.Layer.Depth,
+                refs.Depth,
                 _system.LayerProfile);
 
         private static void AssertClose(Vector2 expected, Vector2 actual, string what)
@@ -113,20 +122,20 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void 어느_층에_선_리그도_화면_지점에_명중한다()
+        public void 어느_깊이에_선_리그도_화면_지점에_명중한다()
         {
             Vector2[] desireds = { Vector2.zero, new(-460.8f, 0f), new(300f, 200f) };
 
-            foreach (StageLayerRefs layer in _stage.Layers)
+            foreach (float level in new[] { DepthLevelLabels.Far, 5f, DepthLevelLabels.Mid, DepthLevelLabels.Close })
             {
-                CharacterRigRefs refs = BuildRigOn(layer, LeftTrack);
+                CharacterRigRefs refs = BuildRigAt(level, LeftTrack);
 
                 foreach (Vector2 desired in desireds)
                 foreach (float zoom in new[] { 2.5f, 6f, -4f })
                 {
                     _system.Snap(FocusTo(refs, desired, zoom).ToUnity());
 
-                    AssertClose(desired, SeenNow(refs), $"{StageLayerLabels.NameOf(layer.Depth)} zoom={zoom} desired={desired}");
+                    AssertClose(desired, SeenNow(refs), $"깊이 {level} zoom={zoom} desired={desired}");
                 }
 
                 Object.DestroyImmediate(refs.RigRoot.gameObject);
@@ -137,7 +146,7 @@ namespace Ked.Presentation.Tests.UnityParity
         public void 카메라가_이미_움직였어도_같은_샷을_푼다()
         {
             // 일반 재생은 앞 샷이 끝난 카메라를, 압축 재생은 중립에서 시작한 카메라를 본다 — 같은 답이어야 한다.
-            CharacterRigRefs refs = BuildRigOn(_stage.GetLayer(StageLayerLabels.Close), LeftTrack);
+            CharacterRigRefs refs = BuildRigAt(DepthLevelLabels.Far, LeftTrack);
 
             ShotIntentState atNeutral = FocusTo(refs, Vector2.zero, 2.5f);
 
@@ -151,17 +160,18 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void 카메라만_보고_푼_팬은_close에서_빗나간다()
+        public void 카메라만_보고_푼_팬은_먼_깊이에서_빗나간다()
         {
-            // 종전 식(pan = desired − p × cameraScale)이 층 반응을 빼서 생긴 어긋남 — 이 목표 계산이 층을 보는 이유.
-            CharacterRigRefs refs = BuildRigOn(_stage.GetLayer(StageLayerLabels.Close), LeftTrack);
+            // 종전 식(pan = desired − p × cameraScale)이 깊이의 반응을 빼서 생긴 어긋남 — 이 목표 계산이 깊이를 보는 이유.
+            // 지금 곡선에서 반응이 있는 곳은 배경 쪽 끝(far)이다 — 인물 범위는 평평하다.
+            CharacterRigRefs refs = BuildRigAt(DepthLevelLabels.Far, LeftTrack);
 
             Vector2 p = MeasureInStageSpace(refs);
             float cameraScale = ShotIntentMath.EvaluateCameraScale(2.5f);
 
             _system.Snap(new ShotIntentState(2.5f, (Vector2.zero - p * cameraScale).ToCore(), p.ToCore()).ToUnity());
 
-            Assert.That(Vector2.Distance(Vector2.zero, SeenNow(refs)), Is.GreaterThan(50f), $"seen={SeenNow(refs)}");
+            Assert.That(Vector2.Distance(Vector2.zero, SeenNow(refs)), Is.GreaterThan(5f), $"seen={SeenNow(refs)}");
         }
     }
 }

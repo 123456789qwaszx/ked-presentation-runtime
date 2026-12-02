@@ -13,7 +13,10 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
     
     private readonly CharacterDepthTuningSO _characterDepthTuning;
 
-    // 슬롯의 깊이 — depth 커맨드가 숫자를 넘기고, 이 시스템이 화면(크기 · Y)을 푼다.
+    // 샷 시스템 — 리그가 새로 서거나 깊이가 바뀌면 그 리그의 카메라 반응을 다시 쓰게 한다.
+    private readonly PresentationShotResponseSystem _shotResponse;
+
+    // 슬롯의 깊이 — depth 커맨드가 숫자를 넘기고, 이 시스템이 화면(크기 · Y · 카메라 반응)을 푼다.
     private readonly SlotDepthSystem _slotDepth;
 
     public CharacterRigCommandFactory(
@@ -23,7 +26,8 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         PortraitResolver portraitResolver,
         RoleAnchorTuningDBSO roleTuningDb,
         CharacterVisualFocusPresetDBSO characterVisualFocusPresetDb,
-        CharacterDepthTuningSO characterDepthTuning)
+        CharacterDepthTuningSO characterDepthTuning,
+        PresentationShotResponseSystem shotResponse)
     {
         _stage = stage ?? throw new ArgumentNullException(nameof(stage));
         _rigSlotResolver = charRigSlotResolver ?? throw new ArgumentNullException(nameof(charRigSlotResolver));
@@ -32,7 +36,8 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
         _roleTuningDb = roleTuningDb ? roleTuningDb : throw new ArgumentNullException(nameof(roleTuningDb));
         _characterVisualFocusPresetDb = characterVisualFocusPresetDb ? characterVisualFocusPresetDb : throw new ArgumentNullException(nameof(characterVisualFocusPresetDb));
         _characterDepthTuning = characterDepthTuning ? characterDepthTuning : throw new ArgumentNullException(nameof(characterDepthTuning));
-        _slotDepth = new SlotDepthSystem(_characterDepthTuning);
+        _shotResponse = shotResponse ?? throw new ArgumentNullException(nameof(shotResponse));
+        _slotDepth = new SlotDepthSystem(_characterDepthTuning, _shotResponse);
     }
 
     public bool TryCreate(CommandSpecBase spec, out ISequenceCommand command)
@@ -42,7 +47,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             null => null,
 
             // Setup / Casting
-            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, s),
+            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, s),
             CastCharacterCommandSpec s => new CastCharacterCommand(_stage, s),
             SetPortraitPoseCommandSpecCharR s => new SetPortraitPoseCommandCharR(_stage, s),
 

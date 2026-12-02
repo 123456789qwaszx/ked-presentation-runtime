@@ -7,13 +7,14 @@ using Object = UnityEngine.Object;
 namespace Ked.Presentation.Tests.UnityParity
 {
     /// <summary>
-    /// 무대 리그 리팩터의 오라클 — 런타임 샷 시스템이 무대에 쓰는 트랜스폼 전부(무대마다 카메라 노드 5 + 층 5)가
-    /// 코어 ShotLayoutMath.Solve의 출력과 같아야 한다. 본 무대는 Solve(intent), 덮는 무대는 Solve(Default)다(2026-11-06 역할).
+    /// 무대 리그 리팩터의 오라클 — 런타임 샷 시스템이 무대에 쓰는 트랜스폼 전부(무대마다 카메라 노드 5 + 그 무대에 선 리그의 루트)가
+    /// 코어 ShotLayoutMath의 출력과 같아야 한다. 본 무대는 Solve(intent), 덮는 무대는 Solve(Default)다(2026-11-06 역할).
+    /// 깊이에 따른 차이는 리그 루트에 쓴다 — 리그의 깊이(level 눈금)로 푼다. 층 노드는 항등으로 남는다(docs/PLAN_slot-depth.md).
     ///
     /// P1에서는 종전 런타임 식(PresentationResponseMath)과 코어 식이 같음을 고정했고,
     /// P2/P3(런타임이 코어 식을 쓰고 무대를 스키마가 세운 뒤)에도 같은 판정이 그대로 통과한다 — 동작 불변의 증명이다.
     ///
-    /// 무대는 StageRigBuilder가 세운다(씬과 같은 경로). 세 무대 × 층 다섯.
+    /// 무대는 StageRigBuilder가 세운다(씬과 같은 경로). 세 무대 × 층 다섯, 무대마다 깊이가 다른 리그 넷.
     /// </summary>
     public sealed class ShotLayoutUnityParityTests
     {
@@ -23,9 +24,19 @@ namespace Ked.Presentation.Tests.UnityParity
 
         private readonly List<GameObject> _spawned = new();
 
+        // 깊이의 반응 곡선 — 조립이 쓰는 것과 같다(level 눈금).
+        private static readonly LayerProfileCurve Curve = LayerProfileCurve.DefaultByLevel;
+
+        // 무대마다 세우는 리그의 깊이 — 배경 쪽 끝 · 그 사이(보간) · 인물 범위의 둘.
+        private static readonly float[] RigLevels = { DepthLevelLabels.Far, 5f, DepthLevelLabels.Mid, DepthLevelLabels.Close };
+
         private RectTransform _mount;
         private StageRigRegistry _stages;
+        private CharacterRigRegistry _rigs;
         private PresentationShotResponseSystem _system;
+
+        // 무대 키 → 그 무대에 세운 리그(RigLevels와 같은 순서).
+        private readonly Dictionary<string, List<CharacterRigRefs>> _rigsByStage = new();
 
         [SetUp]
         public void SetUp()
@@ -37,8 +48,40 @@ namespace Ked.Presentation.Tests.UnityParity
             foreach (string key in StageKeys)
                 _stages.Build(_mount, key, StageLayerLabels.Depths);
 
-            _system = new PresentationShotResponseSystem(_stages, LayerProfileCurve.Default);
+            _rigs = new CharacterRigRegistry();
+            _system = new PresentationShotResponseSystem(_stages, _rigs, Curve);
+
+            _rigsByStage.Clear();
+
+            foreach (StageRigRefs stage in _stages.All)
+            {
+                List<CharacterRigRefs> rigs = new();
+
+                foreach (float level in RigLevels)
+                    rigs.Add(BuildRigOn(stage, level));
+
+                _rigsByStage[stage.StageKey] = rigs;
+            }
         }
+
+        // SetupCharRigCommand와 같은 배선 — 층의 Content 아래에 세우고, 무대 · 층 · 깊이를 적고, 장부에 올린다.
+        private CharacterRigRefs BuildRigOn(StageRigRefs stage, float level)
+        {
+            StageLayerRefs layer = stage.GetLayer(StageLayerLabels.Mid);
+
+            CharacterRigBuilder builder = new();
+            RectTransform rigRoot = builder.BuildCharacterRigRoot();
+            rigRoot.SetParent(layer.Content, false);
+
+            builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
+            refs.StandOn(stage, layer);
+            refs.Depth = level;
+
+            _rigs.Register($"{stage.StageKey}_rig_{_rigCount++}", refs);
+            return refs;
+        }
+
+        private int _rigCount;
 
         [TearDown]
         public void TearDown()
@@ -91,10 +134,8 @@ namespace Ked.Presentation.Tests.UnityParity
                 foreach (StageRigRefs stage in _stages.All)
                 {
                     ShotIntentState followed = stage.Role == StageRole.Main ? intent : ShotIntentState.Default;
-                    ShotLayout layout = ShotLayoutMath.Solve(in followed, stage.LayerDepths, LayerProfileCurve.Default);
-
                     CameraRigRefs camera = stage.Camera;
-                    CameraPose pose = layout.Camera;
+                    CameraPose pose = ShotLayoutMath.SolveCamera(in followed);
 
                     Assert.That(camera.Pan.anchoredPosition.x, Is.EqualTo(pose.Pan.X).Within(Eps), $"{tag} {stage.StageKey} 팬 x");
                     Assert.That(camera.Pan.anchoredPosition.y, Is.EqualTo(pose.Pan.Y).Within(Eps), $"{tag} {stage.StageKey} 팬 y");
@@ -108,17 +149,23 @@ namespace Ked.Presentation.Tests.UnityParity
                     // 흔들림 노드는 의도가 쓰지 않는다 — 항등 그대로다.
                     Assert.That(camera.Shake.anchoredPosition, Is.EqualTo(Vector2.zero), $"{tag} {stage.StageKey} 흔들림");
 
-                    // 층에 쓰는 값은 코어가 낸 노드 로컬 값 그대로다.
-                    for (int l = 0; l < stage.Layers.Count; l++)
+                    // 리그 루트에 쓰는 값은 코어가 그 리그의 깊이로 낸 노드 로컬 값 그대로다.
+                    foreach (CharacterRigRefs rig in _rigsByStage[stage.StageKey])
                     {
-                        StageLayerRefs layer = stage.Layers[l];
-                        LayerResponse expected = layout.Layers[l];
-                        string where = $"{tag} {stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)}";
+                        LayerResponse expected = ShotLayoutMath.SolveLayer(in followed, rig.Depth, Curve);
+                        string where = $"{tag} {stage.StageKey}/깊이 {rig.Depth}";
 
-                        Assert.That(layer.Rect.anchoredPosition.x, Is.EqualTo(expected.LocalPosition.X).Within(Eps), $"{where} 위치 x");
-                        Assert.That(layer.Rect.anchoredPosition.y, Is.EqualTo(expected.LocalPosition.Y).Within(Eps), $"{where} 위치 y");
-                        Assert.That(layer.Rect.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps), $"{where} 배율 x");
-                        Assert.That(layer.Rect.localScale.y, Is.EqualTo(expected.Scale.Y).Within(Eps), $"{where} 배율 y");
+                        Assert.That(rig.RigRoot.anchoredPosition.x, Is.EqualTo(expected.LocalPosition.X).Within(Eps), $"{where} 위치 x");
+                        Assert.That(rig.RigRoot.anchoredPosition.y, Is.EqualTo(expected.LocalPosition.Y).Within(Eps), $"{where} 위치 y");
+                        Assert.That(rig.RigRoot.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps), $"{where} 배율 x");
+                        Assert.That(rig.RigRoot.localScale.y, Is.EqualTo(expected.Scale.Y).Within(Eps), $"{where} 배율 y");
+                    }
+
+                    // 층 노드에는 쓰지 않는다 — 항등 그대로다.
+                    foreach (StageLayerRefs layer in stage.Layers)
+                    {
+                        Assert.That(layer.Rect.anchoredPosition, Is.EqualTo(Vector2.zero), $"{tag} {stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 층 위치");
+                        Assert.That(layer.Rect.localScale, Is.EqualTo(Vector3.one), $"{tag} {stage.StageKey}/{StageLayerLabels.NameOf(layer.Depth)} 층 배율");
                     }
                 }
             }
@@ -186,6 +233,15 @@ namespace Ked.Presentation.Tests.UnityParity
                 Assert.That(_system.TryGetNeutral(layer.Rect, out Vector2 pos, out Vector3 scale), Is.True, StageLayerLabels.NameOf(layer.Depth));
                 Assert.That(pos.x, Is.EqualTo(neutral.Layers[l].LocalPosition.X).Within(Eps));
                 Assert.That(scale.x, Is.EqualTo(neutral.Layers[l].Scale.X).Within(Eps));
+            }
+
+            // 리그 루트의 중립은 항등이다 — 본 무대의 것도(지금 샷이 깊이만큼의 반응을 써 놓았다).
+            foreach (StageRigRefs each in _stages.All)
+            foreach (CharacterRigRefs rig in _rigsByStage[each.StageKey])
+            {
+                Assert.That(_system.TryGetNeutral(rig.RigRoot, out Vector2 rootPos, out Vector3 rootScale), Is.True, $"{each.StageKey} 깊이 {rig.Depth}");
+                Assert.That(rootPos, Is.EqualTo(Vector2.zero), $"{each.StageKey} 깊이 {rig.Depth} 위치");
+                Assert.That(rootScale, Is.EqualTo(Vector3.one), $"{each.StageKey} 깊이 {rig.Depth} 배율");
             }
 
             // 무대 루트 · 마스크 · Content · 무대 밖은 샷 소유가 아니다.
@@ -333,7 +389,7 @@ namespace Ked.Presentation.Tests.UnityParity
 
             // 정착한 프레임에 흔들림이 남아 있으면 불일치다.
             StageStateComparer.Result result = new();
-            StageStateComparer.CompareStageView(in intent, StageStateCapture.CaptureStageView(_stages), LayerProfileCurve.Default, result);
+            StageStateComparer.CompareStageView(in intent, StageStateCapture.CaptureStageView(_stages, _rigs), Curve, result);
 
             Assert.That(result.IsEquivalent, Is.False);
             Assert.That(result.Mismatches.Exists(m => m.StartsWith("stage:stage00.cameraShake")), Is.True, string.Join("\n", result.Mismatches));
@@ -348,70 +404,83 @@ namespace Ked.Presentation.Tests.UnityParity
             {
                 _system.Snap(intent.ToUnity());
 
-                StageViewSnapshot view = StageStateCapture.CaptureStageView(_stages);
+                StageViewSnapshot view = StageStateCapture.CaptureStageView(_stages, _rigs);
 
                 StageStateComparer.Result result = new();
-                StageStateComparer.CompareStageView(in intent, view, LayerProfileCurve.Default, result);
+                StageStateComparer.CompareStageView(in intent, view, Curve, result);
 
                 Assert.That(result.IsEquivalent, Is.True, $"{intent}\n" + string.Join("\n", result.Mismatches));
-                Assert.That(result.ComparedLayers, Is.EqualTo(StageKeys.Length * StageLayerLabels.Depths.Length));
+
+                // 무대마다, 리그가 선 깊이마다 하나씩 견준다.
+                Assert.That(result.ComparedLayers, Is.EqualTo(StageKeys.Length * RigLevels.Length));
             }
         }
 
         [Test]
-        public void 층을_손으로_흔들면_하네스가_잡는다()
+        public void 리그_루트를_손으로_흔들면_하네스가_잡는다()
         {
             ShotIntentState intent = Intents[4];
             _system.Snap(intent.ToUnity());
 
-            _stages.Get("stage01").GetLayer(StageLayerLabels.Close).Rect.anchoredPosition += new Vector2(5f, 0f);
+            // 덮는 무대의 close(20)에 선 리그 — RigLevels의 마지막.
+            CharacterRigRefs rig = _rigsByStage["stage01"][RigLevels.Length - 1];
+            rig.RigRoot.anchoredPosition += new Vector2(5f, 0f);
 
             StageStateComparer.Result result = new();
-            StageStateComparer.CompareStageView(in intent, StageStateCapture.CaptureStageView(_stages), LayerProfileCurve.Default, result);
+            StageStateComparer.CompareStageView(in intent, StageStateCapture.CaptureStageView(_stages, _rigs), Curve, result);
 
             Assert.That(result.IsEquivalent, Is.False);
             Assert.That(result.Mismatches.Count, Is.EqualTo(1), string.Join("\n", result.Mismatches));
-            Assert.That(result.Mismatches[0], Does.StartWith("stage:stage01/layer:1.center"));
+            Assert.That(result.Mismatches[0], Does.StartWith("stage:stage01/layer:20.center"));
         }
 
         [Test]
-        public void 층_안의_점이_보이는_자리는_코어_합성식과_같다()
+        public void 리그_안의_점이_보이는_자리는_코어_합성식과_같다()
         {
-            // 리그가 Content 아래에 서 있을 때 그 점이 무대 루트의 어디에 보이는가 — 툴 프리뷰가 쓰는 식.
+            // 리그 루트 안의 점이 무대 루트의 어디에 보이는가 — 툴 프리뷰가 쓰는 식. 깊이는 그 리그의 것이다.
             ShotIntentState intent = Intents[4];
             _system.Snap(intent.ToUnity());
 
             StageRigRefs stage = _stages.Get("stage00");
 
-            foreach (StageLayerRefs layer in stage.Layers)
+            foreach (CharacterRigRefs rig in _rigsByStage["stage00"])
             {
                 Vector3 p = new(120f, -260f, 0f);
-                Vector3 seen = stage.Root.InverseTransformPoint(layer.Content.TransformPoint(p));
+                Vector3 seen = stage.Root.InverseTransformPoint(rig.RigRoot.TransformPoint(p));
 
-                LayerResponse response = ShotLayoutMath.SolveLayer(in intent, layer.Depth, LayerProfileCurve.Default);
+                LayerResponse response = ShotLayoutMath.SolveLayer(in intent, rig.Depth, Curve);
                 CameraPose camera = ShotLayoutMath.SolveCamera(in intent);
                 Vec2 expected = ShotLayoutMath.ProjectToRigSpace(new Vec2(p.x, p.y), in camera, in response);
 
-                Assert.That(seen.x, Is.EqualTo(expected.X).Within(1e-3f), StageLayerLabels.NameOf(layer.Depth));
-                Assert.That(seen.y, Is.EqualTo(expected.Y).Within(1e-3f), StageLayerLabels.NameOf(layer.Depth));
+                Assert.That(seen.x, Is.EqualTo(expected.X).Within(1e-3f), $"깊이 {rig.Depth}");
+                Assert.That(seen.y, Is.EqualTo(expected.Y).Within(1e-3f), $"깊이 {rig.Depth}");
             }
         }
 
         [Test]
-        public void 나중에_선_층도_다음_적용부터_샷을_받는다()
+        public void 나중에_선_리그는_제_깊이의_반응을_받아_선다()
         {
             ShotIntentState intent = Intents[4];
             _system.Snap(intent.ToUnity());
 
-            StageLayerRefs late = _stages.EnsureLayer("stage00", 0.25f);
+            // slot이 하는 일 — 세우고, 지금 샷으로 그 리그의 반응을 쓴다.
+            CharacterRigRefs late = BuildRigOn(_stages.Get("stage00"), 2f);
 
-            Assert.That(late.Rect.localScale.x, Is.EqualTo(1f).Within(Eps), "선 직후는 항등");
+            Assert.That(late.RigRoot.localScale.x, Is.EqualTo(1f).Within(Eps), "선 직후는 항등");
 
-            _system.Snap(intent.ToUnity());
+            _system.ApplyResponseTo(late);
 
-            LayerResponse expected = ShotLayoutMath.SolveLayer(in intent, 0.25f, LayerProfileCurve.Default);
-            Assert.That(late.Rect.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps));
-            Assert.That(_system.TryGetNeutral(late.Rect, out _, out _), Is.True, "소유 목록에 들어갔다");
+            LayerResponse expected = ShotLayoutMath.SolveLayer(in intent, 2f, Curve);
+            Assert.That(late.RigRoot.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps));
+            Assert.That(late.RigRoot.anchoredPosition.x, Is.EqualTo(expected.LocalPosition.X).Within(Eps));
+            Assert.That(_system.TryGetNeutral(late.RigRoot, out _, out _), Is.True, "샷이 쓰는 노드로 안다");
+
+            // 깊이를 바꾸면(SlotDepthSystem이 하는 일) 다시 쓴 값이 새 깊이의 것이다.
+            late.Depth = DepthLevelLabels.Mid;
+            _system.ApplyResponseTo(late);
+
+            Assert.That(late.RigRoot.localScale.x, Is.EqualTo(1f).Within(Eps), "인물 범위는 평평하다");
+            Assert.That(late.RigRoot.anchoredPosition, Is.EqualTo(Vector2.zero));
         }
     }
 }

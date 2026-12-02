@@ -127,7 +127,11 @@ public partial class SampleBootstrap
             stage.StageMount.GetComponentInParent<Canvas>(),
             portraitFramePreset);
 
-        _presentationResponseRig = new PresentationShotResponseSystem(_stageRigs, LayerProfileCurve.Default);
+        // 깊이가 샷에 반응하는 곡선 — level 눈금(배경 쪽 끝은 지금 far 값 · 인물 범위는 평평)에 세기를 곱한다.
+        _presentationResponseRig = new PresentationShotResponseSystem(
+            _stageRigs,
+            _presentationStage.characterRigs,
+            LayerProfileCurve.DefaultByLevel.WithStrength(depthResponseStrength));
         _screenEffectRig = EnsureScreenEffectRig();
 
         // 개발용 덧그림 — 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에는 없다(docs/PLAN_move-axes.md §10).
@@ -183,7 +187,8 @@ public partial class SampleBootstrap
             portraitResolver,
             roleTuningDb,
             characterVisualFocusPresetDb,
-            characterDepthTuning);
+            characterDepthTuning,
+            _presentationResponseRig);
 
         // Emoji — 슬롯에 딸려 서는 작은 연출. 캐릭터를 모른다: 설 자리(CharacterPortrait_DepthScale)만 받는다.
         TryLoadEmojis(out _emojis);
