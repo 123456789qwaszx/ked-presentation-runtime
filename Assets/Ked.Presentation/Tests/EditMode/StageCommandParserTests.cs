@@ -131,10 +131,16 @@ public class StageCommandParserTests
     [TestCase("scale_reset")]
     [TestCase("focus_on")]
     [TestCase("focus_clear")]
+    [TestCase("depth_focus_on")]
+    [TestCase("depth_focus_clear")]
+    [TestCase("stage_blur")]
+    [TestCase("stage_blur_reset")]
+    [TestCase("sibling_front")]
+    [TestCase("sibling_back")]
     public void 걷은_이름은_모른다(string name)
     {
         // 무대를 읽어 값을 푸는 것 · 이름 하나가 여럿을 내는 것은 커맨드가 아니다. 노드와 함께 사라진 커맨드도 있다.
-        // 블러의 초점은 depth_focus_on · depth_focus_clear로 이름을 바꿨다(docs/PLAN_rig-layers.md §4).
+        // 초점 블러(depth_focus_*) · 층 블러(stage_blur*) · 앞뒤 순서(sibling_*)는 깊이가 슬롯의 숫자가 되면서 걷었다(docs/PLAN_slot-depth.md D15).
         // move_by · slide_in · slide_out은 별칭 없이 걷었다 — 자리는 place, 그 위의 움직임은 left · right · up · down(docs/PLAN_move-axes.md).
         Assert.IsFalse(NewParser().Knows(name));
     }
@@ -247,14 +253,6 @@ public class StageCommandParserTests
         ScaleToCommandSpecCharR s => s.duration,
         _ => -1f,
     };
-
-    [Test]
-    public void depth_focus_on은_블러의_초점이다()
-    {
-        Assert.IsTrue(NewParser().Knows("depth_focus_on"));
-        Assert.IsTrue(NewParser().Knows("depth_focus_clear"));
-        Assert.IsInstanceOf<DepthFocusCommandSpecCharR>(Parse(NewParser(), Cmd("depth_focus_on", "c1"))[0]);
-    }
 
     [Test]
     public void move_reset은_움직임의_두_노드를_0으로_놓는다()
@@ -547,18 +545,6 @@ public class StageCommandParserTests
         List<CommandSpecBase> output = new();
         Assert.IsTrue(NewParser().TryParse(Cmd("stage_mask"), output), "이름은 안다");
         Assert.AreEqual(0, output.Count);
-    }
-
-    [Test]
-    public void stage_blur는_셋째_인자로_무대를_받는다()
-    {
-        StageLayerBlurCommandSpec a = (StageLayerBlurCommandSpec)Parse(NewParser(), Cmd("stage_blur", "back", "0.5"))[0];
-        Assert.AreEqual("stage00", a.stage, "무대 생략값은 stage00");
-        Assert.AreEqual(StageLayerLabels.Back, a.layerDepth);
-        Assert.AreEqual(0.5f, a.amount, 1e-6f);
-
-        StageLayerBlurCommandSpec b = (StageLayerBlurCommandSpec)Parse(NewParser(), Cmd("stage_blur", "mid", "1", "stage02"))[0];
-        Assert.AreEqual("stage02", b.stage);
     }
 
     [Test]

@@ -9,11 +9,8 @@ using Object = UnityEngine.Object;
 // disposed by the matching registry's DestroyRig.
 // 주의: runtime material은 rig마다 Instantiate되므로 Dispose가 누락되면 teardown(롤백/seek 리빌드)마다 누수됩니다.
 //
-// 이 리그의 비주얼은 출처 셋을 컨트롤러가 각각 의도로 들고 따라간다(IntentTransition) — 커맨드는 목표만 넘긴다.
-//   모양(Style)  char_visual_* — 어둡게·림·자체 블러
-//   초점 블러    depth_focus_on / depth_focus_clear — 깊이 차이만큼(CoC)
-//   레이어 블러  stage_blur — 이 리그가 선 레이어의 흐림
-// 셰이더의 _BlurAmount는 세 블러 중 가장 큰 값이다. 서로 덮어쓰지 않는다.
+// 이 리그의 비주얼(char_visual_* — 어둡게 · 림 · 블러)은 컨트롤러가 의도로 들고 따라간다(IntentTransition) — 커맨드는 목표만 넘긴다.
+// 블러는 리그마다 건다 — 초점 블러(depth_focus_on) · 층 블러(stage_blur)는 걷었다(docs/PLAN_slot-depth.md D15).
 public sealed class RigVisualEffectController : IDisposable
 {
     public readonly struct Style
@@ -111,15 +108,9 @@ public sealed class RigVisualEffectController : IDisposable
     private Color _outerRimColor;
     private Color _innerRimColor;
 
-    // 블러 출처 셋과, 셰이더에 쓰는 합성값(가장 큰 값).
-    private float _styleBlur;
-    private float _focusBlur;
-    private float _layerBlur;
     private float _blurAmount;
 
     private readonly IntentTransition<Style> _styleTransition;
-    private readonly IntentTransition<float> _focusBlurTransition;
-    private readonly IntentTransition<float> _layerBlurTransition;
 
     public float DimAmount => _dimAmount;
     public float OuterRimAmount => _outerRimAmount;
@@ -137,18 +128,9 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimAmount,
         _outerRimColor,
         _innerRimColor,
-        _styleBlur);
-
-    public float FocusBlur => _focusBlur;
-    public float LayerBlur => _layerBlur;
-
-    // 전환이 향하는 값 — RigBlurIntentSystem이 목표가 바뀌었는지 볼 때 쓴다.
-    public float FocusBlurIntent => _focusBlurTransition.Intent;
-    public float LayerBlurIntent => _layerBlurTransition.Intent;
+        _blurAmount);
 
     public bool IsStyleTransitioning => _styleTransition.IsTransitioning;
-    public bool IsFocusBlurTransitioning => _focusBlurTransition.IsTransitioning;
-    public bool IsLayerBlurTransitioning => _layerBlurTransition.IsTransitioning;
 
     public RigVisualEffectController(
         Image targetImage,
@@ -163,8 +145,6 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimColor = DefaultInnerRimColor;
 
         _styleTransition = new IntentTransition<Style>(PresentedStyle, () => PresentedStyle, ApplyStyle, Style.Lerp, this);
-        _focusBlurTransition = new IntentTransition<float>(0f, () => _focusBlur, ApplyFocusBlur, Mathf.Lerp, this);
-        _layerBlurTransition = new IntentTransition<float>(0f, () => _layerBlur, ApplyLayerBlur, Mathf.Lerp, this);
 
         if (targetImage == null)
         {
@@ -204,14 +184,6 @@ public sealed class RigVisualEffectController : IDisposable
     public void SnapStyle(in Style style) => _styleTransition.Snap(style);
     public void AccelerateStyle(float speedUpMultiplier) => _styleTransition.Accelerate(speedUpMultiplier);
 
-    public void FollowFocusBlur(float blur, float duration, EaseKind ease) => _focusBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
-    public void SnapFocusBlur(float blur) => _focusBlurTransition.Snap(Mathf.Clamp01(blur));
-    public void AccelerateFocusBlur(float speedUpMultiplier) => _focusBlurTransition.Accelerate(speedUpMultiplier);
-
-    public void FollowLayerBlur(float blur, float duration, EaseKind ease) => _layerBlurTransition.Follow(Mathf.Clamp01(blur), duration, ease);
-    public void SnapLayerBlur(float blur) => _layerBlurTransition.Snap(Mathf.Clamp01(blur));
-    public void AccelerateLayerBlur(float speedUpMultiplier) => _layerBlurTransition.Accelerate(speedUpMultiplier);
-
     private void ApplyStyle(Style style)
     {
         _dimAmount = style.Dim;
@@ -220,27 +192,13 @@ public sealed class RigVisualEffectController : IDisposable
         _innerRimAmount = style.InnerRim;
         _outerRimColor = style.OuterRimColor;
         _innerRimColor = style.InnerRimColor;
-        _styleBlur = style.Blur;
+        _blurAmount = style.Blur;
 
-        Refresh();
-    }
-
-    private void ApplyFocusBlur(float blur)
-    {
-        _focusBlur = Mathf.Clamp01(blur);
-        Refresh();
-    }
-
-    private void ApplyLayerBlur(float blur)
-    {
-        _layerBlur = Mathf.Clamp01(blur);
         Refresh();
     }
 
     private void Refresh()
     {
-        _blurAmount = Mathf.Max(_styleBlur, Mathf.Max(_focusBlur, _layerBlur));
-
         if (_runtimeMaterial == null)
             return;
 
@@ -272,8 +230,6 @@ public sealed class RigVisualEffectController : IDisposable
         // material 파괴 전에 이 컨트롤러가 소유한 전환을 먼저 정리.
         // (tween target이 POCO이므로 KillTweenOnHierarchy로는 잡히지 않는다.)
         _styleTransition.Stop();
-        _focusBlurTransition.Stop();
-        _layerBlurTransition.Stop();
         CommandTweens.Stop(this);
 
         if (_runtimeMaterial != null)

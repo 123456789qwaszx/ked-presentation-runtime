@@ -290,18 +290,4 @@ public sealed partial class StageCommandBridge
             duration = YarnDurationParser.Parse(durationToken),
             ease = YarnEaseParser.Parse(easeToken)
         });
-
-    private void EnqueueCharacterSiblingFrontSpec(string roleKey)
-        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
-        {
-            roleKey = roleKey,
-            mode = CharacterRigSiblingOrderMode.Front
-        });
-
-    private void EnqueueCharacterSiblingBackSpec(string roleKey)
-        => Collect(new SetCharacterSiblingOrderCommandSpecCharR
-        {
-            roleKey = roleKey,
-            mode = CharacterRigSiblingOrderMode.Back
-        });
 }

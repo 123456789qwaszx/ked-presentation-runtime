@@ -69,7 +69,7 @@ StageViewportLayer                       (IStageMount — 무대가 서는 자�
     {stage}_Mask_Root                    장면 전환 마스크. 카메라 위라서 화면에 고정된다
       {stage}_Camera_Root … _Track       카메라 리그 — 노드 일곱의 사슬(CameraRigSchema · camera-rig.md §2)
         {stage}_Layer_{라벨|d}            깊이 층. 위치 · 배율을 이 한 노드에 쓴다. d 오름차순 = 형제 순서. 카메라 리그의 가장 안쪽(Mount) 아래
-          {stage}_Layer_{…}_Content      리그가 붙는 곳. 블러 대상
+          {stage}_Layer_{…}_Content      리그가 붙는 곳
           {stage}_Layer_{…}_Dim          어둡기 판(stage_dim) — Content 다음 형제라 먼 층부터 이 층까지를 가린다. 층의 3배 크기
     {stage}_MaskEdge_Root                마스크 테두리 그래픽. 마스크에 잘리지 않도록 Mask_Root의 형제
 ```
@@ -305,9 +305,6 @@ stage_mask
 초점 측정(진단 뷰 · 보조 계산의 대조 시험)
   CaptureSettledChain(측정 노드 → rigRefs.Stage.Root)
     노드마다: 장부(리그 끝값) → 샷 중립(Solve(Default)) → 라이브
-
-블러 (stage_blur)
-  RigBlurIntentSystem     (무대 키, d)로 층의 Content를 고른다
 
 어둡게 (stage_dim)
   StageLayerDimCommand    (무대 키, d)의 판 — all이면 그 무대의 가장 앞 층의 판. 판(StageLayerDimController)이 전환을 갖는다

@@ -3,22 +3,6 @@ using UnityEngine;
 
 public sealed partial class StageCommandBridge
 {
-    // <<stage_blur [층=mid] [양=1] [무대=stage00]>>
-    private void EnqueueLayerBlurSpec(
-        string stageKey,
-        string layerKey,
-        float amount)
-    {
-        Collect(new StageLayerBlurCommandSpec
-        {
-            stage = StageKeyParser.ParseStage(stageKey),
-            layerDepth = StageKeyParser.ParseLayerDepth(layerKey),
-
-            // 옛 blurRadius는 0~8 범위였다. 새 amount는 0~1이라 조정 필요함.
-            amount = Mathf.Clamp01(amount)
-        });
-    }
-
     // 무대 · 층 전부 — 집합은 조립이 정하므로 파서가 열거하지 않는다.
     // 어둡게(docs/PLAN_screen-cover.md §3.2) — 층 all은 그 무대의 가장 앞 층(무대 전체). 이징을 적지 않으면 Linear.
     private void EnqueueStageLayerDimSpec(
@@ -56,15 +40,6 @@ public sealed partial class StageCommandBridge
             amount = 0f,
             duration = YarnDurationParser.Parse(durationToken),
             ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
-        });
-    }
-
-    private void EnqueueStageLayerBlurClearSpec()
-    {
-        Collect(new StageLayerBlurCommandSpec
-        {
-            clearAll = true,
-            amount = 0f
         });
     }
 }

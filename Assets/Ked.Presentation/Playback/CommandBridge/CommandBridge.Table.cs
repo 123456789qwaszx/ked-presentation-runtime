@@ -14,7 +14,7 @@ public sealed partial class StageCommandBridge
     // 대본의 <<at 앵커 명령 …>>이 이 표를 지난다(CommandBridge.cs의 TryParseInline).
     //
     // 정본만 둔다. 같은 일을 인자 하나만 고정해 다시 부르는 이름(slotNN · bg_slotNN ·
-    // stage_blur_sN · place_* · size_<라벨> · stage_mask_<프리셋>)은 두지 않는다 —
+    // place_* · size_<라벨> · stage_mask_<프리셋>)은 두지 않는다 —
     // 대본은 저작 툴(ked-story-compositor)이 내고, 툴은 정본만 낸다. 변형은 이름이 아니라 인자로 받는다.
     // 예외: char_visual_<효과> 일곱 — 캐릭터 비주얼은 커맨드 이름에서 어떤 효과인지 드러나야 한다(일반형 char_visual도 남김).
     private Dictionary<string, Handler> BuildTable() => new(StringComparer.Ordinal)
@@ -34,8 +34,6 @@ public sealed partial class StageCommandBridge
         ["motion"] = c => EnqueueMotionSpec(c),
         ["emoji"] = c => EnqueueSetEmojiSpec(c.Arg(0), c.Arg(1), c.Arg(2, "")),
         ["emoji_off"] = c => EnqueueClearEmojiSpec(c.Arg(0), c.Arg(1, "")),
-        ["sibling_front"] = c => EnqueueCharacterSiblingFrontSpec(c.Arg(0)),
-        ["sibling_back"] = c => EnqueueCharacterSiblingBackSpec(c.Arg(0)),
         // shot — 값 인자(zoom · x · y · n · 도)에는 생략값이 없다. 빠지면 그 줄은 실행하지 않는다(CommandBridge.ShotResponse).
         ["shot_zoom"] = c => EnqueueShotZoomSpec(c, c.Arg(0), c.Arg(1, "0.45s"), c.Arg(2, "")),
         ["shot_pan"] = c => EnqueueShotPanSpec(c, c.Arg(0), c.Arg(1), c.Arg(2, "0.45s"), c.Arg(3, "")),
@@ -114,13 +112,8 @@ public sealed partial class StageCommandBridge
         ["screen_vignette_clear"] = c => EnqueueScreenVignetteClearSpec(c.Arg(0, "0.35s")),
         ["screen_noise"] = c => EnqueueScreenNoisePresetSpec(c.Arg(0, ScreenNoisePresetDBSO.DefaultPresetKey), Float(c, 1, 1f), c.Arg(2, "0.35s")),
         ["screen_noise_clear"] = c => EnqueueScreenNoiseClearSpec(c.Arg(0, "0.35s")),
-        // 깊이의 초점 블러 — 포커스 계층(focus_*)과 이름이 겹치지 않게 depth_를 붙였다.
-        ["depth_focus_on"] = c => EnqueueDepthFocusOnSpec(c.Arg(0), Float(c, 1, 1f), c.Arg(2, "0.4s")),
-        ["depth_focus_clear"] = c => EnqueueDepthFocusClearSpec(c.Arg(0, "0.4s")),
-        ["stage_blur"] = c => EnqueueLayerBlurSpec(c.Arg(2, "stage00"), c.Arg(0, "mid"), Float(c, 1, 1f)),
-        ["stage_blur_reset"] = c => EnqueueStageLayerBlurClearSpec(),
         // 어둡게 — 층 · 세기 · 길이 · 이징 · 무대. 무대는 맨 뒤다: 길이는 거의 늘 적고 무대는 드물다
-        // (stage_blur처럼 무대가 길이 앞이면 <<stage_dim all 0.2 0fr>>의 0fr가 무대로 읽힌다). 세기는 적어야 한다.
+        // (무대가 길이 앞이면 <<stage_dim all 0.2 0fr>>의 0fr가 무대로 읽힌다). 세기는 적어야 한다.
         ["stage_dim"] = c => EnqueueStageLayerDimSpec(c, c.Arg(4, "stage00"), c.Arg(0, "all"), c.Arg(1), c.Arg(2, "0.3s"), c.Arg(3, "")),
         ["stage_dim_reset"] = c => EnqueueStageLayerDimResetSpec(c.Arg(0, "0.3s"), c.Arg(1, "")),
     };

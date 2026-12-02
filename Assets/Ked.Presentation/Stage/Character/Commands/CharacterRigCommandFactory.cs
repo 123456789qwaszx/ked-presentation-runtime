@@ -56,8 +56,6 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             ApplyTrackOffsetCommandSpecCharR s => new ApplyTrackOffsetCommandCharR(_stage, s),
             MirrorCharacterCommandSpecCharR s => new MirrorCharacterCommandCharR(_stage, s),
 
-            SetCharacterSiblingOrderCommandSpecCharR s => new SetCharacterSiblingOrderCommandCharR(_stage, s),
-            
             SetDepthCommandSpecCharR s => new SetDepthCommandCharR(_stage, s, _characterDepthTuning),
             DepthCommandSpecCharR s => new DepthCommandCharR(_stage, s, _slotDepth),
 
@@ -76,7 +74,6 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             SetSpriteCommandSpecCharR s => new SetSpriteCommandCharR(_stage, s),
             
             CharVisualFocusCommandSpecCharR s => new CharVisualFocusCommandCharR(_stage, s, _characterVisualFocusPresetDb),
-            // 초점(depth_focus_on)은 블러 시스템의 것이다 — BlurCommandFactory
 
             _ => null
         };

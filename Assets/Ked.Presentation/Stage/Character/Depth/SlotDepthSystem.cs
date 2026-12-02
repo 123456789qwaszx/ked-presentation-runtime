@@ -62,9 +62,6 @@ public sealed class SlotDepthSystem
 
         CharacterDepthPresetValue end = _tuning.ResolveLevel(level);
 
-        // 착란원 계산이 읽는 정지 프레임 값 — size와 같은 자리에서 확정한다.
-        rig.SettledDepthScale = end.depthScale;
-
         rig.PlacementTargets.Publish(offset, NodeTarget.AnchoredPosition(offset.name, end.depthY.ToCore()));
         rig.PlacementTargets.Publish(scale, NodeTarget.LocalScaleXY(scale.name, new Vec2(end.depthScale, end.depthScale)));
     }

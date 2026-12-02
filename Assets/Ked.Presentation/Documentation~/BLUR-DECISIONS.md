@@ -1,5 +1,10 @@
 # 블러 — 세 번의 시도와 지금의 선택
 
+> **2026-12-02 — 초점 블러(`depth_focus_on` · `depth_focus_clear`)와 층 블러(`stage_blur` · `stage_blur_reset`)를 걷었다**
+> (docs/PLAN_slot-depth.md D15 — 대본에서 거의 쓰이지 않았고, 층이 사라진다). `RigBlurIntentSystem`도 함께 걷었다.
+> 지금 블러는 리그마다 `char_visual_*`(프리셋의 `blur`)로만 건다. 셰이더(밉 + 탭 · `_BLUR` 키워드)는 그대로다.
+> 아래 §4 · §7의 초점 · 층 블러 이야기는 걷기 전의 기록이다.
+
 ## 0. 한 문장
 
 > **배경은 미리 흐려 두고 통째로 바꾼다. 캐릭터는 밉맵을 읽고 네 탭으로 격자를 지운다.**

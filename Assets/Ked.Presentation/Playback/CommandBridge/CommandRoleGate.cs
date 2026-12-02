@@ -48,9 +48,6 @@ public sealed class CommandRoleGate
     {
         switch (spec)
         {
-            case DepthFocusCommandSpecCharR _:
-                break;
-
             case CharacterRigCommandSpecBase charRig:
                 roleKey = charRig.roleKey;
                 return true;
