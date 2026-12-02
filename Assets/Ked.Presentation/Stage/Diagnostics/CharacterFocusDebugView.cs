@@ -298,7 +298,7 @@ public sealed class CharacterFocusDebugView : MonoBehaviour
             string slotKey = _rigEntries[i].Key;
             CharacterRigRefs rigRefs = _rigEntries[i].Value;
 
-            if (_stage.characterRigs.IsOutsideFold(slotKey) || rigRefs.Stage == null)
+            if (_stage.characterRigs.IsOutsideFold(slotKey) || rigRefs.Space == null)
                 continue;
 
             // DebugView는 매 프레임 돌기 때문에 경고 로그 없는 조회 API만 사용한다.
@@ -314,7 +314,7 @@ public sealed class CharacterFocusDebugView : MonoBehaviour
                 slotKey,
                 characterKey.Trim(),
                 rigRefs,
-                rigRefs.Stage.Root,
+                rigRefs.Space.Root,
                 facing);
         }
 

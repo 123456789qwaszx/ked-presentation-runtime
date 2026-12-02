@@ -72,7 +72,7 @@ namespace Ked.Presentation.Tests.UnityParity
             rigRoot.SetParent(stage.RigMount, false);
 
             builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-            refs.StandOn(stage);
+            refs.StandIn(stage.Space);
             refs.Depth = level;
 
             _rigs.Register($"{stage.StageKey}_rig_{_rigCount++}", refs);

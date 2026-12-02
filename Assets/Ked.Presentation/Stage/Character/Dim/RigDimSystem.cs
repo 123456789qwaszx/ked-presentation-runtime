@@ -79,10 +79,10 @@ public sealed class RigDimSystem
     /// <summary>새로 선 리그에 그 무대의 지금 세기를 쓴다 — 어두운 무대에 들어서는 인물은 어두운 채로 선다.</summary>
     public void ApplyTo(CharacterRigRefs rig)
     {
-        if (rig?.VisualEffect == null || rig.Stage == null)
+        if (rig?.VisualEffect == null || rig.Space == null)
             return;
 
-        rig.VisualEffect.SetStageDim(StageAmount(rig.Stage.StageKey));
+        rig.VisualEffect.SetStageDim(StageAmount(rig.Space.Key));
     }
 
     private StageDim Ensure(string stageKey)
@@ -116,7 +116,7 @@ public sealed class RigDimSystem
         {
             CharacterRigRefs rig = _alive[i];
 
-            if (rig.Stage != null && rig.Stage.StageKey == stageKey)
+            if (rig.Space != null && rig.Space.Key == stageKey)
                 rig.VisualEffect?.SetStageDim(amount);
         }
     }

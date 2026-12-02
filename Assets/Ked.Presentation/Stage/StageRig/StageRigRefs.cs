@@ -26,6 +26,9 @@ public sealed class StageRigRefs
     /// <summary>리그가 서는 곳 — 카메라 리그의 가장 안쪽. 형제 순서가 그리는 차례다(깊이 순 — RigDrawOrder).</summary>
     public RectTransform RigMount => Camera.Mount;
 
+    /// <summary>이 무대의 리그 공간(Root · RigMount) — 리그는 무대가 아니라 이것을 안다. 빌더가 카메라를 세운 뒤에 묶는다.</summary>
+    public RigSpaceRefs Space { get; internal set; }
+
     public StageRigRefs(string stageKey, RectTransform root)
     {
         StageKey = stageKey;

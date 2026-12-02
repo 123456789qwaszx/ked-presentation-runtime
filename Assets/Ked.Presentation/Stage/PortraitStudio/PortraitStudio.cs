@@ -263,7 +263,7 @@ public sealed class PortraitStudio : MonoBehaviour
     // 찍는 인물은 정해진 슬롯 하나다 — portrait가 세운 슬롯(SlotKey). "촬영소에 서 있는 아무나"를 찾지 않는다.
     private bool TryFindSubject(out CharacterRigRefs rig)
         => _stage.characterRigs.TryGetRig(SlotKey, out rig)
-           && rig.Stage == _stageRig
+           && rig.Space == _stageRig.Space
            && rig.CharacterPortrait_VisualOffset != null;
 
     private void OnDestroy()

@@ -77,7 +77,7 @@ public sealed class SlotDepthSystem
         _shot.ApplyResponseTo(rig);
 
         // 그리는 차례도 깊이의 함수다 — 다른 리그와 엇갈렸으면 그 순간 뒤집는다.
-        _drawOrder.Apply(rig.Stage);
+        _drawOrder.Apply(rig.Space);
 
         if (!rig.DepthDrivesSize)
             return;

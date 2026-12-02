@@ -122,11 +122,11 @@ public sealed class SetupCharRigCommand : CommandBase
             rolePrefix,
             spec.rigRootName);
 
-        StageRigRefs stageRefs = _slotResolver.Resolve(spec.stage);
-        rigRoot.SetParent(stageRefs.RigMount, false);
+        RigSpaceRefs space = _slotResolver.Resolve(spec.stage);
+        rigRoot.SetParent(space.Mount, false);
 
         _rigBuilder.BindRefsFromRoot(rigRoot, rolePrefix, out CharacterRigRefs refs);
-        refs.StandOn(stageRefs);
+        refs.StandIn(space);
 
         // 처음 깊이 — 세울 때 적은 자리 라벨의 눈금(생략값은 인물 mid · 배경 far. 컷인 판은 far · 팝업 그림은 close).
         // 배경(과 배경 방식으로 서는 판 · 그림)은 크기를 깊이에 맡기지 않는다. 코어 StageReducer.SpawnSlot과 같은 값이다.

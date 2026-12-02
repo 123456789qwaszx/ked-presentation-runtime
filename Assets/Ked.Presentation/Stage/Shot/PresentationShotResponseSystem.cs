@@ -263,7 +263,7 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
     /// </summary>
     public void ApplyResponseTo(CharacterRigRefs rig)
     {
-        ShotIntentState intent = rig.Stage == _main ? _presented.ToCore() : ShotIntentState.Default;
+        ShotIntentState intent = rig.Space == _main.Space ? _presented.ToCore() : ShotIntentState.Default;
         ApplyResponse(in intent, rig);
     }
 
@@ -294,7 +294,7 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
 
         for (int i = 0; i < _rigBuffer.Count; i++)
         {
-            if (_rigBuffer[i].Stage == stage)
+            if (_rigBuffer[i].Space == stage.Space)
                 ApplyResponse(in intent, _rigBuffer[i]);
         }
     }

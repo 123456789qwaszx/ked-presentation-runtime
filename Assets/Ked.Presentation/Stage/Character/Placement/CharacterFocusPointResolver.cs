@@ -10,9 +10,6 @@ public struct CharacterFocusPointResult
     // Final focus estimate in RigSpaceRoot local space.
     // 정착 측정(useSettledPlacementTargets)이면 카메라 중립의 무대 좌표다 — 샷이 움직이는 무대 노드를 중립으로 잰다.
     public Vector2 FocusPointInRigSpace;
-
-    // 그 점이 선 무대(리그의 무대). 화면 위치는 샷이 그 리그의 깊이에 주는 반응으로 정해진다.
-    public StageRigRefs Stage;
 }
 
 public static class CharacterFocusPointResolver
@@ -33,7 +30,7 @@ public static class CharacterFocusPointResolver
 
         return ResolveFromRigRefs(
             rigRefs,
-            rigRefs.Stage.Root,
+            rigRefs.Space.Root,
             tuningKey,
             preset,
             commandOffset,
@@ -119,7 +116,6 @@ public static class CharacterFocusPointResolver
             FocusPointInRigSpace = new Vector2(
                 focusInRigSpace.x,
                 focusInRigSpace.y),
-            Stage = rigRefs.Stage,
         };
     }
 

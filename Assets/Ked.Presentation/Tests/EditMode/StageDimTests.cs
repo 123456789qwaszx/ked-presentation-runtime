@@ -71,7 +71,7 @@ public class StageDimTests
         rigRoot.SetParent(stage.RigMount, false);
 
         builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-        refs.StandOn(stage);
+        refs.StandIn(stage.Space);
 
         refs.VisualEffect = new RigVisualEffectController(
             refs.CharacterPortraitSprite_Image,

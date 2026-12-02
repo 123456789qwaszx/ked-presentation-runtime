@@ -67,6 +67,7 @@ public sealed class StageRigBuilder
 
         refs.Mask = EnsureMask(refs.MaskRoot, refs.MaskEdgeRoot);
         refs.Camera = _camera.Build(refs.MaskRoot, stageKey);
+        refs.Space = new RigSpaceRefs(stageKey, root, refs.Camera.Mount);
 
         return refs;
     }

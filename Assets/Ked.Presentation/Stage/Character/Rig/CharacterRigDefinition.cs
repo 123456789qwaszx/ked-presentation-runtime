@@ -194,12 +194,12 @@ public sealed class CharacterRigRefs
 
     public CharacterPlacementTargetLedger PlacementTargets { get; } = new();
 
-    // 이 리그가 선 무대. 리그 좌표 계산의 경계(RigSpaceRoot)는 Stage.Root이고, 리그 루트의 부모는 Stage.RigMount다.
+    // 이 리그가 선 리그 공간(본 무대 · 덮는 무대 · 촬영소의 것). 리그 좌표 계산의 경계(RigSpaceRoot)는 Space.Root이고, 리그 루트의 부모는 Space.Mount다.
     // slot(SetupCharRig)이 한 번 정한다. 리그는 무대를 옮기지 않는다 — 다른 무대에 서려면 fade_out 뒤 새 slot
     // (char_to는 2026-11-06에 걷었다. 무대마다 카메라가 다를 수 있어서 옮기는 순간 화면에서 튄다).
-    public StageRigRefs Stage { get; private set; }
+    public RigSpaceRefs Space { get; private set; }
 
-    public void StandOn(StageRigRefs stage) => Stage = stage;
+    public void StandIn(RigSpaceRefs space) => Space = space;
 
     // 선 차례 — 깊이가 같은 리그 사이의 그리는 차례(먼저 선 쪽이 뒤). RigDrawOrder가 매긴다.
     public int StandOrder;

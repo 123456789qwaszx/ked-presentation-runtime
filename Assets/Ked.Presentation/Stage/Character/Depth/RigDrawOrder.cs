@@ -25,13 +25,13 @@ public sealed class RigDrawOrder
     public void Stand(CharacterRigRefs rig)
     {
         rig.StandOrder = _nextStandOrder++;
-        Apply(rig.Stage);
+        Apply(rig.Space);
     }
 
-    /// <summary>그 무대에 선 리그의 형제 순서를 깊이 순으로 맞춘다. 이미 맞으면 아무것도 건드리지 않는다.</summary>
-    public void Apply(StageRigRefs stage)
+    /// <summary>그 리그 공간에 선 리그의 형제 순서를 깊이 순으로 맞춘다. 이미 맞으면 아무것도 건드리지 않는다.</summary>
+    public void Apply(RigSpaceRefs space)
     {
-        if (stage == null)
+        if (space == null)
             return;
 
         _alive.Clear();
@@ -43,7 +43,7 @@ public sealed class RigDrawOrder
             CharacterRigRefs rig = _alive[i];
 
             // 다른 자리에 붙은 리그(시험 · 옛 계층)는 세지 않는다.
-            if (rig.Stage == stage && rig.RigRoot.parent == stage.RigMount)
+            if (rig.Space == space && rig.RigRoot.parent == space.Mount)
                 _onStage.Add(rig);
         }
 

@@ -77,7 +77,7 @@ namespace Ked.Presentation.Tests.UnityParity
             rigRoot.SetParent(_stage.RigMount, false);
 
             builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-            refs.StandOn(_stage);
+            refs.StandIn(_stage.Space);
             refs.Depth = level;
 
             _rigs.Register($"rig_{_rigCount++}", refs);
@@ -90,9 +90,9 @@ namespace Ked.Presentation.Tests.UnityParity
         private Vector2 MeasureInStageSpace(CharacterRigRefs refs)
         {
             Vector3 world = refs.PlacementTargets.MeasureSettledWorldPoint(
-                refs.CharacterPortrait_VisualOffset, BustOffset, refs.Stage.Root, _system);
+                refs.CharacterPortrait_VisualOffset, BustOffset, refs.Space.Root, _system);
 
-            Vector3 local = refs.Stage.Root.InverseTransformPoint(world);
+            Vector3 local = refs.Space.Root.InverseTransformPoint(world);
             return new Vector2(local.x, local.y);
         }
 
@@ -100,7 +100,7 @@ namespace Ked.Presentation.Tests.UnityParity
         private static Vector2 SeenNow(CharacterRigRefs refs)
         {
             Vector3 world = refs.CharacterPortrait_VisualOffset.TransformPoint(BustOffset);
-            Vector3 local = refs.Stage.Root.InverseTransformPoint(world);
+            Vector3 local = refs.Space.Root.InverseTransformPoint(world);
             return new Vector2(local.x, local.y);
         }
 

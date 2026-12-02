@@ -494,7 +494,7 @@ public sealed class DepthRigWindow : EditorWindow
     {
         ClearGhosts();
 
-        if (rig == null || rig.Stage == null)
+        if (rig == null || rig.Space == null)
             return;
 
         List<float> depths = new();
@@ -507,13 +507,13 @@ public sealed class DepthRigWindow : EditorWindow
 
         depths.Sort();
 
-        float width = rig.Stage.Root.rect.width;
+        float width = rig.Space.Root.rect.width;
         string offsetName = rig.CharacterPortrait_DepthOffset.name;
         string scaleName = rig.CharacterPortrait_DepthScale.name;
 
         for (int i = 0; i < depths.Count; i++)
         {
-            GameObject copy = Instantiate(rig.RigRoot.gameObject, rig.Stage.RigMount, false);
+            GameObject copy = Instantiate(rig.RigRoot.gameObject, rig.Space.Mount, false);
             copy.name = $"__깊이 리그 사본 — 깊이 {depths[i]:0.##}{MarkOf(depths[i])}";
             copy.hideFlags = HideFlags.DontSave;
 

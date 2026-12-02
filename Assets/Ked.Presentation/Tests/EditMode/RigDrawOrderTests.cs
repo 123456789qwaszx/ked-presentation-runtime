@@ -51,7 +51,7 @@ public class RigDrawOrderTests
         rigRoot.SetParent(stage.RigMount, false);
 
         builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
-        refs.StandOn(stage);
+        refs.StandIn(stage.Space);
         refs.Depth = depth;
 
         _rigs.Register($"{stageKey}_rig_{_rigCount++}", refs);
@@ -91,12 +91,12 @@ public class RigDrawOrderTests
 
         // a가 앞으로 걸어 나온다 — depth 커맨드의 전환이 숫자를 옮길 때마다 SlotDepthSystem이 이것을 부른다.
         a.Depth = DepthLevelLabels.Front;
-        _order.Apply(a.Stage);
+        _order.Apply(a.Space);
         Assert.That(Index(b), Is.LessThan(Index(a)));
 
         // 같은 깊이로 돌아오면 먼저 선 쪽이 다시 뒤다.
         a.Depth = DepthLevelLabels.Mid;
-        _order.Apply(a.Stage);
+        _order.Apply(a.Space);
         Assert.That(Index(a), Is.LessThan(Index(b)));
     }
 

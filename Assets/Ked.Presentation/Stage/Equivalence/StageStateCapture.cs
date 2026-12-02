@@ -78,7 +78,7 @@ public static class StageStateCapture
 
             foreach (CharacterRigRefs rig in rigs)
             {
-                if (rig.Stage != stage || !capturedDepths.Add(rig.Depth))
+                if (rig.Space != stage.Space || !capturedDepths.Add(rig.Depth))
                     continue;
 
                 RectTransform root = rig.RigRoot;
