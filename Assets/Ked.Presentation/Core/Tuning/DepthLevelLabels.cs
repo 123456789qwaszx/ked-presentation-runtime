@@ -30,6 +30,13 @@ namespace Ked.Presentation.Core
         public const float Exp2 = Mid;
 
         /// <summary>
+        /// 깊이 토큰 → 레벨 — 숫자("14")이거나 라벨("mid"). depth 커맨드가 받는 꼴이다.
+        /// x배율("x1.04")은 깊이가 아니라서 받지 않는다(docs/PLAN_slot-depth.md D5).
+        /// </summary>
+        public static bool TryParseLevel(string token, out float level)
+            => NumberToken.TryParseFloat(token, out level) || TryGetLevel(token, out level);
+
+        /// <summary>
         /// 라벨 토큰 → 레벨. 별칭 목록은 런타임 CharacterDepthPresetParser와 같아야 한다 —
         /// 한쪽만 알면 그 토큰에서 재생과 폴드가 갈린다.
         /// </summary>

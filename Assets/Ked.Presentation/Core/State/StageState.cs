@@ -85,6 +85,11 @@ namespace Ked.Presentation.Core
 
         private readonly Dictionary<string, float> _alphas;
         private readonly Dictionary<string, SlotAttachment> _attachments;
+
+        // 깊이 축: 슬롯마다 깊이 숫자 하나(level 눈금 — DepthLevelLabels). 샷처럼 의도다 —
+        // 크기 · 카메라 반응 · 그리는 차례는 이 숫자에서 풀린다(docs/PLAN_slot-depth.md D1).
+        private readonly Dictionary<string, float> _depthBySlot;
+
         private readonly List<UnhandledCommand> _unhandled;
 
         /// <summary>스폰된 슬롯의 존재 기록. 리그 노드 키의 prefix가 된다.</summary>
@@ -130,6 +135,7 @@ namespace Ked.Presentation.Core
 
             _alphas = new Dictionary<string, float>(StringComparer.Ordinal);
             _attachments = new Dictionary<string, SlotAttachment>(StringComparer.Ordinal);
+            _depthBySlot = new Dictionary<string, float>(StringComparer.Ordinal);
             _unhandled = new List<UnhandledCommand>();
             _slots = new HashSet<string>(StringComparer.Ordinal);
             _slotByCharacter = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -148,6 +154,7 @@ namespace Ked.Presentation.Core
 
             _alphas = new Dictionary<string, float>(source._alphas, StringComparer.Ordinal);
             _attachments = new Dictionary<string, SlotAttachment>(source._attachments, StringComparer.Ordinal);
+            _depthBySlot = new Dictionary<string, float>(source._depthBySlot, StringComparer.Ordinal);
             _unhandled = new List<UnhandledCommand>(source._unhandled);
             _slots = new HashSet<string>(source._slots, StringComparer.Ordinal);
             _slotByCharacter = new Dictionary<string, string>(source._slotByCharacter, StringComparer.Ordinal);
@@ -408,6 +415,23 @@ namespace Ked.Presentation.Core
                 throw new ArgumentException("슬롯 키가 비어 있다.", nameof(slotKey));
 
             _attachments[slotKey] = attachment;
+        }
+
+        /// <summary>
+        /// 슬롯의 깊이(level 눈금). 스폰이 기본값을 남기고(인물 mid · 배경 far) depth 커맨드가 바꾼다.
+        /// 스폰을 거치지 않은 슬롯이면 폴드 배선의 잘못이다.
+        /// </summary>
+        public float GetSlotDepth(string slotKey)
+            => _depthBySlot.TryGetValue(slotKey, out float level)
+                ? level
+                : throw new InvalidOperationException($"슬롯 '{slotKey}'의 깊이가 없다 — 스폰(SpawnSlot)을 거치지 않은 슬롯이다.");
+
+        public void SetSlotDepth(string slotKey, float level)
+        {
+            if (string.IsNullOrEmpty(slotKey))
+                throw new ArgumentException("슬롯 키가 비어 있다.", nameof(slotKey));
+
+            _depthBySlot[slotKey] = level;
         }
 
         /// <summary>리그가 하나라도 선 무대 키. 순서는 사전순(결정적).</summary>

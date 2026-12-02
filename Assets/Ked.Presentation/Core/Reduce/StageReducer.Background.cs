@@ -44,6 +44,9 @@ namespace Ked.Presentation.Core
             if (!SpawnSlot(state, slotKey, tuning, stageKey, layerKey, out reason))
                 return false;
 
+            // 배경은 가장 먼 깊이에 선다(docs/PLAN_slot-depth.md D13).
+            state.SetSlotDepth(slotKey, DepthLevelLabels.Far);
+
             state.ClearCast(slotKey);
 
             if (!ApplyBackgroundSizing(state, slotKey, cmd.Arg(1), tuning, out string sizingReason))

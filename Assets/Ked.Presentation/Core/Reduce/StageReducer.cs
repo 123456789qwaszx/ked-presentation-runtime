@@ -194,6 +194,10 @@ namespace Ked.Presentation.Core
                 case "size": return ApplySize(state, cmd, tuning, cmd.Arg(1), SizeToken.IsKeepY(cmd.Arg(2)), out reason);
                 case "size_reset": return ApplySize(state, cmd, tuning, "mid", keepY: false, out reason);
 
+                // depth — 슬롯의 깊이 숫자(level 눈금). 크기 · Y는 size와 같은 커브에서 풀린다(docs/PLAN_slot-depth.md).
+                // 파서 표: depth(role, 레벨·라벨, duration="13fr", ease).
+                case "depth": return ApplyDepth(state, cmd, tuning, out reason);
+
                 // move_by · slide_in · slide_out은 걷었다(docs/PLAN_move-axes.md M4 · M9) — 케이스가 없다. 남은 대본은 Unhandled로 드러난다.
                 // 들고 나는 움직임은 left · right · up · down으로 적는다(§4.2).
 

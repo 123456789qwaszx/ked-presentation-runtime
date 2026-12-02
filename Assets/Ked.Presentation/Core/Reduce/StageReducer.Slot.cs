@@ -61,6 +61,10 @@ namespace Ked.Presentation.Core
 
             state.SetAttachment(slotKey, new SlotAttachment(stageKey, layerKey));
 
+            // 깊이의 기본값 — 인물이 서는 mid. 배경은 스폰 뒤에 far로 고쳐 적는다(ApplyBackgroundSpawn).
+            // 다시 세운 슬롯도 기본값으로 돌아간다(새 리그다).
+            state.SetSlotDepth(slotKey, DepthLevelLabels.Mid);
+
             // 초기 가시성: 덤프의 CanvasGroup alpha.
             // 초상·오버레이·이모지 루트는 0으로 태어난다 — 기본값 1로 두면
             // fade_in 전 구간이 전부 어긋난다(첫 리포트의 최대 불일치 클래스였다).
