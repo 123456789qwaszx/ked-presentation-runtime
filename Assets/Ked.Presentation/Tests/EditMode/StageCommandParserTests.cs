@@ -414,6 +414,34 @@ public class StageCommandParserTests
     }
 
     [Test]
+    public void bigcard_open은_이름_바탕_쪽을_받고_bigcard_close는_흐려져_닫는다()
+    {
+        CutInBigCardOpenCommandSpec open =
+            (CutInBigCardOpenCommandSpec)Parse(NewParser(), Cmd("bigcard_open", "card", "o_card_fire", "right"))[0];
+
+        Assert.AreEqual("card", open.stage);
+        Assert.AreEqual("o_card_fire", open.patternKey);
+        Assert.AreEqual(CutInBigCardSide.Right, open.side);
+        Assert.AreEqual(Vector2.zero, open.offset, "옮기는 만큼의 생략값은 0");
+        Assert.AreEqual(1f, open.scale, "배율의 생략값은 1");
+
+        CutInBigCardOpenCommandSpec moved =
+            (CutInBigCardOpenCommandSpec)Parse(NewParser(), Cmd("bigcard_open", "card", "o_card_fire", "left", "2u", "-1u", "0.9"))[0];
+
+        Assert.AreEqual(CutInBigCardSide.Left, moved.side);
+        Assert.AreEqual(80f, moved.offset.x, 1e-3f);
+        Assert.AreEqual(-40f, moved.offset.y, 1e-3f);
+        Assert.AreEqual(0.9f, moved.scale, 1e-6f);
+
+        CutInCloseCommandSpec close = (CutInCloseCommandSpec)Parse(NewParser(), Cmd("bigcard_close", "card"))[0];
+        Assert.AreEqual("card", close.stage);
+        Assert.AreEqual(CutInCloseMotion.FadeOut, close.motion);
+
+        LogAssert.Expect(LogType.Warning, new Regex("<<bigcard_open>> 쪽은 left · right"));
+        Assert.AreEqual(0, Parse(NewParser(), Cmd("bigcard_open", "card", "o_card_fire", "middle")).Count);
+    }
+
+    [Test]
     public void cutin_close는_무대_하나를_받는다()
     {
         CutInCloseCommandSpec s = (CutInCloseCommandSpec)Parse(NewParser(), Cmd("cutin_close"))[0];

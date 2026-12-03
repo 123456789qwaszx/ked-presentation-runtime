@@ -97,6 +97,9 @@ public sealed partial class StageCommandBridge
         ["cutin_close"] = c => EnqueueCutInCloseSpec(c.Arg(0, "stage01"), c.Arg(1)),
         // cutin_panel 무대 판 — 열린 컷인의 판 그림만 바꾼다
         ["cutin_panel"] = c => EnqueueCutInPanelSpec(c.Arg(0, "stage01"), c.Arg(1)),
+        // 큰 카드 — 네 변이 기운 카드가 흰빛으로 열리고 흐려져 닫힌다. 자리 · 모양은 프리셋(docs/PLAN_cutin.md §5.2)
+        ["bigcard_open"] = c => EnqueueBigCardOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2), c.Arg(3, "0u"), c.Arg(4, "0u"), Float(c, 5, 1f)),
+        ["bigcard_close"] = c => EnqueueCutInCloseSpec(c.Arg(0, "stage01"), CutInFadeOutMotion),
         // 그림 팝업 — 화면 위의 그림. 뒤를 어둡게까지(CommandBridge.Popup, docs/PLAN_overlay-screens.md D7)
         ["popup"] = c => EnqueuePopupOpenSpec(c.Arg(0, "stage01"), c.Arg(1), c.Arg(2, "0u"), c.Arg(3, "0u"), Float(c, 4, 1f), c.Arg(5, "")),
         ["popup_close"] = c => EnqueuePopupCloseSpec(c.Arg(0, "stage01")),

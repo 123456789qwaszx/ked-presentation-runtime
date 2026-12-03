@@ -48,6 +48,9 @@ public sealed class StageMaskGraphic : Graphic
     private Vector2 _customQuadEdgeB;
     private bool _hasCustomQuadEdge;
 
+    // 네 점의 네 변을 모두 테두리로 그린다(큰 카드 — 네 변이 화면 안에 있다). 런타임 상태라 직렬화하지 않는다.
+    private bool _customQuadOutline;
+
     // 네 점 · 그 선이 바뀔 때마다 는다 — 테두리 그래픽이 다시 그릴지 본다(네 점은 다른 모양처럼 값 하나로 비교할 수 없다).
     private int _customQuadVersion;
 
@@ -379,6 +382,7 @@ public sealed class StageMaskGraphic : Graphic
         _customQuad[3] = p3;
 
         _hasCustomQuadEdge = false;
+        _customQuadOutline = false;
         _customQuadVersion++;
 
         _kind = StageMaskKind.CustomQuad;
@@ -391,6 +395,13 @@ public sealed class StageMaskGraphic : Graphic
         _customQuadEdgeA = a;
         _customQuadEdgeB = b;
         _hasCustomQuadEdge = true;
+        _customQuadVersion++;
+    }
+
+    /// <summary>네 점의 네 변을 모두 테두리로 그린다 — SetCustomQuad 뒤에 부른다. 네 변이 화면 안에 있는 모양(큰 카드)에 쓴다.</summary>
+    public void SetCustomQuadOutline()
+    {
+        _customQuadOutline = true;
         _customQuadVersion++;
     }
 
@@ -526,9 +537,18 @@ public sealed class StageMaskGraphic : Graphic
             return;
         }
 
-        // 네 점 — 따로 받은 선 하나만(없으면 그리지 않는다).
+        // 네 점 — 네 변 모두(큰 카드)이거나, 따로 받은 선 하나만(없으면 그리지 않는다).
         if (_kind == StageMaskKind.CustomQuad)
         {
+            if (_customQuadOutline && TryGetQuadPoints(out Vector2 q0, out Vector2 q1, out Vector2 q2, out Vector2 q3))
+            {
+                results.Add(new StageMaskLineSegment(q0, q1));
+                results.Add(new StageMaskLineSegment(q1, q2));
+                results.Add(new StageMaskLineSegment(q2, q3));
+                results.Add(new StageMaskLineSegment(q3, q0));
+                return;
+            }
+
             if (_hasCustomQuadEdge)
                 results.Add(new StageMaskLineSegment(_customQuadEdgeA + ShapeOffsetPixels, _customQuadEdgeB + ShapeOffsetPixels));
 

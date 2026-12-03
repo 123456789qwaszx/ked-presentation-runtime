@@ -72,6 +72,16 @@ public sealed class CutInPresetDBSO : ScriptableObject
     [Tooltip("흰 선이 다 자랐을 때의 굵기(px — 대본의 배율이 곱해진다). 자라는 동안 이 값의 30%에서 시작한다. 눈으로 읽은 어림이다.")]
     [Min(0f)] public float flashLineThickness = 10f;
 
+    [Header("Big card — bigcard_open (네 변이 기운 큰 카드. 안의 사람까지 네 변으로 자른다)")]
+    [Tooltip("왼쪽 큰 카드의 네 점 — 무대 중심 기준 px, y 위. 오른쪽 카드는 화면 가운데를 축으로 거울에 비춘 것이다. 기본값은 원본 30fps 화면에서 눈으로 읽은 어림이다(2026-12-03).")]
+    public Vector2 bigCardBottomLeft = new(-904f, -112f);
+    public Vector2 bigCardTopLeft = new(-908f, 471f);
+    public Vector2 bigCardTopRight = new(-152f, 357f);
+    public Vector2 bigCardBottomRight = new(-268f, -165f);
+
+    [Tooltip("큰 카드 외곽선의 굵기(px). 색은 위의 outlineColor다. 네 변 모두 마스크 테두리가 그린다.")]
+    [Min(0f)] public float bigCardOutlinePixels = 4f;
+
     [Header("Fade close — cutin_fade_out")]
     [Tooltip("판과 그 무대의 내용이 함께 투명해지는 길이(초). 실측 0.2 ~ 0.6초.")]
     [Min(0f)] public float fadeOutSeconds = 0.3f;
@@ -176,6 +186,42 @@ public sealed class CutInPresetDBSO : ScriptableObject
         p2 = p3 + up * reach;
     }
 
+    // ── 큰 카드(bigcard_open — docs/PLAN_cutin.md §5.2) ──────────────────────────
+
+    /// <summary>
+    /// 큰 카드의 네 점(무대 중심 기준 px, y 위 — 왼아래 · 왼위 · 오른위 · 오른아래).
+    /// 오른쪽 카드는 왼쪽 카드를 화면 가운데(x = 0)를 축으로 거울에 비춘다. scale은 카드의 가운데를 중심으로 곱하고, offset은 그 뒤에 더한다.
+    /// </summary>
+    public void GetBigCardCorners(
+        CutInBigCardSide side, Vector2 offset, float scale,
+        out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br)
+    {
+        if (side == CutInBigCardSide.Right)
+        {
+            // 거울에 비추면 왼쪽 · 오른쪽이 바뀐다 — 왼쪽 카드의 오른아래가 오른쪽 카드의 왼아래다.
+            bl = MirrorX(bigCardBottomRight);
+            tl = MirrorX(bigCardTopRight);
+            tr = MirrorX(bigCardTopLeft);
+            br = MirrorX(bigCardBottomLeft);
+        }
+        else
+        {
+            bl = bigCardBottomLeft;
+            tl = bigCardTopLeft;
+            tr = bigCardTopRight;
+            br = bigCardBottomRight;
+        }
+
+        Vector2 middle = (bl + tl + tr + br) * 0.25f;
+
+        bl = middle + (bl - middle) * scale + offset;
+        tl = middle + (tl - middle) * scale + offset;
+        tr = middle + (tr - middle) * scale + offset;
+        br = middle + (br - middle) * scale + offset;
+    }
+
+    private static Vector2 MirrorX(Vector2 point) => new(-point.x, point.y);
+
     // ── 흰빛 열림(cutin_flash_in) — 30fps 실측(docs/PLAN_cutin.md §5.1) ────────────
 
     /// <summary>흰빛 열림의 전체 길이 — 선 + 머묾 + 걷힘.</summary>
@@ -210,7 +256,14 @@ public sealed class CutInPresetDBSO : ScriptableObject
     public void GetFlashLineQuad(Vector2 center, float scale, float progress, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3)
     {
         GetCorners(center, scale, out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br);
+        GetFlashLineQuad(bl, tl, tr, br, scale, progress, out p0, out p1, out p2, out p3);
+    }
 
+    /// <summary>흰 선의 네 점 — 판의 네 점을 직접 받는다(큰 카드도 같은 선을 긋는다). scale은 선의 굵기에 곱한다.</summary>
+    public void GetFlashLineQuad(
+        Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br, float scale, float progress,
+        out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3)
+    {
         progress = Mathf.Clamp01(progress);
 
         Vector2 left = (bl + tl) * 0.5f;
@@ -262,6 +315,13 @@ public sealed class CutInPresetDBSO : ScriptableObject
             },
         };
     }
+}
+
+/// <summary>큰 카드가 서는 쪽 — bigcard_open의 셋째 인자. 오른쪽은 왼쪽의 거울이다.</summary>
+public enum CutInBigCardSide
+{
+    Left = 0,
+    Right = 1,
 }
 
 /// <summary>흰빛 열림(cutin_flash_in)의 한 순간 — CutInPresetDBSO.EvaluateFlash.</summary>

@@ -133,6 +133,70 @@ namespace Ked.Presentation.Tests
             Assert.That(Fold(Cmd("cutin_open", "stage01", "pink_stars"), Cmd("cutin_panel", "stage01")).Unhandled.Count, Is.EqualTo(1));
         }
 
+        // ── 큰 카드(bigcard_open — docs/PLAN_cutin.md §5.2) ─────────────
+
+        [Test]
+        public void bigcard_open은_큰_카드를_열고_bigcard_close가_닫는다()
+        {
+            StageState open = Fold(Cmd("bigcard_open", "card", "o_card_fire", "right"));
+
+            Assert.That(open.Unhandled, Is.Empty);
+            Assert.That(open.TryGetCutIn("card", out CutInState c), Is.True);
+            Assert.That(c.IsOpen, Is.True);
+            Assert.That(c.Shape, Is.EqualTo(CutInShape.BigCardRight));
+            Assert.That(c.PanelKey, Is.EqualTo("o_card_fire"));
+            Assert.That(c.Center.X, Is.EqualTo(0f), "옮긴 만큼의 생략값은 0");
+            Assert.That(c.Scale, Is.EqualTo(1f), "배율의 생략값은 1");
+
+            StageState moved = Fold(Cmd("bigcard_open", "card", "o_card_fire", "left", "2u", "-1u", "0.9"));
+            Assert.That(moved.TryGetCutIn("card", out CutInState m), Is.True);
+            Assert.That(m.Shape, Is.EqualTo(CutInShape.BigCardLeft));
+            Assert.That(m.Center.X, Is.EqualTo(80f).Within(1e-3f));
+            Assert.That(m.Center.Y, Is.EqualTo(-40f).Within(1e-3f));
+            Assert.That(m.Scale, Is.EqualTo(0.9f).Within(1e-6f));
+
+            StageState closed = Fold(Cmd("bigcard_open", "card", "o_card_fire", "right"), Cmd("bigcard_close", "card"));
+            Assert.That(closed.Unhandled, Is.Empty);
+            Assert.That(closed.TryGetCutIn("card", out CutInState d), Is.True);
+            Assert.That(d.IsOpen, Is.False);
+        }
+
+        [Test]
+        public void bigcard_open은_바탕이_없거나_쪽을_모르면_Unhandled다()
+        {
+            Assert.That(Fold(Cmd("bigcard_open", "card")).Unhandled.Count, Is.EqualTo(1));
+            Assert.That(Fold(Cmd("bigcard_open", "card", "o_card_fire")).Unhandled.Count, Is.EqualTo(1));
+            Assert.That(Fold(Cmd("bigcard_open", "card", "o_card_fire", "middle")).Unhandled.Count, Is.EqualTo(1));
+            Assert.That(Fold(Cmd("bigcard_open", "stage00", "o_card_fire", "left")).Unhandled.Count, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void 큰_카드의_오른쪽은_왼쪽의_거울이다()
+        {
+            CutInPresetDBSO preset = CutInPresetDBSO.CreateDefault();
+
+            preset.GetBigCardCorners(CutInBigCardSide.Left, Vector2.zero, 1f, out Vector2 lbl, out Vector2 ltl, out Vector2 ltr, out Vector2 lbr);
+            preset.GetBigCardCorners(CutInBigCardSide.Right, Vector2.zero, 1f, out Vector2 rbl, out Vector2 rtl, out Vector2 rtr, out Vector2 rbr);
+
+            // 거울에 비추면 왼쪽 · 오른쪽이 바뀐다. 네 점의 순서(왼아래 · 왼위 · 오른위 · 오른아래)는 지켜진다.
+            Assert.That(rbl, Is.EqualTo(new Vector2(-lbr.x, lbr.y)));
+            Assert.That(rtl, Is.EqualTo(new Vector2(-ltr.x, ltr.y)));
+            Assert.That(rtr, Is.EqualTo(new Vector2(-ltl.x, ltl.y)));
+            Assert.That(rbr, Is.EqualTo(new Vector2(-lbl.x, lbl.y)));
+            Assert.That(rbl.x, Is.LessThan(rbr.x));
+            Assert.That(rtl.x, Is.LessThan(rtr.x));
+
+            // 배율은 카드의 가운데를 중심으로, 옮기기는 그 뒤에.
+            Vector2 middle = (lbl + ltl + ltr + lbr) * 0.25f;
+            Vector2 offset = new(40f, -20f);
+            preset.GetBigCardCorners(CutInBigCardSide.Left, offset, 0.5f, out Vector2 sbl, out _, out _, out _);
+
+            Assert.That(sbl.x, Is.EqualTo(middle.x + (lbl.x - middle.x) * 0.5f + offset.x).Within(1e-3f));
+            Assert.That(sbl.y, Is.EqualTo(middle.y + (lbl.y - middle.y) * 0.5f + offset.y).Within(1e-3f));
+
+            Object.DestroyImmediate(preset);
+        }
+
         [Test]
         public void 컷인은_노드를_만들지_않는다()
         {

@@ -6,6 +6,8 @@ using UnityEngine;
 ///
 ///   cutin_open  {무대=stage01} {판} {x=0u} {y=0u} {배율=1} {모션=cutin_pop_in}  →  CutInOpenCommandSpec(판 그림 · 창 피벗 · 마스크 → 등장)
 ///   cutin_close {무대=stage01} {모션=cutin_pop_out}                               →  CutInCloseCommandSpec (퇴장 → 마스크 숨김)
+///   bigcard_open  {무대=stage01} {바탕} {left|right} {x=0u} {y=0u} {배율=1}        →  CutInBigCardOpenCommandSpec (큰 카드 — 네 변으로 자르고 흰빛으로 연다)
+///   bigcard_close {무대=stage01}                                                  →  CutInCloseCommandSpec (흐려져 닫힘)
 ///   cutin_panel {무대=stage01} {판}                                              →  CutInPanelCommandSpec (열린 채 판 그림만 — 창 · 마스크 · 자리 · 배율은 그대로)
 ///
 /// 모션은 여닫는 모양이다 — 열림 cutin_pop_in(튀어나옴) · cutin_flash_in(흰빛), 닫힘 cutin_pop_out(튀어 닫힘) · cutin_fade_out(흐려짐).
@@ -104,6 +106,56 @@ public sealed partial class StageCommandBridge
         }
 
         Collect(new CutInCloseCommandSpec { stage = stageKey, motion = ParseCutInCloseMotion(motion) });
+    }
+
+    // bigcard_open — 큰 카드. 자리 · 모양은 프리셋이 들고, 대본은 쪽만 고른다. x y는 그 자리에서 옮기는 만큼, 배율은 그 크기에 곱한다.
+    private void EnqueueBigCardOpenSpec(string stage, string patternKey, string sideToken, string xToken, string yToken, float scale)
+    {
+        string stageKey = StageKeyParser.ParseStage(stage);
+
+        if (StageRoles.Of(stageKey) == StageRole.Main)
+        {
+            Debug.LogWarning($"[StageCommandBridge] <<bigcard_open>> 본 무대({stageKey})에는 큰 카드를 열 수 없다 — 덮는 화면에 쓴다. 건너뛴다.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(patternKey))
+        {
+            Debug.LogWarning("[StageCommandBridge] <<bigcard_open>>에 바탕 그림 키가 없다. 건너뛴다.");
+            return;
+        }
+
+        CutInBigCardSide side;
+
+        switch ((sideToken ?? "").Trim().ToLowerInvariant())
+        {
+            case "left":
+                side = CutInBigCardSide.Left;
+                break;
+
+            case "right":
+                side = CutInBigCardSide.Right;
+                break;
+
+            default:
+                Debug.LogWarning($"[StageCommandBridge] <<bigcard_open>> 쪽은 left · right 중 하나다 ('{sideToken}'). 건너뛴다.");
+                return;
+        }
+
+        if (!(scale > 0f))
+        {
+            Debug.LogWarning($"[StageCommandBridge] <<bigcard_open>> 배율은 0보다 커야 한다 ({scale}). 1로 간다.");
+            scale = 1f;
+        }
+
+        Collect(new CutInBigCardOpenCommandSpec
+        {
+            stage = stageKey,
+            patternKey = patternKey.Trim(),
+            side = side,
+            offset = new Vector2(ParseSignedUnit(xToken), ParseSignedUnit(yToken)),
+            scale = scale,
+        });
     }
 
     private void EnqueueCutInPanelSpec(string stage, string panelKey)

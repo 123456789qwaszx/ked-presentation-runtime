@@ -242,6 +242,17 @@ public sealed class StageMaskSlot : MonoBehaviour
         SetEdgeVisible(true);
     }
 
+    /// <summary>네 점 모양의 네 변을 모두 테두리로 — 큰 카드의 외곽선(네 변이 화면 안에 있다). SetCustomQuad 뒤에 부른다.</summary>
+    public void ShowCustomQuadOutline(Color color, float thickness)
+    {
+        if (!HasMask)
+            return;
+
+        _graphic.SetCustomQuadOutline();
+        ConfigureEdge(StageMaskEdgeMode.Outline, color, thickness);
+        SetEdgeVisible(true);
+    }
+
     public void SetMaskOffsetImmediate(Vector2 offset)
     {
         if (!HasMask)

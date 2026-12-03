@@ -11,6 +11,7 @@ using UnityEngine.UI;
 ///                         (파서가 cutin_open을 [판 리그, 창]으로 푼다). 판도 마스크 안이라 잘린 아래 외곽선은 마스크 테두리가 다시 그린다
 ///     {stage}_CutInFlash  (흰빛으로 여는 컷인이 처음 올 때만 선다) 판 모양의 흰 덮개 — 무대 내용 위를 덮는다
 ///
+/// 큰 카드(PlayBigCardOpen — docs/PLAN_cutin.md §5.2)는 같은 창에 서는 다른 모양이다 — 네 변 모두로 자르고 흰빛으로 연다.
 /// 여는 모양은 둘이다(docs/PLAN_cutin.md §5.1). 튀어나옴(PlayOpen — 창의 배율 · 회전 클립)과
 /// 흰빛(PlayFlashOpen — 흰 선이 긋고 흰 판이 된 뒤 걷힌다. 창은 움직이지 않는다).
 /// 닫는 모양도 둘이다. 튀어 닫힘(PlayClose — 창 클립)과 흐려짐(PlayFadeClose — 창의 불투명도). 끝 상태는 같다.
@@ -135,15 +136,69 @@ public sealed class StageCutInSlot
     {
         CompleteMotion();
 
-        float duration = preset.FlashDuration;
-
-        if (duration <= 0f)
+        if (preset.FlashDuration <= 0f)
         {
             Layout(preset, center, scale);
             return;
         }
 
         LayoutWindow(preset, center, scale);
+
+        preset.GetCorners(center, scale, out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br);
+        PlayFlash(preset, bl, tl, tr, br, scale, () => LayoutMask(preset, center, scale));
+    }
+
+    /// <summary>
+    /// 큰 카드로 연다(bigcard_open) — 네 변이 기운 카드가 흰빛으로 드러난다. 마스크가 네 변 모두로 잘라 안의 사람이 카드 밖으로 나오지 않는다.
+    /// 그래서 흰 판이 카드 안의 것을 모두 덮는다. 네 점은 무대 중심 기준 px(왼아래 · 왼위 · 오른위 · 오른아래). 창은 움직이지 않는다.
+    /// </summary>
+    public void PlayBigCardOpen(CutInPresetDBSO preset, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br, float scale)
+    {
+        CompleteMotion();
+        OpenWindowInPlace();
+
+        if (preset.FlashDuration <= 0f)
+        {
+            LayoutBigCardMask(preset, bl, tl, tr, br);
+            return;
+        }
+
+        PlayFlash(preset, bl, tl, tr, br, scale, () => LayoutBigCardMask(preset, bl, tl, tr, br));
+    }
+
+    // 압축 — 다 드러난 큰 카드로 바로.
+    public void SnapBigCardOpen(CutInPresetDBSO preset, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br)
+    {
+        CompleteMotion();
+        OpenWindowInPlace();
+        LayoutBigCardMask(preset, bl, tl, tr, br);
+    }
+
+    /// <summary>
+    /// 큰 카드의 바탕 그림을 세운다 — 판 그림과 같은 노드다(마스크 안, 인물 뒤). 그림의 비율을 지킨 채 카드를 빈틈없이 덮는 크기로 선다.
+    /// sprite가 null이면 바탕 없이 연다.
+    /// </summary>
+    public void SetBigCardPattern(Sprite sprite, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br)
+    {
+        Vector2 min = Vector2.Min(Vector2.Min(bl, tl), Vector2.Min(tr, br));
+        Vector2 max = Vector2.Max(Vector2.Max(bl, tl), Vector2.Max(tr, br));
+        Vector2 box = max - min;
+
+        float cover = 1f;
+
+        if (sprite != null && sprite.rect.width > 0f && sprite.rect.height > 0f)
+            cover = Mathf.Max(box.x / sprite.rect.width, box.y / sprite.rect.height);
+
+        SetPanel(sprite, (min + max) * 0.5f, cover);
+    }
+
+    // 흰빛 — 흰 선이 판 가운데 높이를 긋고, 판 모양의 흰 판이 되고(그 순간 openMask로 카드를 세운다), 머문 뒤 걷힌다.
+    // 네 점은 판의 모양이다(왼아래 · 왼위 · 오른위 · 오른아래). 선이 긋는 동안 그 무대는 마스크가 숨긴다.
+    private void PlayFlash(
+        CutInPresetDBSO preset, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br, float scale, Action openMask)
+    {
+        float duration = preset.FlashDuration;
+
         _mask.SetMaskedHidden();
 
         StageCutInFlashGraphic flash = EnsureFlash();
@@ -160,14 +215,17 @@ public sealed class StageCutInSlot
                 if (!revealed)
                 {
                     revealed = true;
-                    LayoutMask(preset, center, scale);
+                    openMask();
                 }
 
-                preset.GetCorners(center, scale, out p0, out p1, out p2, out p3);
+                p0 = bl;
+                p1 = tl;
+                p2 = tr;
+                p3 = br;
             }
             else
             {
-                preset.GetFlashLineQuad(center, scale, frame.LineProgress, out p0, out p1, out p2, out p3);
+                preset.GetFlashLineQuad(bl, tl, tr, br, scale, frame.LineProgress, out p0, out p1, out p2, out p3);
             }
 
             Color color = preset.flashColor;
@@ -191,7 +249,7 @@ public sealed class StageCutInSlot
 
                 // 끝 상태 — 다 드러난 카드. 줄을 넘겨 도중에 확정해도 여기로 온다.
                 if (!revealed)
-                    LayoutMask(preset, center, scale);
+                    openMask();
 
                 HideFlash();
             });
@@ -297,6 +355,21 @@ public sealed class StageCutInSlot
 
         RestoreVisibility();
         IsOpen = true;
+    }
+
+    // 큰 카드의 창 — 움직이지 않는다(항등). 여기서부터 열림이다.
+    private void OpenWindowInPlace()
+    {
+        SetWindowNeutral();
+        RestoreVisibility();
+        IsOpen = true;
+    }
+
+    // 큰 카드의 마스크 — 네 변 모두로 자르고, 테두리가 네 변의 외곽선을 그린다. 이때부터 그 무대가 보인다.
+    private void LayoutBigCardMask(CutInPresetDBSO preset, Vector2 bl, Vector2 tl, Vector2 tr, Vector2 br)
+    {
+        _mask.SetCustomQuad(bl, tl, tr, br);
+        _mask.ShowCustomQuadOutline(preset.outlineColor, preset.bigCardOutlinePixels);
     }
 
     // 마스크 — 판 아래 변으로 자르고(위는 열림) 테두리가 판 아래 외곽선을 그린다. 이때부터 그 무대가 보인다.

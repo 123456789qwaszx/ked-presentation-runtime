@@ -128,6 +128,9 @@
 <<cutin_close [이름] [모션]>>
 <<cutin_panel [이름] 판>>                   뜬 채 판 그림만 바꾼다
 
+<<bigcard_open  이름 바탕 left|right [x y] [배율]>>   큰 카드 — 네 변으로 자르고 흰빛으로 연다 (PLAN_cutin.md §5.2)
+<<bigcard_close [이름]>>
+
 <<insert_open  이름 전환프리셋 [길이]>>       판 없는 덮는 화면을 연다 (지금의 stage_mask o_side_r_in stage01)
 <<insert_close [이름] 전환프리셋 [길이]>>
 

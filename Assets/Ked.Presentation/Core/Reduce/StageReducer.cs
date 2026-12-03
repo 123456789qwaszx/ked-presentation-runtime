@@ -233,6 +233,8 @@ namespace Ked.Presentation.Core
                 case "insert_open":  reason = null; return true;
                 case "insert_close": return ApplyInsertClose(state, cmd, out reason);
                 case "cutin_panel": return ApplyCutInPanel(state, cmd, out reason);
+                case "bigcard_open":  return ApplyBigCardOpen(state, cmd, tuning, out reason);
+                case "bigcard_close": return ApplyCutInClose(state, cmd, out reason);
 
                 // 그림 팝업 — 끝 상태만(StageReducer.Popup). 파서 표: popup(무대="stage01", 그림, x="0u", y="0u", 배율="1") · popup_close(무대="stage01")
                 case "popup":       return ApplyPopupOpen(state, cmd, tuning, out reason);
