@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Ked.Presentation.Playback::DialogueSurfaceLayoutPresetDBSO
   entries:
   - key: bottom
+    fitLineToBox: 1
     overrideImage: 0
     image: {fileID: 0}
     kind: 5
@@ -42,6 +43,7 @@ MonoBehaviour:
     nameOverflowMode: 0
     nameTextWrappingMode: 0
   - key: speaker_bottom
+    fitLineToBox: 1
     overrideImage: 0
     image: {fileID: 0}
     kind: 1
@@ -70,6 +72,7 @@ MonoBehaviour:
     nameOverflowMode: 0
     nameTextWrappingMode: 0
   - key: portrait_narrow
+    fitLineToBox: 1
     overrideImage: 0
     image: {fileID: 0}
     usePortrait: 1
@@ -190,6 +193,7 @@ MonoBehaviour:
     nameOverflowMode: 0
     nameTextWrappingMode: 0
   - key: thought_narrow
+    fitLineToBox: 1
     overrideImage: 0
     image: {fileID: 0}
     usePortrait: 1

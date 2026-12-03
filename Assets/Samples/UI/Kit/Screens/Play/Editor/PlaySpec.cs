@@ -186,8 +186,24 @@ namespace Ked.Samples.UI.Editor
             UINode speaker = kit.Node(frame, nameof(R.Speaker), 156, 610, 250, 40);
             kit.Text(speaker, "", 26, KedColors.Navy, TextAlignmentOptions.Center, bold: true);
 
-            UINode line = kit.Node(frame, nameof(R.DialogueText), 156, 693, 1230, 106);
+            // 줄의 창 — 줄 글자의 부모. 줄을 칸에 맞추는 배치(fitLineToBox)에서는 재생 중에 배치의 칸이 되어 넘친 글을 자르고(RectMask2D),
+            // 아니면 판을 꽉 채우고 자르지 않는다(줄 글자의 자리는 판에서 잰 것과 같다). 스크롤 표시 둘도 여기에 선다 — PlayLineScroll이 자리를 잡는다.
+            UINode lineViewport = kit.Fill(frame, nameof(R.DialogueTextViewport));
+            lineViewport.Go.AddComponent<RectMask2D>().enabled = false;
+
+            UINode line = kit.Node(lineViewport, nameof(R.DialogueText), 156, 693, 1230, 106);
             kit.Text(line, "", 27, KedColors.Navy, TextAlignmentOptions.TopLeft, wrap: true, lineSpacing: 18f);
+
+            // 가는 막대 — 넘쳐 스크롤할 때만. 글의 오른쪽에 비워 둔 폭에 선다.
+            UINode thumb = kit.Node(lineViewport, nameof(R.DialogueScrollThumb), 1382, 693, 4, 40);
+            kit.Surface(thumb, KedColors.WithAlpha(KedColors.Navy, 0.4f), radius: 2f);
+            thumb.Go.SetActive(false);
+
+            // 아래 더 있음 — 열린 글이 창 아래로 이어질 때. 막대 아래의 작은 꺾쇠(v).
+            UINode more = kit.Node(lineViewport, nameof(R.DialogueMoreMarker), 1380, 790, 14, 9);
+            MoreChevronBar(kit, more, "MoreLeft", new Rect(1379.5f, 793.25f, 9f, 2.5f), -40f);
+            MoreChevronBar(kit, more, "MoreRight", new Rect(1385.5f, 793.25f, 9f, 2.5f), 40f);
+            more.Go.SetActive(false);
 
             UINode marker = kit.Node(frame, nameof(R.NextMarker), 1415, 795, 26, 26);
             kit.Image(marker, "next_marker", preserveAspect: true);
@@ -198,6 +214,22 @@ namespace Ked.Samples.UI.Editor
             kit.Surface(hintPlate, KedColors.Dim, radius: 15f);
             UINode hint = kit.Node(hintPlate, nameof(R.AdvanceHint), 1406, 860, 144, 30);
             kit.Text(hint, "Space  다음", 15, KedColors.White, TextAlignmentOptions.Center);
+
+            // 줄의 창에서 입력을 받는 막 — 넘쳐 스크롤할 때만 켜진다(휠 · 끌기. 끌지 않은 클릭은 진행으로 넘긴다 — PlayLineScroll).
+            // 대사창 판은 입력을 받지 않으므로(CanvasGroup.blocksRaycasts 끔) 이 막만 그 설정을 따르지 않는다. 보이지 않는다.
+            // 자리는 재생 중에 줄의 창에 맞춘다. 맨 뒤 형제라 판의 다른 것보다 먼저 눌린다.
+            UINode lineInput = kit.Fill(frame, nameof(R.DialogueTextInput));
+            kit.Clear(lineInput, raycast: true);
+            lineInput.Go.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            lineInput.Go.SetActive(false);
+        }
+
+        // 꺾쇠의 한 획 — 가운데 고정, 기울기는 도(+ 반시계).
+        private static void MoreChevronBar(KedUIKit kit, UINode parent, string name, Rect design, float degrees)
+        {
+            UINode bar = kit.Node(parent, name, design, UIAnchor.Center);
+            kit.Solid(bar, KedColors.Navy);
+            bar.Rect.localEulerAngles = new Vector3(0f, 0f, degrees);
         }
 
         // 쌓이는 글이 서는 칸 — 화면 폭 · 높이의 비. 위에서부터 아래로 찬다.

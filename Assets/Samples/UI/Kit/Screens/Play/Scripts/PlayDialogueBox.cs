@@ -48,6 +48,12 @@ namespace Ked.Samples.UI
         private Mask _portraitMaskComponent;
         private Graphic _portraitMaskGraphic;
 
+        // 줄의 창과 스크롤(BindLineScroll). 프리팹에 없으면 null이다(빌더로 다시 굽기 전): 줄은 전처럼 배치의 칸에 서고 넘치면 밖에 그려진다.
+        private RectTransform _lineViewport;
+        private PlayLineScroll _lineScroll;
+        // 이 줄의 배치가 줄을 칸에 맞추라고 했고, 맞출 창이 있다.
+        private bool _fitLine;
+
         private bool _usesName = true;
         private bool _clearNameWhenHidden = true;
         private float _lineBaseSize;
@@ -163,6 +169,7 @@ namespace Ked.Samples.UI
 
             _line.text = text ?? string.Empty;
             _line.maxVisibleCharacters = hideCharacters ? 0 : int.MaxValue;
+            FitLine();
             _line.ForceMeshUpdate();
 
             if (_name == null)
@@ -206,6 +213,23 @@ namespace Ked.Samples.UI
             _portrait.material = material;
             _portraitCell.Bind(_box != null ? _box.rectTransform : null, readCell);
             _portrait.enabled = true;
+        }
+
+        /// <summary>
+        /// 줄의 창과 스크롤을 묶는다 — 배치가 줄을 칸에 맞추라고 하면(fitLine) 글자를 줄이고, 그래도 넘치면 창 안에서 스크롤한다(PlayLineScroll).
+        /// 줄 글자가 창의 자식이 아니면(옛 프리팹) 묶지 않는다. advance는 끌지 않은 클릭을 넘길 곳(진행 영역)이다.
+        /// </summary>
+        public void BindLineScroll(RectTransform viewport, RectTransform input, RectTransform thumb, RectTransform more, GameObject advance)
+        {
+            if (viewport == null || input == null || _line == null || _line.rectTransform.parent != viewport)
+                return;
+
+            if (!input.TryGetComponent(out PlayLineScroll scroll))
+                scroll = input.gameObject.AddComponent<PlayLineScroll>();
+
+            _lineViewport = viewport;
+            _lineScroll = scroll;
+            _lineScroll.Bind(viewport, _line, thumb, more, advance);
         }
 
         /// <summary>
@@ -274,6 +298,9 @@ namespace Ked.Samples.UI
             _group.alpha = visible ? 1f : 0f;
             _group.interactable = false;
             _group.blocksRaycasts = false;
+
+            if (_lineScroll != null)
+                _lineScroll.SetShown(visible);
         }
 
         #endregion
@@ -311,13 +338,25 @@ namespace Ked.Samples.UI
 
         private void ApplyLineLayout(in PlayDialogueLayout layout)
         {
-            RectTransform rect = _line.rectTransform;
+            // 줄을 칸에 맞추는 배치면 배치의 칸은 줄의 창이 받고, 글자의 자리는 창 안에서 PlayLineScroll이 잡는다(FitLine — 글을 넣을 때).
+            // 아니면 창은 판을 꽉 채우고 자르지 않으며 글자가 배치의 칸에 선다 — 지금까지와 같다.
+            _fitLine = layout.fitLine && _lineScroll != null;
 
-            rect.anchorMin = layout.lineAnchorMin;
-            rect.anchorMax = layout.lineAnchorMax;
-            rect.pivot = layout.linePivot;
-            rect.anchoredPosition = layout.lineAnchoredPosition;
-            rect.sizeDelta = layout.lineSizeDelta;
+            if (_lineViewport != null)
+            {
+                if (_fitLine)
+                    PlaceRect(_lineViewport, layout.lineAnchorMin, layout.lineAnchorMax, layout.linePivot, layout.lineAnchoredPosition, layout.lineSizeDelta);
+                else
+                    FillLineViewport();
+            }
+
+            if (!_fitLine)
+            {
+                if (_lineScroll != null)
+                    _lineScroll.Release();
+
+                PlaceRect(_line.rectTransform, layout.lineAnchorMin, layout.lineAnchorMax, layout.linePivot, layout.lineAnchoredPosition, layout.lineSizeDelta);
+            }
 
             _line.alignment = layout.lineAlignment;
             _line.lineSpacing = layout.lineSpacing;
@@ -325,6 +364,26 @@ namespace Ked.Samples.UI
             _line.margin = layout.lineMargin;
             _line.overflowMode = layout.lineOverflowMode;
             _line.textWrappingMode = layout.lineTextWrappingMode;
+        }
+
+        private static void PlaceRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 sizeDelta)
+        {
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = pivot;
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = sizeDelta;
+        }
+
+        // 줄의 창을 판 전체로 — 자르지 않을 때. 줄 글자의 자리가 판에서 잰 것과 같아진다.
+        private void FillLineViewport()
+            => PlaceRect(_lineViewport, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+        // 줄을 칸에 맞춘다(배치가 켰을 때) — 글자를 줄이고, 그래도 넘치면 창 안에서 스크롤한다. 글 · 글자 크기가 바뀔 때마다 부른다.
+        private void FitLine()
+        {
+            if (_fitLine && _line != null)
+                _lineScroll.Fit(_lineBaseSize * _textScale);
         }
 
         private void ApplyNameLayout(in PlayDialogueLayout layout)
@@ -365,6 +424,7 @@ namespace Ked.Samples.UI
             if (_name != null)
                 _name.fontSize = _nameBaseSize * _textScale;
 
+            FitLine();
             FitNameToText();
         }
 
@@ -509,6 +569,9 @@ namespace Ked.Samples.UI
     {
         // 틀. 기본은 대사창 그림과 이름표 판이다.
         public PlayDialogueFrame frame;
+
+        // 줄을 칸에 맞춘다 — 글자를 줄이고(하한까지), 그래도 넘치면 칸 안에서 스크롤한다(PlayLineScroll). 대사창 그림이 있는 배치에서 켠다.
+        public bool fitLine;
 
         // 박스 그림 · 줄 글자의 색. override가 꺼져 있으면 건드리지 않는다(프리팹 · 테마의 색).
         public bool overrideBoxColor;

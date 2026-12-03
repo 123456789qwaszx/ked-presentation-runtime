@@ -65,7 +65,11 @@ namespace Ked.Samples.UI
             PortraitMask,
             SpeakerPlate,
             Speaker,
+            DialogueTextViewport,
             DialogueText,
+            DialogueScrollThumb,
+            DialogueMoreMarker,
+            DialogueTextInput,
             NextMarker,
             AdvanceHint,
 
@@ -180,6 +184,12 @@ namespace Ked.Samples.UI
                 View.Rect(Refs.DialogueRule) != null ? View.Rect(Refs.DialogueRule).gameObject : null,
                 View.Rect(Refs.DialogueShade) != null ? View.Rect(Refs.DialogueShade).gameObject : null);
             _dialogueBox.BindPortraitMask(View.Rect(Refs.PortraitMask));
+            _dialogueBox.BindLineScroll(
+                View.Rect(Refs.DialogueTextViewport),
+                View.Rect(Refs.DialogueTextInput),
+                View.Rect(Refs.DialogueScrollThumb),
+                View.Rect(Refs.DialogueMoreMarker),
+                View.Rect(Refs.AdvanceArea) != null ? View.Rect(Refs.AdvanceArea).gameObject : null);
 
             _optionsBox = new PlayOptionsBox(
                 View.Rect(Refs.OptionsRoot),

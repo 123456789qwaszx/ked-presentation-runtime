@@ -64,6 +64,11 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         public bool nameInLine;
 
         [Tooltip(
+            "줄을 칸에 맞추는가 — 글이 칸보다 길면 글자를 줄이고(하한까지), 그래도 넘치면 칸 안에서 스크롤한다. " +
+            "대사창 그림이 있는 배치에서 켠다. 끄면 넘친 글이 칸 밖에 그려진다(자막 · 전면 글 · 책).")]
+        public bool fitLineToBox;
+
+        [Tooltip(
             "이 프리셋이 담당하는 박스 종류. 박스가 하나뿐이므로 kind는 '어느 뷰인가'가 아니라 " +
             "'어느 레이아웃인가'를 뜻한다. 같은 kind가 여러 개면 첫 번째를 쓴다.")]
         public DialogueBoxKind kind;
@@ -109,6 +114,7 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
             return new Entry
             {
                 key = DefaultPresetKey,
+                fitLineToBox = true,
                 kind = DialogueBoxKind.Surface,
 
                 lineAnchorMin = new Vector2(0.08f, 0.08f),
@@ -152,6 +158,7 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
             return new Entry
             {
                 key = "speaker_bottom",
+                fitLineToBox = true,
                 kind = DialogueBoxKind.Speaker,
 
                 lineAnchorMin = new Vector2(0.08f, 0.08f),
@@ -197,6 +204,7 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
                 key = "portrait_narrow",
                 kind = DialogueBoxKind.Portrait,
                 usePortrait = true,
+                fitLineToBox = true,
 
                 // 왼쪽 30%를 컷인 자리로 비운다.
                 lineAnchorMin = new Vector2(0.32f, 0.08f),
