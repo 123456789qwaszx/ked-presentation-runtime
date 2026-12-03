@@ -166,8 +166,11 @@ namespace Ked.Samples.UI.Editor
             kit.Solid(rule, KedColors.WithAlpha(KedColors.White, 0.4f));
             rule.Go.SetActive(false);
 
+            // 이름표 — 9분할(양 끝의 기운 변 · 오른쪽 무늬는 그대로, 가운데만 늘어난다). 그림의 높이를 판 높이에 맞춘 배율로 그려
+            // 양 끝이 세로와 같은 비율로 선다 — 긴 이름이면 대사창(PlayDialogueBox)이 판을 오른쪽으로 늘린다.
             UINode plate = kit.Node(frame, nameof(R.SpeakerPlate), 130, 605, 332, 58);
-            kit.Image(plate, "speaker_nameplate");
+            int plateSourceHeight = kit.SourceHeight("speaker_nameplate");
+            kit.Image(plate, "speaker_nameplate", ppuMultiplier: plateSourceHeight > 0 ? plateSourceHeight / 58f : 1f);
 
             UINode speaker = kit.Node(frame, nameof(R.Speaker), 156, 610, 250, 40);
             kit.Text(speaker, "", 26, KedColors.Navy, TextAlignmentOptions.Center, bold: true);

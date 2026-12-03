@@ -20,6 +20,11 @@ namespace Ked.Samples.UI
         private static readonly Vector2 PlatePadMin = new(26f, 13f);
         private static readonly Vector2 PlatePadMax = new(56f, 5f);
 
+        // 이름표가 늘어나는 상한 — 판 전체 폭이 대사창 그림 폭의 이 비율까지. 그보다 긴 이름은 글자를 줄인다.
+        private const float PlateMaxWidthOfBox = 0.5f;
+        // 대사창 그림이 없을 때의 상한(시안 px — 대사창 그림 1400의 절반).
+        private const float PlateMaxWidthFallback = 700f;
+
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly Image _box;
@@ -41,6 +46,9 @@ namespace Ked.Samples.UI
         private bool _clearNameWhenHidden = true;
         private float _lineBaseSize;
         private float _nameBaseSize;
+
+        // 배치가 정한 이름 칸의 오른쪽 위 변(offsetMax). 긴 이름은 여기서부터 오른쪽으로 늘리고, 줄마다 여기로 돌아온다.
+        private Vector2 _nameBaseOffsetMax;
         private float _textScale = 1f;
         private float _opacity = 1f;
 
@@ -83,6 +91,7 @@ namespace Ked.Samples.UI
             // 레이아웃을 받기 전에는 프리팹의 글자 크기가 기준이다.
             _lineBaseSize = line != null ? line.fontSize : 0f;
             _nameBaseSize = name != null ? name.fontSize : 0f;
+            _nameBaseOffsetMax = name != null ? name.rectTransform.offsetMax : Vector2.zero;
         }
 
         public RectTransform Root => _root;
@@ -159,6 +168,7 @@ namespace Ked.Samples.UI
             {
                 _name.text = characterName ?? string.Empty;
                 SetNameVisible(true);
+                FitNameToText();
                 return;
             }
 
@@ -310,6 +320,7 @@ namespace Ked.Samples.UI
             _name.overflowMode = layout.nameOverflowMode;
             _name.textWrappingMode = layout.nameTextWrappingMode;
 
+            _nameBaseOffsetMax = rect.offsetMax;
             FitPlateToName(rect);
         }
 
@@ -320,6 +331,52 @@ namespace Ked.Samples.UI
 
             if (_name != null)
                 _name.fontSize = _nameBaseSize * _textScale;
+
+            FitNameToText();
+        }
+
+        /// <summary>
+        /// 이름 칸과 이름표를 이름의 길이에 맞춘다. 배치가 정한 칸에 들어가면 그대로, 넘치면 칸을 오른쪽으로 늘린다(왼쪽 끝은 그대로).
+        /// 늘린 판이 상한(대사창 그림 폭의 절반)에 닿으면 칸은 거기서 멈추고 글자를 줄인다. 이름이 바뀔 때마다 배치의 칸 · 글자 크기에서 다시 잰다.
+        /// </summary>
+        private void FitNameToText()
+        {
+            if (_name == null || !_usesName)
+                return;
+
+            RectTransform rect = _name.rectTransform;
+            rect.offsetMax = _nameBaseOffsetMax;
+            _name.fontSize = _nameBaseSize * _textScale;
+
+            string text = _name.text;
+
+            if (!string.IsNullOrEmpty(text))
+            {
+                float baseWidth = rect.rect.width;
+                float margin = _name.margin.x + _name.margin.z;
+                float textWidth = _name.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
+                float needed = textWidth + margin;
+
+                if (needed > baseWidth)
+                {
+                    float maxWidth = Mathf.Max(baseWidth, MaxPlateWidth() - PlatePadMin.x - PlatePadMax.x);
+                    float width = Mathf.Min(needed, maxWidth);
+
+                    rect.offsetMax = _nameBaseOffsetMax + new Vector2(width - baseWidth, 0f);
+
+                    if (needed > width && textWidth > 0f)
+                        _name.fontSize *= Mathf.Max(0f, width - margin) / textWidth;
+                }
+            }
+
+            FitPlateToName(rect);
+        }
+
+        // 이름표 판 전체 폭의 상한.
+        private float MaxPlateWidth()
+        {
+            float boxWidth = _box != null ? _box.rectTransform.rect.width : 0f;
+            return boxWidth > 0f ? boxWidth * PlateMaxWidthOfBox : PlateMaxWidthFallback;
         }
 
         // 이름표 판은 이름 글자와 같은 앵커·자리에 두고 시안의 여백만큼 넓힌다.
@@ -336,6 +393,15 @@ namespace Ked.Samples.UI
 
             _plate.offsetMin -= PlatePadMin;
             _plate.offsetMax += PlatePadMax;
+
+            // 9분할 그림은 그림의 높이가 판 높이에 맞는 배율로 그린다 — 양 끝(기운 변 · 무늬)이 찌그러지지 않는다.
+            if (_plateImage != null && _plateImage.type == Image.Type.Sliced && _plateImage.sprite != null)
+            {
+                float height = _plate.rect.height;
+
+                if (height > 0f)
+                    _plateImage.pixelsPerUnitMultiplier = _plateImage.sprite.rect.height / height;
+            }
         }
 
         private void SetNameVisible(bool visible)
