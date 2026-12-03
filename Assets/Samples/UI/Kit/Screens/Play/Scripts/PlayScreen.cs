@@ -88,6 +88,7 @@ namespace Ked.Samples.UI
 
         private PlayDialogueBox _dialogueBox;
         private PlayOptionsBox _optionsBox;
+        private PlayStackPanel _stack;
         private KedButton _autoButton;
         private KedButton _speedButton;
         private float _shownSpeed = -1f;     // 이름에 보인 배속(0 = 끔). 매 프레임 같은 글자를 다시 쓰지 않게.
@@ -111,6 +112,16 @@ namespace Ked.Samples.UI
             {
                 EnsureInitialized();
                 return _optionsBox;
+            }
+        }
+
+        /// <summary>쌓이는 글. 프리팹에 대사창 틀이 없으면 null이다.</summary>
+        public PlayStackPanel Stack
+        {
+            get
+            {
+                EnsureInitialized();
+                return _stack;
             }
         }
 
@@ -139,6 +150,10 @@ namespace Ked.Samples.UI
                 View.Rect(Refs.OptionsRoot),
                 View.CanvasGroup(Refs.OptionsRoot),
                 View.Rect(Refs.OptionsContainer));
+
+            // 쌓이는 글은 프리팹에 없다 — 대사창 틀 바로 아래에 코드로 세운다.
+            if (dialogueFrame != null)
+                _stack = new PlayStackPanel(dialogueFrame, View.Text(Refs.DialogueText));
 
             _autoButton = Look(Refs.Quick_auto);
             _speedButton = Look(Refs.Quick_speed);
