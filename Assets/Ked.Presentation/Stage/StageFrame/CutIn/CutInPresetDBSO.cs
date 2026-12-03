@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
@@ -40,14 +41,14 @@ public sealed class CutInPresetDBSO : ScriptableObject
     public Vector2 cornerBottomRight = new(1f, 0f);
 
     [Header("Mask")]
-    [Tooltip("아래 변을 판 외곽선 안쪽으로 올리는 양(px). 인물이 외곽선을 덮지 않게 — 그림의 외곽선 두께와 같다.")]
+    [Tooltip("자르는 변(아래 · 옆을 자르면 옆도)을 판 외곽선 안쪽으로 들이는 양(px). 인물이 외곽선을 덮지 않게 — 그림의 외곽선 두께와 같다.")]
     public float maskInsetPixels = 3.5f;
 
-    [Tooltip("판 아래 외곽선의 색 — 판 그림의 외곽선 색이다(생성기가 이 색으로 그린다). 판도 마스크 안이라 아래 외곽선 띠가 같이 잘리므로, 마스크 테두리가 이 색 · maskInsetPixels 두께로 다시 그린다.")]
+    [Tooltip("판 외곽선의 색 — 판 그림의 외곽선 색이다(생성기가 이 색으로 그린다). 판도 마스크 안이라 자른 변의 외곽선 띠가 같이 잘리므로, 마스크 테두리가 이 색 · maskInsetPixels 두께로 다시 그린다.")]
     public Color outlineColor = new(34f / 255f, 30f / 255f, 38f / 255f, 1f);
 
-    [Tooltip("양옆도 판 모서리 선으로 자르나. 끄면 아래 변의 연장선 아래만 자른다(원본: 머리 · 옆머리가 판 밖으로 나온다).")]
-    public bool clipSides;
+    [Tooltip("양옆도 판의 옆 변으로 자르나. 켜면 옆 변(외곽선 안쪽)을 그대로 위로 이어 자르고 — 위만 열린다(머리) — 끄면 아래 변의 연장선 아래만 자른다. 원본의 옆 경계는 재지 않았다(소유자 2026-12-04: 자른다).")]
+    public bool clipSides = true;
 
     [Tooltip("열린 쪽(위 · 옆)을 화면 밖까지 늘리는 길이(px).")]
     public float maskReachPixels = 6000f;
@@ -149,15 +150,39 @@ public sealed class CutInPresetDBSO : ScriptableObject
     {
         GetCorners(center, scale, out Vector2 bl, out _, out _, out Vector2 br);
 
-        Vector2 along = (br - bl).normalized;
-        Vector2 halfInset = new Vector2(-along.y, along.x) * (maskInsetPixels * 0.5f);
+        Vector2 halfInset = InwardOfBottom(bl, br) * (maskInsetPixels * 0.5f);
 
         a = bl + halfInset;
         b = br + halfInset;
     }
 
     /// <summary>
+    /// 마스크가 자른 외곽선 띠를 다시 그릴 선들(무대 중심 기준 px) — 아래 변 하나, 옆도 자르면(clipSides) 왼쪽 · 오른쪽 변까지 셋.
+    /// 옆 선은 판 높이만큼만이다(판 아래 귀에서 위 귀까지) — 판 위로는 선 없이 자르기만 한다. results는 비우고 채운다.
+    /// </summary>
+    public void GetOutlineSegments(Vector2 center, float scale, List<StageMaskLineSegment> results)
+    {
+        results.Clear();
+
+        GetOutlineSegment(center, scale, out Vector2 a, out Vector2 b);
+        results.Add(new StageMaskLineSegment(a, b));
+
+        if (!clipSides)
+            return;
+
+        GetCorners(center, scale, out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br);
+        float half = maskInsetPixels * 0.5f;
+
+        Vector2 leftIn = InwardOfLeft(bl, tl) * half;
+        Vector2 rightIn = InwardOfRight(br, tr) * half;
+
+        results.Add(new StageMaskLineSegment(bl + leftIn, tl + leftIn));
+        results.Add(new StageMaskLineSegment(br + rightIn, tr + rightIn));
+    }
+
+    /// <summary>
     /// 마스크 네 점(무대 중심 기준 px) — 판 아래 변(외곽선 안쪽)으로 자르고 위는 화면 밖까지 연다.
+    /// 옆도 자르면(clipSides) 옆 변(외곽선 안쪽)을 그 기울기 그대로 위로 이어 자른다 — 아래 귀는 안쪽 아래 변과 안쪽 옆 변이 만나는 점이다.
     /// 순서는 StageMaskGraphic의 사각형 규약(왼아래 · 왼위 · 오른위 · 오른아래).
     /// </summary>
     public void GetMaskQuad(Vector2 center, float scale, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3)
@@ -165,17 +190,20 @@ public sealed class CutInPresetDBSO : ScriptableObject
         GetCorners(center, scale, out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br);
 
         Vector2 along = (br - bl).normalized;
-        Vector2 up = new(-along.y, along.x);                 // 아래 변의 왼쪽 법선 = 판 안쪽(위)
+        Vector2 up = InwardOfBottom(bl, br);                 // 아래 변의 안쪽(위)
         Vector2 inset = up * maskInsetPixels;
         float reach = Mathf.Max(0f, maskReachPixels);
 
         if (clipSides)
         {
-            // 옆 변을 따라 위로 연다.
-            p0 = bl + inset;
-            p3 = br + inset;
-            p1 = p0 + (tl - bl).normalized * reach;
-            p2 = p3 + (tr - br).normalized * reach;
+            Vector2 leftDir = (tl - bl).normalized;
+            Vector2 rightDir = (tr - br).normalized;
+
+            // 안쪽으로 들인 아래 변과 옆 변이 만나는 점 — 아래 귀. 거기서 옆 변을 따라 위로 연다.
+            p0 = Intersect(bl + inset, along, bl + InwardOfLeft(bl, tl) * maskInsetPixels, leftDir);
+            p3 = Intersect(br + inset, along, br + InwardOfRight(br, tr) * maskInsetPixels, rightDir);
+            p1 = p0 + leftDir * reach;
+            p2 = p3 + rightDir * reach;
             return;
         }
 
@@ -184,6 +212,38 @@ public sealed class CutInPresetDBSO : ScriptableObject
         p3 = br + inset + along * reach;
         p1 = p0 + up * reach;
         p2 = p3 + up * reach;
+    }
+
+    // 판 변의 안쪽 단위 법선 — 아래 변은 위로, 왼쪽 변은 오른쪽으로, 오른쪽 변은 왼쪽으로.
+    private static Vector2 InwardOfBottom(Vector2 bl, Vector2 br)
+    {
+        Vector2 along = (br - bl).normalized;
+        return new Vector2(-along.y, along.x);
+    }
+
+    private static Vector2 InwardOfLeft(Vector2 bl, Vector2 tl)
+    {
+        Vector2 dir = (tl - bl).normalized;
+        return new Vector2(dir.y, -dir.x);
+    }
+
+    private static Vector2 InwardOfRight(Vector2 br, Vector2 tr)
+    {
+        Vector2 dir = (tr - br).normalized;
+        return new Vector2(-dir.y, dir.x);
+    }
+
+    // 두 직선(점 + 방향)이 만나는 점. 거의 나란하면 첫 직선의 점을 돌려준다(판의 아래 변과 옆 변은 나란하지 않다).
+    private static Vector2 Intersect(Vector2 p, Vector2 d, Vector2 q, Vector2 e)
+    {
+        float cross = d.x * e.y - d.y * e.x;
+
+        if (Mathf.Abs(cross) < 1e-6f)
+            return p;
+
+        Vector2 w = q - p;
+        float t = (w.x * e.y - w.y * e.x) / cross;
+        return p + d * t;
     }
 
     // ── 큰 카드(bigcard_open — docs/PLAN_cutin.md §5.2) ──────────────────────────

@@ -102,7 +102,7 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void 컷인을_열면_창_피벗이_판_아래_가운데로_가고_마스크가_네_점_테두리가_판_아래_외곽선이_된다()
+        public void 컷인을_열면_창_피벗이_판_아래_가운데로_가고_마스크가_네_점_테두리가_판_아래_옆_외곽선이_된다()
         {
             StageRigRefs rig = BuildRig("stage01");
             StageCutInSlot cutIn = StageFrameBuilder.Build(rig);
@@ -119,19 +119,25 @@ namespace Ked.Presentation.Tests.UnityParity
                 Assert.That(cutIn.IsOpen, Is.True);
                 Assert.That(rig.MaskRoot.GetComponent<StageMaskGraphic>().Kind, Is.EqualTo(StageMaskKind.CustomQuad));
 
-                // 판도 마스크 안이라 아래 외곽선 띠가 같이 잘린다 — 테두리가 판 너비만큼 그 띠를 다시 그린다.
+                // 판도 마스크 안이라 자른 변의 외곽선 띠가 같이 잘린다 — 테두리가 아래(판 너비만큼) · 옆(판 높이만큼) 띠를 다시 그린다.
                 StageMaskEdgeGraphic edge = rig.MaskEdgeRoot.GetComponent<StageMaskEdgeGraphic>();
                 List<StageMaskLineSegment> segments = new();
                 rig.MaskRoot.GetComponent<StageMaskGraphic>().CollectEdgeSegments(edge.EdgeMode, segments);
-                preset.GetOutlineSegment(new Vector2(-640f, 50f), 1f, out Vector2 outlineA, out Vector2 outlineB);
+                List<StageMaskLineSegment> outline = new();
+                preset.GetOutlineSegments(new Vector2(-640f, 50f), 1f, outline);
 
                 Assert.That(edge.enabled, Is.True);
                 Assert.That(edge.Thickness, Is.EqualTo(preset.maskInsetPixels).Within(1e-5f));
                 Assert.That(edge.color, Is.EqualTo(preset.outlineColor));
-                Assert.That(segments.Count, Is.EqualTo(1), "네 점의 변(화면 밖까지)이 아니라 선 하나");
-                Assert.That(Vector2.Distance(segments[0].A, outlineA), Is.LessThan(1e-3f));
-                Assert.That(Vector2.Distance(segments[0].B, outlineB), Is.LessThan(1e-3f));
-                Assert.That(Vector2.Distance(outlineA, outlineB), Is.EqualTo(preset.panelSize.x).Within(2f), "판 너비만큼");
+                Assert.That(segments.Count, Is.EqualTo(3), "네 점의 변(화면 밖까지)이 아니라 아래 · 옆 선 셋");
+
+                for (int i = 0; i < outline.Count; i++)
+                {
+                    Assert.That(Vector2.Distance(segments[i].A, outline[i].A), Is.LessThan(1e-3f));
+                    Assert.That(Vector2.Distance(segments[i].B, outline[i].B), Is.LessThan(1e-3f));
+                }
+
+                Assert.That(Vector2.Distance(outline[0].A, outline[0].B), Is.EqualTo(preset.panelSize.x).Within(2f), "아래 선은 판 너비만큼");
 
                 // 닫힘 — 창은 항등으로 돌아오고 무대는 마스크가 숨긴다(docs/PLAN_stage-visibility.md §3.2).
                 cutIn.SnapClose();

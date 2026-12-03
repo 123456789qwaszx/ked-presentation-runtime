@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,8 +8,8 @@ using UnityEngine.UI;
 /// 무대 하나의 컷인 창 — docs/PLAN_cutin.md · docs/PLAN_stage-visibility.md.
 ///
 ///   {stage}_Window        무대 루트의 부모. 무대를 한 덩어리로 들고 팝 · 회전한다
-///     {stage}_Stage_Root  (무대 리그) — 마스크가 판 아래 변으로만 자른다(위는 열림). 판 그림은 그 무대의 far 층에 선 리그다
-///                         (파서가 cutin_open을 [판 리그, 창]으로 푼다). 판도 마스크 안이라 잘린 아래 외곽선은 마스크 테두리가 다시 그린다
+///     {stage}_Stage_Root  (무대 리그) — 마스크가 판 아래 변과 옆 변으로 자른다(위는 열림 — 옆은 프리셋 clipSides). 판 그림은 마스크 안의
+///                         부품이다(SetPanel). 판도 마스크 안이라 잘린 아래 · 옆 외곽선은 마스크 테두리가 다시 그린다
 ///     {stage}_CutInFlash  (흰빛으로 여는 컷인이 처음 올 때만 선다) 판 모양의 흰 덮개 — 무대 내용 위를 덮는다
 ///
 /// 큰 카드(PlayBigCardOpen — docs/PLAN_cutin.md §5.2)는 같은 창에 서는 다른 모양이다 — 네 변 모두로 자르고 흰빛으로 연다.
@@ -35,6 +36,9 @@ public sealed class StageCutInSlot
 
     // 창 모션은 이 슬롯이 하나만 소유한다 — 대상(창)으로 찾지 않고 이 참조로 확정하고 끊는다.
     private CommandTween _motion;
+
+    // 판 외곽선을 다시 그릴 선들 — 열 때마다 채운다(LayoutMask).
+    private readonly List<StageMaskLineSegment> _outline = new();
 
     // 흰 덮개 · 창의 불투명도 — 쓰는 모션이 처음 올 때 세운다. 쓰지 않는 무대에는 없다.
     private StageCutInFlashGraphic _flash;
@@ -372,16 +376,16 @@ public sealed class StageCutInSlot
         _mask.ShowCustomQuadOutline(preset.outlineColor, preset.bigCardOutlinePixels);
     }
 
-    // 마스크 — 판 아래 변으로 자르고(위는 열림) 테두리가 판 아래 외곽선을 그린다. 이때부터 그 무대가 보인다.
+    // 마스크 — 판 아래 변(옆도 자르면 옆 변)으로 자르고(위는 열림) 테두리가 자른 변의 외곽선을 그린다. 이때부터 그 무대가 보인다.
     private void LayoutMask(CutInPresetDBSO preset, Vector2 center, float scale)
     {
-        // 마스크 — 무대 루트 · Mask_Root는 창과 같은 rect, 원점은 가운데다. 판 리그와 같은 좌표로 잡는다.
+        // 마스크 — 무대 루트 · Mask_Root는 창과 같은 rect, 원점은 가운데다. 판 그림과 같은 좌표로 잡는다.
         preset.GetMaskQuad(center, scale, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3);
         _mask.SetCustomQuad(p0, p1, p2, p3);
 
-        // 판 리그도 마스크 안이라 아래 외곽선 띠가 같이 잘린다 — 테두리가 그 띠를 다시 그린다.
-        preset.GetOutlineSegment(center, scale, out Vector2 outlineA, out Vector2 outlineB);
-        _mask.ShowCustomQuadEdge(outlineA, outlineB, preset.outlineColor, preset.maskInsetPixels);
+        // 판 그림도 마스크 안이라 자른 변의 외곽선 띠가 같이 잘린다 — 테두리가 그 띠를 다시 그린다(옆 선은 판 높이만큼).
+        preset.GetOutlineSegments(center, scale, _outline);
+        _mask.ShowCustomQuadEdges(_outline, preset.outlineColor, preset.maskInsetPixels);
     }
 
     // 닫힘 — 퇴장 모션의 끝(창 배율 0). 같은 순간 창을 항등으로 돌리고 무대는 마스크가 숨긴다 — 화면은 그대로다.

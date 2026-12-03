@@ -18,7 +18,7 @@ MonoBehaviour:
   cornerTopRight: {x: 0.965, y: 0.918}
   cornerBottomRight: {x: 1, y: 0}
   maskInsetPixels: 3.5
-  clipSides: 0
+  clipSides: 1
   maskReachPixels: 6000
   popIn:
     Name: cutin_pop_in
