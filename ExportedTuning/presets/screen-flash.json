@@ -17,8 +17,8 @@
                 "attackDuration": 0.0,
                 "holdDuration": 0.0,
                 "releaseDuration": 0.0,
-                "attackEase": 9,
-                "releaseEase": 9
+                "attackEase": 8,
+                "releaseEase": 8
             },
             {
                 "key": "default",
@@ -32,8 +32,8 @@
                 "attackDuration": 0.019999999552965165,
                 "holdDuration": 0.009999999776482582,
                 "releaseDuration": 0.1599999964237213,
-                "attackEase": 9,
-                "releaseEase": 9
+                "attackEase": 8,
+                "releaseEase": 8
             },
             {
                 "key": "soft",
@@ -47,8 +47,8 @@
                 "attackDuration": 0.05999999865889549,
                 "holdDuration": 0.019999999552965165,
                 "releaseDuration": 0.30000001192092898,
-                "attackEase": 9,
-                "releaseEase": 9
+                "attackEase": 8,
+                "releaseEase": 8
             },
             {
                 "key": "hit",
@@ -62,8 +62,8 @@
                 "attackDuration": 0.014999999664723874,
                 "holdDuration": 0.014999999664723874,
                 "releaseDuration": 0.18000000715255738,
-                "attackEase": 9,
-                "releaseEase": 9
+                "attackEase": 8,
+                "releaseEase": 8
             },
             {
                 "key": "camera",
@@ -77,8 +77,8 @@
                 "attackDuration": 0.009999999776482582,
                 "holdDuration": 0.0,
                 "releaseDuration": 0.10000000149011612,
-                "attackEase": 6,
-                "releaseEase": 9
+                "attackEase": 5,
+                "releaseEase": 8
             }
         ]
     }
