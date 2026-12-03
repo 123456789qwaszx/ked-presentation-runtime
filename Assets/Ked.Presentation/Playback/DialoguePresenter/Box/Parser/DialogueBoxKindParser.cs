@@ -20,6 +20,14 @@ public static class DialogueBoxKindParser
         if (token.StartsWith("box=", StringComparison.Ordinal))
             token = token.Substring(4);
 
+        // 메신저 줄 — #msg로 시작하는 태그(#msg · #msg=system · #msg_now · #msg_me=…)가 하나라도 있으면 메신저다.
+        // 정규형에서는 '_'가 빠져 있다(msgnow · msgme=…).
+        if (token.StartsWith("msg", StringComparison.Ordinal))
+        {
+            kind = DialogueBoxKind.Messenger;
+            return true;
+        }
+
         switch (token)
         {
             case "surfacebox":

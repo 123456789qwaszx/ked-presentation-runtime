@@ -6,6 +6,8 @@ public sealed class DialogueBoxPresentationContext
     public bool UseImmediateTransition { get; }
 
     public string Text { get; }
+    // 화자 이름 자리까지 든 글 — 화자 이름까지 글로 보이는 표면(쌓이는 글 — LineSurfaceTraits.KeepsCharacterName)이 쓴다.
+    public string FullText { get; }
     public string CharacterName { get; }
     public bool HasCharacterName { get; }
     public string[] Metadata { get; }
@@ -21,6 +23,7 @@ public sealed class DialogueBoxPresentationContext
         UseImmediateTransition = useImmediateTransition;
 
         Text = line.Body ?? string.Empty;
+        FullText = line.Text ?? string.Empty;
         CharacterName = line.Speaker ?? string.Empty;
         HasCharacterName = !string.IsNullOrWhiteSpace(CharacterName);
         Metadata = tags ?? System.Array.Empty<string>();

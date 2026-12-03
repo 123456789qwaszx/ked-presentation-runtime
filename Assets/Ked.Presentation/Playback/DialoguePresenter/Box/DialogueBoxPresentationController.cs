@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Ked.Presentation.Core;
 using TMPro;
 using UnityEngine;
 
@@ -8,34 +10,42 @@ public partial class DialogueBoxPresentationController
     private const float FadeUpDuration = 0.25f;
     private const float FadeDownDuration = 0.1f;
 
-    private readonly IPresentationDialogueBoxView _box;
+    // 표면 — 줄의 글이 서는 곳(대사창 · 메신저 …). 종류마다의 갈래는 표면 안에 있다(IPresentationLineSurface).
+    // 메신저 · 쌓이는 글의 표면이 올라 있지 않으면 그 줄도 기본 표면(대사창)에 선다.
+    private readonly LineSurfaceTable _surfaces;
     private readonly DialogueBoxCurrentState _boxState;
     private readonly DialogueSurfaceState _surfaceState;
-    private readonly DialogueSurfaceLayoutPresetDBSO _surfaceLayoutDb;
     private readonly DialogueSpeakerPresentationPolicyDBSO _speakerPolicyDb;
 
-    // 초상 칸을 켜는 배치(Entry.usePortrait)의 줄에 그림을 내는 촬영소. 없으면(null) 초상 칸은 늘 꺼져 있다.
-    private readonly PortraitStudio _portraitStudio;
+    // 표면이 없어 대사창으로 돌린 종류 — 종류마다 한 번만 알린다.
+    private readonly HashSet<DialogueBoxKind> _warnedMissingSurfaces = new();
+
+    // 마지막 ShowLineAsync가 고른 표면 — 타자기의 글상자를 여기서 받는다.
+    private IPresentationLineSurface _lineSurface;
 
     public DialogueBoxPresentationController(
         DialogueBoxCurrentState dialogueBoxState,
-        IPresentationDialogueBoxView box,
+        LineSurfaceTable surfaces,
         DialogueSurfaceState surfaceState,
-        DialogueSurfaceLayoutPresetDBSO surfaceLayoutDb,
-        DialogueSpeakerPresentationPolicyDBSO speakerPolicyDb,
-        PortraitStudio portraitStudio)
+        DialogueSpeakerPresentationPolicyDBSO speakerPolicyDb)
     {
         _boxState = dialogueBoxState;
-        _box = box;
+        _surfaces = surfaces;
         _surfaceState = surfaceState;
-        _surfaceLayoutDb = surfaceLayoutDb;
         _speakerPolicyDb = speakerPolicyDb;
-        _portraitStudio = portraitStudio;
     }
 
     // 타이프라이터가 글자를 채워 넣을 대상.
     // ShowLineAsync가 레이아웃을 얹은 뒤에 읽어야 함.
-    public TMP_Text LineTextTarget => _box.GetLineText();
+    public TMP_Text LineTextTarget => (_lineSurface ?? _surfaces.Default).LineTextTarget;
+
+    // 마지막 ShowLineAsync가 고른 표면이 타자기를 쓰는가.
+    // 메신저 줄은 말풍선이 한 번에 선다 — 줄 흐름이 타자기 단계를 건너뛴다.
+    public bool UsesTypewriter { get; private set; } = true;
+
+    // 마지막 ShowLineAsync가 고른 표면이 화자 이름 자리까지 줄의 글로 보이는가(쌓이는 글).
+    // 줄 흐름이 타자기에 넘길 글을 고른다.
+    public bool KeepsCharacterName { get; private set; }
 
     public async Awaitable ShowLineAsync(
         DialogueBoxPresentationContext ctx)
@@ -50,7 +60,22 @@ public partial class DialogueBoxPresentationController
         }
 
         DialogueBoxKind nextBoxKind = ResolveNextBoxKind(ctx, hasSpeakerPolicy, speakerPolicy);
+
+        // 들어오는 표면과, 그 표면이 이 종류의 줄을 다루는 법.
+        IPresentationLineSurface incoming = _surfaces.For(nextBoxKind);
+        LineSurfaceTraits traits = incoming.TraitsOf(nextBoxKind);
+
+        // 줄을 모아 보이는 종류의 덩이를 적는다(시크가 지나가는 줄은 ObservePassThroughLine이 적는다).
+        _surfaceState.ObserveLine(nextBoxKind, RunLineOf(ctx), traits.Accumulates);
+
         DialogueBoxTransitionKind transitionKind = ResolveTransitionKind(ctx, _boxState.BoxKind, nextBoxKind);
+
+        // 나가는 표면. 종류가 대사창 ↔ 메신저로 바뀔 때만 들어오는 표면과 다르다.
+        IPresentationLineSurfaceView outgoing = _boxState.IsVisible ? _boxState.Box : null;
+
+        UsesTypewriter = traits.UsesTypewriter;
+        KeepsCharacterName = traits.KeepsCharacterName;
+        _lineSurface = incoming;
 
         string displayCharacterName = ctx.CharacterName;
 
@@ -60,15 +85,61 @@ public partial class DialogueBoxPresentationController
         await ApplyTransitionAsync(
             transitionKind,
             nextBoxKind,
+            incoming,
+            outgoing,
             displayCharacterName,
             ctx);
 
         // Only the still-valid run is allowed to commit the current box state.
         if (ctx.Run.IsValid)
-            _boxState.Commit(nextBoxKind, _box, transitionKind);
+            _boxState.Commit(nextBoxKind, incoming, transitionKind);
     }
 
+    /// <summary>
+    /// 시크가 지나가는 줄(대사창을 그리지 않는다)도 쌓이는 글의 덩이에 적는다.
+    /// 되감기 · 로드는 장면 루트부터 다시 달려 표적 줄 앞의 줄을 그리지 않고 지나간다 — 여기서 적지 않으면
+    /// 표적 줄에는 그 줄 하나만 쌓인다. 종류는 그리는 줄과 같은 규칙으로 푼다(ResolveNextBoxKind).
+    /// </summary>
+    public void ObservePassThroughLine(EpisodeLine line, string[] tags)
+    {
+        DialogueBoxPresentationContext ctx = new(line, tags, run: null, useImmediateTransition: true);
+
+        DialogueSpeakerPresentationPolicyDBSO.Entry speakerPolicy = default;
+        bool hasSpeakerPolicy = ctx.HasCharacterName && _speakerPolicyDb.TryFind(ctx.CharacterName, out speakerPolicy);
+
+        DialogueBoxKind kind = ResolveNextBoxKind(ctx, hasSpeakerPolicy, speakerPolicy);
+
+        _surfaceState.ObserveLine(kind, RunLineOf(ctx), _surfaces.For(kind).TraitsOf(kind).Accumulates);
+    }
+
+    // 덩이에 적을 줄 — 화자 · 글 · 줄 태그를 그대로 든다. 읽는 법은 표면이 정한다.
+    private static SurfaceRunLine RunLineOf(DialogueBoxPresentationContext ctx)
+        => new(ctx.CharacterName, ctx.Text, ctx.FullText, ctx.Metadata);
+
     private DialogueBoxKind ResolveNextBoxKind(
+        DialogueBoxPresentationContext ctx,
+        bool hasSpeakerPolicy,
+        DialogueSpeakerPresentationPolicyDBSO.Entry speakerPolicy)
+    {
+        DialogueBoxKind kind = ResolveAuthoredBoxKind(ctx, hasSpeakerPolicy, speakerPolicy);
+
+        // 제 표면에 서는 종류(메신저 · 쌓이는 글)인데 그 표면이 없다(그 화면이 없는 호스트) — 대사창으로 보인다.
+        if (NeedsOwnSurface(kind) && !_surfaces.Has(kind))
+        {
+            if (_warnedMissingSurfaces.Add(kind))
+                Debug.LogWarning($"[DialogueBox] {kind} 줄이 왔지만 그 표면이 없다 — 대사창으로 보인다.");
+
+            return DefaultLineBoxKind;
+        }
+
+        return kind;
+    }
+
+    // 대사창이 아닌 제 표면에 서는 종류 — 표(LineSurfaceTable)에 그 표면이 올라 있어야 한다.
+    private static bool NeedsOwnSurface(DialogueBoxKind kind)
+        => kind == DialogueBoxKind.Messenger || kind == DialogueBoxKind.Stack;
+
+    private static DialogueBoxKind ResolveAuthoredBoxKind(
         DialogueBoxPresentationContext ctx,
         bool hasSpeakerPolicy,
         DialogueSpeakerPresentationPolicyDBSO.Entry speakerPolicy)
@@ -105,79 +176,70 @@ public partial class DialogueBoxPresentationController
         return DialogueBoxTransitionKind.FadeOutIn;
     }
 
-    // ApplySurfaceLayout이 이름 표시 여부를 정하고,
-    // PrimeText가 그걸 읽는 순서.
+    // 들어오는 표면에 이 줄을 얹는다 — 무엇을 어떻게 그리는가는 표면이 안다(대사창: 배치 · 초상 · 글, 메신저: 기록 전체).
     private void ApplyContent(
         DialogueBoxKind kind,
+        IPresentationLineSurface incoming,
         string displayCharacterName,
         DialogueBoxPresentationContext ctx)
     {
-        _box.ResetPresentationTransform();
-
-        DialogueSurfaceLayoutPresetDBSO.Entry layout = ApplySurfaceLayoutFor(_box, kind);
-        ApplyPortraitFor(layout);
-
-        _box.PrimeText(
+        incoming.ShowLine(new LineSurfaceContent(
+            kind,
             ctx.Text,
+            ctx.FullText,
+            ctx.CharacterName,
             displayCharacterName,
-            ctx.HasCharacterName);
+            ctx.HasCharacterName,
+            ctx.Metadata,
+            _surfaceState.RunBefore,
+            animate: !ctx.UseImmediateTransition));
     }
 
-    private DialogueSurfaceLayoutPresetDBSO.Entry ApplySurfaceLayoutFor(IPresentationDialogueBoxView box, DialogueBoxKind kind)
+    // 나가는 뷰가 들어오는 뷰와 다르면 그 자리에서 감춘다(대사창 ↔ 메신저의 즉시 전환).
+    private static void HideIfOther(
+        IPresentationLineSurfaceView outgoing,
+        IPresentationLineSurfaceView incoming)
     {
-        DialogueSurfaceLayoutPresetDBSO.Entry entry = _surfaceState.HasOverride
-            ? _surfaceLayoutDb.FindOrDefault(_surfaceState.OverrideLayoutKey)
-            : _surfaceLayoutDb.FindByKind(kind);
-
-        box.ApplySurfaceLayout(entry);
-
-        return entry;
-    }
-
-    // 초상 칸은 그 줄의 배치가 켜고 끈다(Entry.usePortrait) — 무대 커맨드가 아니고, 종류 이름을 여기서 가려 쓰지도 않는다.
-    // 내용을 얹는 자리(ApplyContent)에서 함께 바뀌므로 종류가 바뀌는 줄에서는 대사창이 사라진 틈에 켜지고 꺼진다.
-    private void ApplyPortraitFor(in DialogueSurfaceLayoutPresetDBSO.Entry layout)
-    {
-        if (!layout.usePortrait || _portraitStudio == null)
-        {
-            _box.SetPortrait(null, null);
-            return;
-        }
-
-        // 촬영소의 인물은 그 줄의 앞 앵커 · start의 명령으로 이미 서 있다. 아직 한 프레임도 찍히지 않았어도 칸은 켠다 —
-        // 그 프레임 끝에 찍힌다. 인물이 없다는 판정(HasSubject)은 촬영소가 다음 LateUpdate에야 알므로 여기서 묻지 않는다.
-        _box.SetPortrait(_portraitStudio.Texture, _portraitStudio.ReadCellRect);
+        if (outgoing != null && !ReferenceEquals(outgoing, incoming))
+            outgoing.SetVisibleImmediate(false);
     }
 
     private async Awaitable ApplyTransitionAsync(
         DialogueBoxTransitionKind transitionKind,
         DialogueBoxKind nextBoxKind,
+        IPresentationLineSurface incoming,
+        IPresentationLineSurfaceView outgoing,
         string displayCharacterName,
         DialogueBoxPresentationContext ctx)
     {
         bool immediate = ctx.UseImmediateTransition;
         LinePresentationRun run = ctx.Run;
 
+        // 페이드 아웃할 뷰. 보이는 뷰가 없으면(태그로 전환을 강제한 경우) 지금까지처럼 들어오는 뷰를 내린다.
+        IPresentationLineSurfaceView leaving = outgoing ?? incoming;
+
         switch (transitionKind)
         {
             // 같은 종류 - 레이아웃이 그대로라 보이는 채로 교체.
             case DialogueBoxTransitionKind.Keep:
             case DialogueBoxTransitionKind.Cut:
-                ApplyContent(nextBoxKind, displayCharacterName, ctx);
-                _box.SetVisibleImmediate(true);
+                HideIfOther(outgoing, incoming);
+                ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
+                incoming.SetVisibleImmediate(true);
                 
                 break;
 
             // 지금 안 보이는 상태다 - 교체가 화면에 드러나지 않음.
             case DialogueBoxTransitionKind.FadeIn:
-                ApplyContent(nextBoxKind, displayCharacterName, ctx);
+                HideIfOther(outgoing, incoming);
+                ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
 
                 if (immediate)
-                    _box.SetVisibleImmediate(true);
+                    incoming.SetVisibleImmediate(true);
                 else 
                 {
-                    _box.PrepareHidden();
-                    await _box.FadeInAsync(FadeUpDuration, run.VisualToken);
+                    incoming.PrepareHidden();
+                    await incoming.FadeInAsync(FadeUpDuration, run.VisualToken);
                 }
                 
                 break;
@@ -187,22 +249,23 @@ public partial class DialogueBoxPresentationController
             case DialogueBoxTransitionKind.FadeOutIn:
                 if (immediate) 
                 {
-                    ApplyContent(nextBoxKind, displayCharacterName, ctx);
-                    _box.SetVisibleImmediate(true);
+                    HideIfOther(outgoing, incoming);
+                    ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
+                    incoming.SetVisibleImmediate(true);
                     break;
                 }
 
-                await _box.FadeOutAsync(FadeDownDuration, run.VisualToken);
+                await leaving.FadeOutAsync(FadeDownDuration, run.VisualToken);
 
                 if (!run.IsValid)
                     break;
 
-                _box.SetVisibleImmediate(false);
+                leaving.SetVisibleImmediate(false);
 
-                ApplyContent(nextBoxKind, displayCharacterName, ctx);
+                ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
 
-                _box.PrepareHidden();
-                await _box.FadeInAsync(FadeUpDuration, run.VisualToken);
+                incoming.PrepareHidden();
+                await incoming.FadeInAsync(FadeUpDuration, run.VisualToken);
 
                 break;
 
@@ -214,54 +277,62 @@ public partial class DialogueBoxPresentationController
             case DialogueBoxTransitionKind.Hide:
                 if (immediate || !_boxState.IsVisible)
                 {
-                    ApplyContent(nextBoxKind, displayCharacterName, ctx);
-                    _box.SetVisibleImmediate(false);
+                    HideIfOther(outgoing, incoming);
+                    ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
+                    incoming.SetVisibleImmediate(false);
                     break;
                 }
 
-                await _box.FadeOutAsync(FadeDownDuration, run.VisualToken);
+                await leaving.FadeOutAsync(FadeDownDuration, run.VisualToken);
 
                 if (!run.IsValid)
                     break;
 
-                _box.SetVisibleImmediate(false);
-                ApplyContent(nextBoxKind, displayCharacterName, ctx);
+                leaving.SetVisibleImmediate(false);
+                ApplyContent(nextBoxKind, incoming, displayCharacterName, ctx);
+                incoming.SetVisibleImmediate(false);
 
                 break;
         }
     }
 
-    // 무대 스텝 — 대사창을 닫는다. 내용은 건드리지 않는다(얹을 줄이 없다).
+    // 무대 스텝 — 보이는 판(대사창 또는 메신저 패널)을 닫는다. 내용은 건드리지 않는다(얹을 줄이 없다).
+    // 표면이 여럿이라 대사창이 아니라 커밋된 표면(_boxState.Box)을 닫는다.
     // 중단되면(run 무효) 상태를 적지 않는다 — 부른 쪽이 CleanupStale로 정리한다.
     public async Awaitable HideForStageStepAsync(LinePresentationRun run, bool immediate)
     {
         if (!_boxState.IsVisible)
             return;
 
+        IPresentationLineSurfaceView visible = _boxState.Box ?? _surfaces.Default;
+
         if (!immediate)
         {
-            await _box.FadeOutAsync(FadeDownDuration, run.VisualToken);
+            await visible.FadeOutAsync(FadeDownDuration, run.VisualToken);
 
             if (!run.IsValid)
                 return;
         }
 
-        _box.SetVisibleImmediate(false);
+        visible.SetVisibleImmediate(false);
         _boxState.MarkHidden();
     }
 
+    // 표면을 모두 닫는다. 덩이는 건드리지 않는다 — 시크 통과가 줄마다 부른다.
     public void CloseAll()
     {
-        _box.SetVisibleImmediate(false);
-        _box.SetPortrait(null, null);
+        foreach (IPresentationLineSurface surface in _surfaces.All)
+            surface.CloseImmediate();
+
         _boxState.Reset();
     }
 
-    // 뷰가 하나이므로 "중단된 전환이 건드린 박스"와 "현재 박스"가 같은 객체
+    // 중단된 전환이 건드린 뷰를 커밋된 상태로 되돌린다 — 커밋된 뷰만 보이고, 다른 뷰는 감춘다.
     public void CleanupStale()
     {
-        bool committedVisible = _boxState.IsVisible && _boxState.Box != null;
+        IPresentationLineSurfaceView committed = _boxState.IsVisible ? _boxState.Box : null;
 
-        _box.SetVisibleImmediate(committedVisible);
+        foreach (IPresentationLineSurface surface in _surfaces.All)
+            surface.SetVisibleImmediate(ReferenceEquals(committed, surface));
     }
 }

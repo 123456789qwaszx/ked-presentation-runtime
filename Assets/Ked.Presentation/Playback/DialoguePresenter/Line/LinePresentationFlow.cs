@@ -144,38 +144,46 @@ public sealed class LinePresentationFlow
             return;
         }
 
-        // Phase: TypewriterReady
-        ctx.LineText = _boxPresentation.LineTextTarget;
-        _typewriter.SetTextView(ctx.LineText);
+        // 타자기를 쓰지 않는 표면(메신저 — 말풍선이 한 번에 선다)의 줄은 타자기 단계를 건너뛴다.
+        bool usesTypewriter = _boxPresentation.UsesTypewriter;
 
-        ctx.Text = ctx.Line.Body;
-        _typewriter.PrepareForContent(ctx.Text);
-        SetPhase(ctx, LinePresentationPhase.TypewriterReady);
-        
-        // Phase: TypewriterCompleted
-        try 
+        if (usesTypewriter)
         {
-            await _typewriter
-                .RunTypewriter(
-                    ctx.Text,
-                    ctx.Token.HurryUpToken,
-                    ctx.Token.NextContentToken,
-                    _lineHurrySpeed.Enter)
-                .SuppressCancellationThrow();
-        }
-        finally 
-        {
-            _lineHurrySpeed.Exit();
-        }
+            // Phase: TypewriterReady
+            ctx.LineText = _boxPresentation.LineTextTarget;
+            _typewriter.SetTextView(ctx.LineText);
 
-        SetPhase(ctx, LinePresentationPhase.TypewriterCompleted);
+            // 쌓이는 글은 화자 이름 자리까지 글이다(LineSurfaceTraits.KeepsCharacterName).
+            ctx.Text = _boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body;
+            _typewriter.PrepareForContent(ctx.Text);
+            SetPhase(ctx, LinePresentationPhase.TypewriterReady);
 
-        if (!ctx.Run.IsValid) {
-            await CompleteStaleAfterTypewriterAsync(ctx, waitForAdvance);
-            return;
+            // Phase: TypewriterCompleted
+            try
+            {
+                await _typewriter
+                    .RunTypewriter(
+                        ctx.Text,
+                        ctx.Token.HurryUpToken,
+                        ctx.Token.NextContentToken,
+                        _lineHurrySpeed.Enter)
+                    .SuppressCancellationThrow();
+            }
+            finally
+            {
+                _lineHurrySpeed.Exit();
+            }
+
+            SetPhase(ctx, LinePresentationPhase.TypewriterCompleted);
+
+            if (!ctx.Run.IsValid) {
+                await CompleteStaleAfterTypewriterAsync(ctx, waitForAdvance);
+                return;
+            }
         }
 
         // 타자기가 닿지 않은 앵커 — 글 끝의 표지, end, 표지를 잃은 것, 다 보이기 전에 넘어간 줄, 글 칸이 없는 줄.
+        // 타자기를 건너뛰는 줄(메신저 말풍선)은 여기서 전부 실행된다 — 글자 자리가 없다.
         // 관문(AR3)을 지나 차례로 열고, end의 간격만큼 머문다(AR4). 넘어간 줄은 기다리지 않는다 — 끝 상태는 접힘과 같아야 한다.
         // 끊긴 줄(위 · 아래)은 실행하지 않는다 — 장면을 다시 접는다.
         await _inlineCommands.OpenRemainingAsync(ctx.Run, ctx.Token.NextContentToken);
@@ -187,7 +195,10 @@ public sealed class LinePresentationFlow
 
         // Phase: DisplayCommitted
         _lineDisplayState.MarkLineDisplayCompleted("normal");
-        _typewriter.ContentWillDismiss();
+
+        if (usesTypewriter)
+            _typewriter.ContentWillDismiss();
+
         SetPhase(ctx, LinePresentationPhase.DisplayCommitted);
 
         LineDisplayed?.Invoke();
@@ -205,6 +216,9 @@ public sealed class LinePresentationFlow
 
         // 타자기가 돌지 않는다 — 글 표지 · end의 명령은 start 바로 뒤에 앵커의 차례대로 압축 실행된다.
         _inlineCommands.PlayRemaining();
+
+        // 그리지 않고 지나가는 줄도 덩이에 적는다(표적 줄에서 앞 줄들 — 쌓인 글 · 말풍선 — 이 다시 선다).
+        _boxPresentation.ObservePassThroughLine(ctx.Line, ctx.Tags);
 
         _boxPresentation.CloseAll();
         _lineDisplayState.MarkLineDisplayCompleted("passThrough");

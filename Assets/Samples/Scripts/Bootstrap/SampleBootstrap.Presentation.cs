@@ -262,13 +262,15 @@ public partial class SampleBootstrap
 
         DialogueBoxCurrentState dialogueBoxState = new();
 
+        // 표면 — 줄의 글이 서는 곳(docs/PLAN_line-surfaces.md). 기본은 대사창이다.
+        LineSurfaceTable lineSurfaces = new(
+            new DialogueBoxSurface(dialogueSurfaceBox, _dialogueSurfaceState, _kedUI.SurfaceLayoutDb, _portraitStudio));
+
         DialogueBoxPresentationController dialogueBoxPresentationController = new(
             dialogueBoxState,
-            dialogueSurfaceBox,
+            lineSurfaces,
             _dialogueSurfaceState,
-            _kedUI.SurfaceLayoutDb,
-            speakerPolicyDb,
-            _portraitStudio);
+            speakerPolicyDb);
         _dialogueBoxPresentation = dialogueBoxPresentationController;
 
         TryLoadMotions(out _motions);
