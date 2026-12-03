@@ -5,50 +5,30 @@ using UnityEngine;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 재생 화면의 쌓이는 글 — 대사창 없이 왼쪽 위에 한 줄씩 쌓인다. 앞 줄들은 흐리게 남고, 지금 줄이 그 아래에 선다(타자기가 연다).
-    /// 프리팹에 없다 — 대사창 틀 바로 아래에 코드로 세운다. 재생 런타임은 모른다.
+    /// 재생 화면의 쌓이는 글 — PlayScreen의 Refs 위에서 UI 쪽 일만 한다. 대사창 없이 왼쪽 위에 한 줄씩 쌓인다:
+    /// 앞 줄들은 흐리게 남고, 지금 줄이 그 아래에 선다(타자기가 연다). 재생 런타임은 모른다.
     /// 재생 쪽 계약(ked 본체의 쌓이는 글 화면)은 앱이 이것 위에 구현한다(ked: KedUIApp/Runtime/Flow/KedStackView).
     ///
-    /// 자리 · 글자 크기 · 줄 사이는 화면의 비로 정한다 — 화면이 커지면 글도 같이 커진다.
+    /// 글이 서는 칸과 색은 프리팹(빌더 — PlaySpec)이 정한다. 글자 크기 · 줄 사이는 화면 높이의 비라 여기서 잰다 —
+    /// 화면이 커지면 글도 같이 커진다.
     /// </summary>
     public sealed class PlayStackPanel
     {
-        // 글이 서는 칸 — 화면 폭 · 높이의 비. 위에서부터 아래로 찬다.
-        private const float Left = 0.16f;
-        private const float Right = 0.84f;
-        private const float Top = 0.83f;
-
         // 글자 크기와 한 줄의 높이 — 화면 높이의 비.
         private const float FontRatio = 0.038f;
         private const float RowRatio = 0.059f;
-
-        // 앞 줄들의 색 — 지금 줄(흰색)보다 흐리다.
-        private static readonly Color PreviousColor = new(1f, 1f, 1f, 0.6f);
 
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly TMP_Text _previous;
         private readonly TMP_Text _line;
 
-        /// <param name="before">이 형제의 바로 아래(먼저 그려지는 자리)에 선다 — 대사창 틀.</param>
-        /// <param name="template">글꼴을 빌릴 글자 — 대사창의 줄.</param>
-        public PlayStackPanel(RectTransform before, TMP_Text template)
+        public PlayStackPanel(RectTransform root, CanvasGroup group, TMP_Text previous, TMP_Text line)
         {
-            _root = NewRect("StackPanel", before.parent);
-            _root.SetSiblingIndex(before.GetSiblingIndex());
-            _root.anchorMin = Vector2.zero;
-            _root.anchorMax = Vector2.one;
-            _root.offsetMin = Vector2.zero;
-            _root.offsetMax = Vector2.zero;
-
-            _group = _root.gameObject.AddComponent<CanvasGroup>();
-
-            _previous = NewText("Previous", template);
-            _previous.color = PreviousColor;
-
-            _line = NewText("Line", template);
-
-            SetShown(false);
+            _root = root;
+            _group = group;
+            _previous = previous;
+            _line = line;
         }
 
         public CanvasGroup Group => _group;
@@ -119,42 +99,6 @@ namespace Ked.Samples.UI
 
             float natural = fontSize * asset.faceInfo.lineHeight / asset.faceInfo.pointSize;
             return (_root.rect.height * RowRatio - natural) / (fontSize * 0.01f);
-        }
-
-        private TMP_Text NewText(string name, TMP_Text template)
-        {
-            RectTransform rect = NewRect(name, _root);
-            rect.anchorMin = new Vector2(Left, 0f);
-            rect.anchorMax = new Vector2(Right, Top);
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            TextMeshProUGUI text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-
-            if (template != null)
-            {
-                text.font = template.font;
-                text.fontSharedMaterial = template.fontSharedMaterial;
-            }
-
-            text.alignment = TextAlignmentOptions.TopLeft;
-            text.textWrappingMode = TextWrappingModes.Normal;
-            text.overflowMode = TextOverflowModes.Overflow;
-            text.color = Color.white;
-            text.raycastTarget = false;
-
-            return text;
-        }
-
-        private static RectTransform NewRect(string name, Transform parent)
-        {
-            GameObject go = new(name, typeof(RectTransform));
-            go.layer = parent.gameObject.layer;
-
-            RectTransform rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-
-            return rect;
         }
     }
 }

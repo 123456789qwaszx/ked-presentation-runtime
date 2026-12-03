@@ -49,8 +49,9 @@ namespace Ked.Samples.UI
         public IPresentationDialogueBoxView DialogueBox { get; private set; }
         public IChapterOptionsBoxView OptionsBox { get; private set; }
 
-        // 쌓이는 글의 화면. 재생 화면에 대사창 틀이 없으면 null — 본체는 쌓이는 글 줄도 대사창으로 보인다.
+        // 쌓이는 글 · 메신저의 화면. 재생 화면 프리팹에 그 칸이 없으면 null — 본체는 그 줄도 대사창으로 보인다.
         public IPresentationStackView Stack { get; private set; }
+        public IPresentationMessengerView Messenger { get; private set; }
 
         public CustomOptionItem OptionItemPrefab => optionItemPrefab;
         public DialogueSurfaceLayoutPresetDBSO SurfaceLayoutDb => surfaceLayoutDb;
@@ -88,6 +89,15 @@ namespace Ked.Samples.UI
             DialogueBox = new KedDialogueBoxView(play.Dialogue);
             OptionsBox = new KedOptionsBoxView(play.Options);
             Stack = play.Stack != null ? new KedStackView(play.Stack) : null;
+            Messenger = play.Messenger != null ? new KedMessengerView(play.Messenger) : null;
+
+            // 메신저의 그림 — 초상은 Resources/Messenger/Avatars/<화자 이름>, 이모티콘 · 사진은 Resources/Messenger/Images/<그림 키>.
+            // 예제에는 그림이 없다 — 없으면 패널이 이름의 첫 글자와 글 말풍선을 세운다.
+            if (play.Messenger != null)
+            {
+                play.Messenger.AvatarResolver = key => Resources.Load<Sprite>("Messenger/Avatars/" + key);
+                play.Messenger.PictureResolver = key => Resources.Load<Sprite>("Messenger/Images/" + key);
+            }
 
             _localizer = new Localizer(texts != null ? texts.text : string.Empty, localeId);
             _viewTexts = new ViewTexts(views, _localizer);

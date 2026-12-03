@@ -11,7 +11,7 @@ namespace Ked.Samples.UI
     ///
     /// 층(아래 → 위):
     ///   AdvanceArea   — 화면 아무 데나 누르면 다음 대사(진행 버튼). 대사창은 입력을 받지 않아 클릭이 여기로 온다.
-    ///   HudRoot       — 숨기기로 통째로 감추는 층. 꼬리표·퀵메뉴·대사창·선택지.
+    ///   HudRoot       — 숨기기로 통째로 감추는 층. 쌓이는 글·메신저(맨 아래) · 꼬리표·퀵메뉴·대사창·선택지.
     ///   RestoreArea   — 숨긴 동안만 켜진다. 누르면 다시 보인다(진행하지 않는다).
     ///
     /// 대사창과 선택지 상자는 UI 쪽 부품(PlayDialogueBox · PlayOptionsBox)으로 내준다. 이 화면은 재생 런타임을 모르고,
@@ -72,6 +72,22 @@ namespace Ked.Samples.UI
             ChoiceDim,
             OptionsContainer,
 
+            // 쌓이는 글 — 대사창 없이 왼쪽 위에 쌓이는 글(앞 줄들 · 지금 줄).
+            StackRoot,
+            StackPrevious,
+            StackLine,
+
+            // 메신저 — 바탕 막 · 틀(머리글 · 구분선 · 목록 창) · 한 줄과 초상의 본.
+            MessengerRoot,
+            MessengerDim,
+            MessengerFrame,
+            MessengerHeaderAvatar,
+            MessengerTitle,
+            MessengerStatus,
+            MessengerViewport,
+            MessengerRowTemplate,
+            MessengerAvatarTemplate,
+
             RestoreArea,
             RestoreHint,
         }
@@ -89,6 +105,7 @@ namespace Ked.Samples.UI
         private PlayDialogueBox _dialogueBox;
         private PlayOptionsBox _optionsBox;
         private PlayStackPanel _stack;
+        private PlayMessengerPanel _messenger;
         private KedButton _autoButton;
         private KedButton _speedButton;
         private float _shownSpeed = -1f;     // 이름에 보인 배속(0 = 끔). 매 프레임 같은 글자를 다시 쓰지 않게.
@@ -115,13 +132,23 @@ namespace Ked.Samples.UI
             }
         }
 
-        /// <summary>쌓이는 글. 프리팹에 대사창 틀이 없으면 null이다.</summary>
+        /// <summary>쌓이는 글. 프리팹에 그 칸(StackRoot)이 없으면 null이다 — 빌더로 다시 굽기 전의 프리팹.</summary>
         public PlayStackPanel Stack
         {
             get
             {
                 EnsureInitialized();
                 return _stack;
+            }
+        }
+
+        /// <summary>메신저 패널. 프리팹에 그 칸(MessengerRoot)이 없으면 null이다 — 빌더로 다시 굽기 전의 프리팹.</summary>
+        public PlayMessengerPanel Messenger
+        {
+            get
+            {
+                EnsureInitialized();
+                return _messenger;
             }
         }
 
@@ -151,9 +178,30 @@ namespace Ked.Samples.UI
                 View.CanvasGroup(Refs.OptionsRoot),
                 View.Rect(Refs.OptionsContainer));
 
-            // 쌓이는 글은 프리팹에 없다 — 대사창 틀 바로 아래에 코드로 세운다.
-            if (dialogueFrame != null)
-                _stack = new PlayStackPanel(dialogueFrame, View.Text(Refs.DialogueText));
+            if (View.Rect(Refs.StackRoot) != null)
+            {
+                _stack = new PlayStackPanel(
+                    View.Rect(Refs.StackRoot),
+                    View.CanvasGroup(Refs.StackRoot),
+                    View.Text(Refs.StackPrevious),
+                    View.Text(Refs.StackLine));
+            }
+
+            if (View.Rect(Refs.MessengerRoot) != null)
+            {
+                _messenger = new PlayMessengerPanel(
+                    this,
+                    View.Rect(Refs.MessengerRoot),
+                    View.CanvasGroup(Refs.MessengerRoot),
+                    View.Image(Refs.MessengerDim),
+                    View.Rect(Refs.MessengerFrame),
+                    View.Rect(Refs.MessengerViewport),
+                    View.Component<PlayMessengerAvatar>(Refs.MessengerHeaderAvatar),
+                    View.Text(Refs.MessengerTitle),
+                    View.Text(Refs.MessengerStatus),
+                    View.Component<PlayMessengerRow>(Refs.MessengerRowTemplate),
+                    View.Component<PlayMessengerAvatar>(Refs.MessengerAvatarTemplate));
+            }
 
             _autoButton = Look(Refs.Quick_auto);
             _speedButton = Look(Refs.Quick_speed);
@@ -173,7 +221,9 @@ namespace Ked.Samples.UI
             if (watcher != null)
                 watcher.ChildrenChanged += RegisterOptionTexts;
 
-            // 처음에는 대사창·선택지 모두 감춘 상태 — 앱(재생 쪽)이 보인다.
+            // 처음에는 대사창·선택지·쌓이는 글·메신저 모두 감춘 상태 — 앱(재생 쪽)이 보인다.
+            _stack?.SetVisibleImmediate(false);
+            _messenger?.SetVisibleImmediate(false);
             _dialogueBox.SetVisibleImmediate(false);
             _dialogueBox.SetNextMarkerVisible(false);
             _optionsBox.SetVisibleImmediate(false);

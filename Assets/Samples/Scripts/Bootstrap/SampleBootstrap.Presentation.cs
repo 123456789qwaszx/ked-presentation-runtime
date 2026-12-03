@@ -266,9 +266,12 @@ public partial class SampleBootstrap
         LineSurfaceTable lineSurfaces = new(
             new DialogueBoxSurface(dialogueSurfaceBox, _dialogueSurfaceState, _kedUI.SurfaceLayoutDb, _portraitStudio));
 
-        // 쌓이는 글(#stack) — 화면이 있을 때만 올린다. 없으면 그 줄은 대사창에 선다.
+        // 쌓이는 글(#stack) · 메신저(#msg) — 화면이 있을 때만 올린다. 없으면 그 줄은 대사창에 선다.
         if (_kedUI.Stack != null)
             lineSurfaces.Register(DialogueBoxKind.Stack, new StackSurface(_kedUI.Stack));
+
+        if (_kedUI.Messenger != null)
+            lineSurfaces.Register(DialogueBoxKind.Messenger, new MessengerSurface(_kedUI.Messenger));
 
         DialogueBoxPresentationController dialogueBoxPresentationController = new(
             dialogueBoxState,

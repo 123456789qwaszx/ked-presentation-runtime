@@ -42,6 +42,10 @@ namespace Ked.Samples.UI.Editor
             UINode hud = kit.Fill(safe, nameof(R.HudRoot));
             hud.Go.AddComponent<CanvasGroup>();
 
+            // 쌓이는 글 · 메신저는 화면 크기의 층이다 — 맨 아래에 두어 꼬리표 · 퀵메뉴를 덮지 않게 한다.
+            BuildStack(kit, hud);
+            BuildMessenger(kit, hud);
+
             BuildTopBar(kit, hud);
             BuildDialogue(kit, hud);
             BuildOptions(kit, hud);
@@ -165,6 +169,149 @@ namespace Ked.Samples.UI.Editor
             kit.Surface(hintPlate, KedColors.Dim, radius: 15f);
             UINode hint = kit.Node(hintPlate, nameof(R.AdvanceHint), 1406, 860, 144, 30);
             kit.Text(hint, "Space  다음", 15, KedColors.White, TextAlignmentOptions.Center);
+        }
+
+        // 쌓이는 글이 서는 칸 — 화면 폭 · 높이의 비. 위에서부터 아래로 찬다.
+        private const float StackLeft = 0.16f;
+        private const float StackRight = 0.84f;
+        private const float StackTop = 0.83f;
+
+        // 쌓이는 글의 앞 줄들 — 지금 줄(흰색)보다 흐리다.
+        private const float StackPreviousAlpha = 0.6f;
+
+        // 쌓이는 글 — 대사창 없이 왼쪽 위에 한 줄씩 쌓인다. 글자 크기 · 줄 사이는 화면 높이의 비라 화면(PlayStackPanel)이 잰다.
+        private static void BuildStack(KedUIKit kit, UINode hud)
+        {
+            UINode root = kit.Fill(hud, nameof(R.StackRoot));
+            Hide(root.Go.AddComponent<CanvasGroup>());
+
+            StackText(kit, root, nameof(R.StackPrevious), KedColors.WithAlpha(KedColors.White, StackPreviousAlpha));
+            StackText(kit, root, nameof(R.StackLine), KedColors.White);
+        }
+
+        private static void StackText(KedUIKit kit, UINode root, string name, Color color)
+        {
+            UINode node = kit.Fill(root, name);
+            node.Rect.anchorMin = new Vector2(StackLeft, 0f);
+            node.Rect.anchorMax = new Vector2(StackRight, StackTop);
+            node.Rect.offsetMin = Vector2.zero;
+            node.Rect.offsetMax = Vector2.zero;
+
+            kit.Text(node, "", 34, color, TextAlignmentOptions.TopLeft, wrap: true);
+        }
+
+        // 메신저의 틀 — 1920×886 px. 화면 가운데에 두고, 화면(PlayMessengerPanel)이 화면 높이에 맞춰 통째로 늘인다.
+        // 틀 안의 숫자는 모두 이 틀의 px다(왼쪽 위가 원점, 아래로 +).
+        private static readonly Rect MessengerFrame = new(0f, 0f, 1920f, 886f);
+
+        // 메신저 — 바탕 막 · 머리글(초상 · 방 이름 · 상태 글) · 구분선 · 목록 창. 말풍선 줄과 초상은 본을 두고 화면이 복제해 쓴다.
+        private static void BuildMessenger(KedUIKit kit, UINode hud)
+        {
+            UINode root = kit.Fill(hud, nameof(R.MessengerRoot));
+            Hide(root.Go.AddComponent<CanvasGroup>());
+
+            // 무대를 누르는 막. 짙기는 화면이 머리글의 바탕(dim · black · keep)에 맞춰 정한다.
+            kit.Solid(kit.Fill(root, nameof(R.MessengerDim)), Color.black);
+
+            Rect placed = new(
+                (KedUIKit.Screen.width - MessengerFrame.width) * 0.5f,
+                (KedUIKit.Screen.height - MessengerFrame.height) * 0.5f,
+                MessengerFrame.width,
+                MessengerFrame.height);
+            UINode frame = new(kit.Node(root, nameof(R.MessengerFrame), placed, UIAnchor.Center).Rect, MessengerFrame);
+
+            MessengerAvatar(kit, frame, nameof(R.MessengerHeaderAvatar), new Rect(608, 114, 98, 98), circle: 90f, inner: 82f);
+
+            kit.Label(frame, nameof(R.MessengerTitle), "", 715, 115, 720, 60, 37, KedColors.White);
+            kit.Label(frame, nameof(R.MessengerStatus), "", 715, 167, 720, 40, 22, KedColors.Divider);
+
+            UINode divider = kit.Node(frame, "MessengerDivider", 587, 223, 860, 4);
+            kit.Solid(divider, KedColors.WithAlpha(KedColors.Divider, 0.3f));
+
+            // 말풍선이 보이는 창. 넘친 위쪽을 자른다.
+            UINode viewport = kit.Node(frame, nameof(R.MessengerViewport), 587, 232, 860, 536);
+            viewport.Go.AddComponent<RectMask2D>();
+
+            MessengerRow(kit, viewport);
+            MessengerAvatar(kit, viewport, nameof(R.MessengerAvatarTemplate), new Rect(587, 232, 89, 89), circle: 81f, inner: 75f);
+        }
+
+        // 한 줄의 본 — 말풍선 판 · 그림 · 글 · 입력 표시(점 셋). 자리와 크기는 화면이 줄마다 정한다(여기 숫자는 입력 표시의 크기).
+        private static void MessengerRow(KedUIKit kit, UINode viewport)
+        {
+            Rect d = new(715, 232, 92, 67);
+            UINode row = kit.Node(viewport, nameof(R.MessengerRowTemplate), d);
+            CanvasGroup group = row.Go.AddComponent<CanvasGroup>();
+            group.interactable = false;
+            group.blocksRaycasts = false;
+
+            Image balloon = kit.Surface(kit.Fill(row, "Balloon"), KedColors.Ivory, radius: 13f);
+
+            Image picture = kit.Fill(row, "Picture").Go.AddComponent<Image>();
+            picture.preserveAspect = true;
+            picture.raycastTarget = false;
+            picture.enabled = false;
+
+            // 글 상자는 줄의 왼쪽 위에 붙는다 — 폭과 높이는 화면이 글에 맞춰 정한다.
+            TextMeshProUGUI text = kit.Text(kit.Node(row, "Text", d), "", 26, KedColors.Navy, TextAlignmentOptions.Left,
+                wrap: true, lineSpacing: -29f, characterSpacing: 6f);
+            text.richText = false;
+
+            const float dot = 10f;
+            const float dotStep = 19f;
+            Vector2 center = d.center;
+            UINode dots = kit.Node(row, "Dots", Around(center, dot), UIAnchor.Center);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 at = new(center.x + (i - 1) * dotStep, center.y);
+                kit.Surface(kit.Node(dots, "Dot" + i, Around(at, dot), UIAnchor.Center), KedColors.Muted, radius: dot * 0.5f);
+            }
+
+            PlayMessengerRow view = row.Go.AddComponent<PlayMessengerRow>();
+            UISerialized.SetObject(view, "_group", group);
+            UISerialized.SetObject(view, "_balloon", balloon);
+            UISerialized.SetObject(view, "_text", text);
+            UISerialized.SetObject(view, "_picture", picture);
+            UISerialized.SetObject(view, "_dots", dots.Rect);
+        }
+
+        // 초상 — 흰 원(테두리) 위에 조금 작은 원(마스크)을 얹고, 그 안에 얼굴 그림이나 이름의 첫 글자.
+        private static void MessengerAvatar(KedUIKit kit, UINode parent, string name, Rect d, float circle, float inner)
+        {
+            UINode root = kit.Node(parent, name, d);
+            Vector2 center = d.center;
+
+            kit.Surface(kit.Node(root, "Ring", Around(center, circle), UIAnchor.Center), KedColors.White, radius: circle * 0.5f);
+
+            UINode disc = kit.Node(root, "Disc", Around(center, inner), UIAnchor.Center);
+            kit.Surface(disc, KedColors.CurrentRow, radius: inner * 0.5f);
+            disc.Go.AddComponent<Mask>().showMaskGraphic = true;
+
+            Image portrait = kit.Fill(disc, "Portrait").Go.AddComponent<Image>();
+            portrait.preserveAspect = true;
+            portrait.raycastTarget = false;
+            portrait.enabled = false;
+
+            TextMeshProUGUI letter = kit.Text(kit.Fill(disc, "Letter"), "?", Mathf.Round(inner * 0.5f), KedColors.Navy,
+                TextAlignmentOptions.Center, bold: true);
+            letter.richText = false;
+
+            PlayMessengerAvatar avatar = root.Go.AddComponent<PlayMessengerAvatar>();
+            UISerialized.SetObject(avatar, "_portrait", portrait);
+            UISerialized.SetObject(avatar, "_letter", letter);
+        }
+
+        // 가운데가 center인 정사각형(시안 좌표).
+        private static Rect Around(Vector2 center, float size)
+            => new(center.x - size * 0.5f, center.y - size * 0.5f, size, size);
+
+        // 처음에는 감춰 둔다 — 앱(재생 쪽)이 보인다. 입력은 받지 않는다.
+        private static void Hide(CanvasGroup group)
+        {
+            group.alpha = 0f;
+            group.interactable = false;
+            group.blocksRaycasts = false;
         }
 
         private static void BuildOptions(KedUIKit kit, UINode hud)
