@@ -476,15 +476,20 @@ namespace Ked.Samples.UI
 
         #region 움직임
 
-        // 앞의 것은 놓여 있던 자리에서 새 자리로 밀리고, 마지막 것은 조금 아래에서 드러난다.
+        // 앞의 것은 놓여 있던 자리에서 새 자리로 밀리고, 마지막 것은 앞의 것 바로 아래에 붙어 함께 올라오며 드러난다.
         private IEnumerator Move(int total)
         {
             int last = total - 1;
 
             float[] from = new float[total];
 
-            for (int i = 0; i < total; i++)
-                from[i] = _rows[i].placed && i != last ? _rows[i].top : _targets[i];
+            for (int i = 0; i < last; i++)
+                from[i] = _rows[i].placed ? _rows[i].top : _targets[i];
+
+            // 마지막 것의 출발점 — 앞의 것이 지금 놓인 자리의 바로 아래. 끝자리에서 출발하면 앞의 것이 비켜 주기 전이라 겹쳐 보인다.
+            // 앞의 것이 움직이지 않을 때(목록이 아직 넘치지 않는다)는 조금 아래에서 떠오른다.
+            float below = last > 0 ? from[last - 1] + _rows[last - 1].height + BubbleGap : _targets[last];
+            from[last] = Mathf.Max(below, _targets[last] + AppearRise);
 
             float elapsed = 0f;
 
@@ -496,7 +501,7 @@ namespace Ked.Samples.UI
                 for (int i = 0; i < last; i++)
                     SetTop(_rows[i], Mathf.Lerp(from[i], _targets[i], t), 1f);
 
-                SetTop(_rows[last], _targets[last] + AppearRise * (1f - appear), appear);
+                SetTop(_rows[last], Mathf.Lerp(from[last], _targets[last], t), appear);
 
                 yield return null;
                 elapsed += Time.unscaledDeltaTime;
