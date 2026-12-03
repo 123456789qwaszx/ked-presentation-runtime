@@ -118,6 +118,14 @@ namespace Ked.Samples.UI
 
         protected override void OnInitialize()
         {
+            // 대사창 틀을 챕터 표지 · 퀵메뉴보다 뒤에 그린다 — 틀 안에 서는 화면 크기의 층(자막의 띠 · 메신저의 바탕 같은 것)이
+            // 조작 버튼을 덮지 않게. 선택지(OptionsRoot)는 그대로 맨 위다.
+            RectTransform chapterTag = View.Rect(Refs.ChapterTag);
+            RectTransform dialogueFrame = View.Rect(Refs.DialogueFrame);
+
+            if (chapterTag != null && dialogueFrame != null && dialogueFrame.parent == chapterTag.parent)
+                dialogueFrame.SetSiblingIndex(chapterTag.GetSiblingIndex());
+
             _dialogueBox = new PlayDialogueBox(
                 View.Rect(Refs.DialogueFrame),
                 View.CanvasGroup(Refs.DialogueFrame),
