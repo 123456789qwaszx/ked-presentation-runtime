@@ -91,7 +91,7 @@ MonoBehaviour:
     nameMargin: {x: 0, y: 0, z: 0, w: 0}
     nameOverflowMode: 0
     nameTextWrappingMode: 0
-  - key: letterbox_bottom
+  - key: caption_bottom
     kind: 2
     lineAnchorMin: {x: 0.12, y: 0.04}
     lineAnchorMax: {x: 0.88, y: 0.17}

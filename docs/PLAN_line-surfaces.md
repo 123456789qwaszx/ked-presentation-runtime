@@ -110,3 +110,19 @@ title: Surface_Test
 - 메신저 — 머리글(초상의 글자 · 방 이름 · 상태 글)과 구분선 · 좌우 말풍선 · 초상이 묶음의 마지막에만 서는가 · 입력 표시(점 셋) 뒤에 말풍선이 서는가 ·
   두 줄 말풍선 · 시스템 글 · 위에서부터 차다가 넘치면 위로 밀리는가 · 닫으면 대사창으로 돌아오는가 · 검은 바탕.
 - 둘 다 — 되감기와 백로그 점프로 도중 줄에 닿아도 앞의 것이 서는가 · 조작 버튼이 가려지지 않는가.
+
+## 7. 대사창의 틀 — 자막과 판 없는 대사 (2026-12-03)
+
+위아래의 검은 띠를 글의 모양에서 떼어 화면 연출로 옮기면서(`screen_bars` — docs/PLAN_screen-cover.md §8), 띠에 묶여 있던 글의 모양을 둘로 나눴다.
+둘 다 **대사창 표면에 서는 종류**이고, 모양은 그 배치 항목(`DialogueSurfaceLayoutPresetDBSO.Entry`)의 값이다 — 코드가 종류 이름으로 가르지 않는다.
+
+| 줄 태그 | 종류 | 모양 | 배치 항목의 값 |
+|---|---|---|---|
+| `#caption` | `Caption = 2`(옛 `LetterBox` — 이름만 바꿨다) | 대사창 그림 없이 아래 가운데에 「화자 : 글」. 화자가 없으면 글만. 한 번에 선다 | `frame = None` · `nameInLine` |
+| `#bare` | `Bare = 9` | 대사창 그림 · 이름표 판 없이 왼쪽 아래에 이름, 가는 선, 글. 글 뒤에 그늘. 타자기 · 넘김은 보통 대사와 같다 | `frame = Rule` |
+
+- `frame`(`DialogueBoxFrame`) — `Box`(대사창 그림과 이름표 판 — 기본) · `None`(글만) · `Rule`(가는 선과 그늘). 그림은 화면(뷰)이 정한다.
+- `nameInLine` — 이름표 대신 글 앞에 「화자 : 」를 붙인다(`DialogueBoxSurface`). 그 줄은 타자기 없이 한 번에 선다 — 타자기는 줄의 글을 다시 써 넣어 붙인 이름을 지운다.
+- `#letterbox`는 걷었다. 띠가 필요하면 `screen_bars`를 따로 쓴다.
+- 예제 화면: 빌더(`PlaySpec.BuildDialogue`)가 가는 선(`DialogueRule`)과 그늘(`DialogueShade`)을 프리팹에 굽고, `PlayDialogueBox`가 틀에 따라 켜고 끈다. 프리팹을 다시 구워야 한다.
+- 자리 · 크기는 원본에서 잰 값을 예제 판(1600×900)으로 옮긴 것이다(`KedSurfaceLayoutPresetDB`의 `caption_bottom` · `bare_bottom`).

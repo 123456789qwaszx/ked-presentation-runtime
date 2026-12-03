@@ -3,6 +3,14 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
+/// <summary>대사창의 틀 — 글 둘레에 무엇을 그리는가. 그림은 화면(뷰)이 정하고, 배치 항목은 어느 틀인지만 고른다.</summary>
+public enum DialogueBoxFrame
+{
+    Box = 0,    // 대사창 그림과 이름표 판 — 보통 대사
+    None = 1,   // 아무것도 없이 글만 — 자막
+    Rule = 2,   // 이름 아래의 가는 선과 글 뒤의 그늘 — 판 없는 대사
+}
+
 [CreateAssetMenu(
     menuName = "VN/Dialogue/Surface Layout Preset DB",
     fileName = "DialogueSurfaceLayoutPresetDB")]
@@ -45,6 +53,15 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
 
         [Tooltip("overrideLineColor가 켜져 있을 때 줄 글자의 색.")]
         public Color lineColor;
+
+        [Header("Frame")]
+        [Tooltip("대사창의 틀. Box = 대사창 그림과 이름표 판(기본), None = 글만(자막), Rule = 이름 아래 가는 선과 글 뒤 그늘(판 없는 대사).")]
+        public DialogueBoxFrame frame;
+
+        [Tooltip(
+            "화자 이름을 이름표 대신 글 앞에 「화자 : 」로 붙이는가(자막). " +
+            "켜면 그 줄은 타자기 없이 한 번에 선다 — 타자기는 줄의 글을 다시 써 넣어 붙인 이름을 지운다.")]
+        public bool nameInLine;
 
         [Tooltip(
             "이 프리셋이 담당하는 박스 종류. 박스가 하나뿐이므로 kind는 '어느 뷰인가'가 아니라 " +
@@ -232,21 +249,27 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
             return entry;
         }
 
-        public static Entry CreateLetterboxBottom()
+        // 가운데 자막 — 대사창 그림 없이 화면 아래 가운데에 「화자 : 글」. 띠(screen_bars)를 세웠다면 아래 띠 안에 놓인다.
+        public static Entry CreateCaptionBottom()
         {
             return new Entry
             {
-                key = "letterbox_bottom",
-                kind = DialogueBoxKind.LetterBox,
+                key = "caption_bottom",
+                kind = DialogueBoxKind.Caption,
 
-                lineAnchorMin = new Vector2(0.12f, 0.04f),
-                lineAnchorMax = new Vector2(0.88f, 0.17f),
+                frame = DialogueBoxFrame.None,
+                nameInLine = true,
+                overrideLineColor = true,
+                lineColor = Color.white,
+
+                lineAnchorMin = new Vector2(0.0625f, 0.022f),
+                lineAnchorMax = new Vector2(0.9375f, 0.084f),
                 linePivot = new Vector2(0.5f, 0.5f),
                 lineAnchoredPosition = Vector2.zero,
                 lineSizeDelta = Vector2.zero,
 
-                lineAlignment = TextAlignmentOptions.MidlineLeft,
-                lineFontSize = 32f,
+                lineAlignment = TextAlignmentOptions.Center,
+                lineFontSize = 28f,
                 lineSpacing = 0f,
                 paragraphSpacing = 0f,
                 lineMargin = Vector4.zero,
@@ -264,6 +287,49 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
 
                 nameAlignment = TextAlignmentOptions.Left,
                 nameFontSize = 26f,
+                nameMargin = Vector4.zero,
+                nameOverflowMode = TextOverflowModes.Overflow,
+                nameTextWrappingMode = TextWrappingModes.NoWrap,
+            };
+        }
+
+        // 판 없는 대사 — 대사창 그림 없이 왼쪽 아래에 이름, 가는 선, 글. 화면 전체 그림 위의 대사.
+        public static Entry CreateBareBottom()
+        {
+            return new Entry
+            {
+                key = "bare_bottom",
+                kind = DialogueBoxKind.Bare,
+
+                frame = DialogueBoxFrame.Rule,
+                overrideLineColor = true,
+                lineColor = Color.white,
+
+                lineAnchorMin = new Vector2(0.07125f, 0.101f),
+                lineAnchorMax = new Vector2(0.85875f, 0.201f),
+                linePivot = new Vector2(0.5f, 0.5f),
+                lineAnchoredPosition = Vector2.zero,
+                lineSizeDelta = Vector2.zero,
+
+                lineAlignment = TextAlignmentOptions.TopLeft,
+                lineFontSize = 30f,
+                lineSpacing = 18f,
+                paragraphSpacing = 0f,
+                lineMargin = Vector4.zero,
+                lineOverflowMode = TextOverflowModes.Overflow,
+                lineTextWrappingMode = TextWrappingModes.Normal,
+
+                useName = true,
+                clearNameWhenHidden = true,
+
+                nameAnchorMin = new Vector2(0.07125f, 0.251f),
+                nameAnchorMax = new Vector2(0.32125f, 0.289f),
+                namePivot = new Vector2(0f, 0.5f),
+                nameAnchoredPosition = Vector2.zero,
+                nameSizeDelta = Vector2.zero,
+
+                nameAlignment = TextAlignmentOptions.Left,
+                nameFontSize = 28f,
                 nameMargin = Vector4.zero,
                 nameOverflowMode = TextOverflowModes.Overflow,
                 nameTextWrappingMode = TextWrappingModes.NoWrap,
@@ -347,16 +413,17 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
         }
     }
 
-    // kind 7종에 하나씩 대응한다 — 박스가 하나뿐이므로 이 배열이 곧 "박스 종류의 정의"다.
+    // 대사창에 서는 종류에 하나씩 대응한다 — 박스가 하나뿐이므로 이 배열이 곧 "박스 종류의 정의"다.
     [SerializeField] private Entry[] entries =
     {
         Entry.CreateBottom(),          // Surface
         Entry.CreateSpeakerBottom(),   // Speaker
         Entry.CreatePortraitNarrow(),  // Portrait
-        Entry.CreateLetterboxBottom(), // LetterBox
+        Entry.CreateCaptionBottom(),   // Caption
         Entry.CreateFullTopLeft(),     // OnlyText
         Entry.CreateBlackBookPage(),   // BlackBook
         Entry.CreateThoughtNarrow(),   // Thought
+        Entry.CreateBareBottom(),      // Bare
     };
 
     public Entry FindOrDefault(string key)

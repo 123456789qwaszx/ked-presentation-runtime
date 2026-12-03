@@ -148,8 +148,23 @@ namespace Ked.Samples.UI.Editor
             group.interactable = false;
             group.blocksRaycasts = false;
 
+            // 판 없는 대사의 그늘 — 글이 그림에 묻히지 않게 화면 아래쪽을 누른다. 위에서 짙어지다가 아래는 고르다.
+            // 판(1600)보다 넓게 깐다 — 화면이 넓어도 양옆이 비지 않게. 그 배치(틀 Rule)의 줄에서만 켠다.
+            UINode shade = kit.Node(frame, nameof(R.DialogueShade), new Rect(-800, 500, 3200, 400), UIAnchor.BottomCenter);
+            Color shadeColor = KedColors.WithAlpha(Color.black, 0.45f);
+            UINode shadeFade = kit.Node(shade, "DialogueShadeFade", new Rect(-800, 500, 3200, 210), UIAnchor.BottomCenter);
+            kit.Solid(shadeFade, Color.white);
+            shadeFade.Go.AddComponent<KedGradient>().SetColors(KedColors.WithAlpha(Color.black, 0f), shadeColor);
+            kit.Solid(kit.Node(shade, "DialogueShadeFlat", new Rect(-800, 710, 3200, 190), UIAnchor.BottomCenter), shadeColor);
+            shade.Go.SetActive(false);
+
             UINode box = kit.Node(frame, nameof(R.DialogueBox), 100, 644, 1400, 210);
             kit.Image(box, "dialogue_box");
+
+            // 판 없는 대사의 가는 선 — 이름과 글 사이.
+            UINode rule = kit.Node(frame, nameof(R.DialogueRule), 99, 684, 1382, 2);
+            kit.Solid(rule, KedColors.WithAlpha(KedColors.White, 0.4f));
+            rule.Go.SetActive(false);
 
             UINode plate = kit.Node(frame, nameof(R.SpeakerPlate), 130, 605, 332, 58);
             kit.Image(plate, "speaker_nameplate");

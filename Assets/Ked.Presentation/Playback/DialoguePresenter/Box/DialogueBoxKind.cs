@@ -2,7 +2,11 @@ public enum DialogueBoxKind
 {
     Portrait = 0,
     Speaker = 1,
-    LetterBox = 2,
+
+    // 가운데 자막 — 줄 태그 #caption. 대사창 그림 없이 화면 아래 가운데에 「화자 : 글」로 한 번에 선다(배치의 frame · nameInLine).
+    // 위아래의 검은 띠는 글의 모양이 아니라 화면 연출이다(screen_bars — docs/PLAN_screen-cover.md §8).
+    Caption = 2,
+
     OnlyText = 3,
     BlackBook = 4,
     Surface = 5,
@@ -20,4 +24,10 @@ public enum DialogueBoxKind
     // 쌓이는 글 — 줄 태그 #stack. 대사창 없이 화면에 한 줄씩 쌓이고, 다음 줄이 오면 앞 줄은 흐려진다.
     // 같은 종류의 줄이 이어지는 동안 쌓고(덩이), 다른 종류의 줄이 오면 비운다. 화자 이름 자리(':' 앞)까지도 글이다.
     Stack = 8,
+
+    // ── 다시 대사창에 서는 종류다(번호만 뒤에 있다).
+
+    // 판 없는 대사 — 줄 태그 #bare. 대사창 그림 · 이름표 판 없이 이름, 가는 선, 글만 선다 — 화면 전체 그림 위의 대사.
+    // 타자기와 넘김은 보통 대사와 같다. 모양은 그 배치 항목의 값이다(frame = Rule).
+    Bare = 9,
 }

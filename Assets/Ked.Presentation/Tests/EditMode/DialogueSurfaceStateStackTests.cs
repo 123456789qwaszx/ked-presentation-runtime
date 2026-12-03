@@ -79,7 +79,7 @@ namespace Ked.Presentation.Tests
             Assert.That(state.HasRun, Is.True);
             Assert.That(state.RunKind, Is.EqualTo(DialogueBoxKind.Stack));
 
-            state.ObserveLine(DialogueBoxKind.LetterBox, Line("자막"), accumulates: false);
+            state.ObserveLine(DialogueBoxKind.Caption, Line("자막"), accumulates: false);
             Assert.That(state.HasRun, Is.False, "다른 종류의 줄이 오면 덩이가 끝난다");
             Assert.That(state.RunBefore, Is.Empty);
         }

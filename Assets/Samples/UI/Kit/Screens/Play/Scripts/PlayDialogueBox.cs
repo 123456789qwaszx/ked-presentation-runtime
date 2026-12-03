@@ -29,6 +29,10 @@ namespace Ked.Samples.UI
         private readonly TMP_Text _name;
         private readonly GameObject _nextMarker;
 
+        // 판 없는 대사의 가는 선과 글 뒤 그늘 — 프리팹에 없으면 null이다(빌더로 다시 굽기 전).
+        private readonly GameObject _rule;
+        private readonly GameObject _shade;
+
         // 초상 칸은 처음 쓰일 때 세운다 — 프리팹에 두지 않는다(초상을 안 쓰는 대본에는 없다).
         private RawImage _portrait;
         private PlayPortraitCell _portraitCell;
@@ -48,6 +52,12 @@ namespace Ked.Samples.UI
         private bool _lineColorOverridden;
         private Color _lineColorBefore;
 
+        // 틀이 대사창 그림이 아니면(자막 · 판 없는 대사) 이름 글자를 흰색으로 바꾼다 — 바꾸기 직전의 색을 기억했다가 되돌린다.
+        private static readonly Color UnboxedNameColor = Color.white;
+        private PlayDialogueFrame _frame = PlayDialogueFrame.Box;
+        private bool _nameColorOverridden;
+        private Color _nameColorBefore;
+
         public PlayDialogueBox(
             RectTransform root,
             CanvasGroup group,
@@ -55,7 +65,9 @@ namespace Ked.Samples.UI
             RectTransform plate,
             TMP_Text line,
             TMP_Text name,
-            GameObject nextMarker)
+            GameObject nextMarker,
+            GameObject rule = null,
+            GameObject shade = null)
         {
             _root = root;
             _group = group;
@@ -65,6 +77,8 @@ namespace Ked.Samples.UI
             _line = line;
             _name = name;
             _nextMarker = nextMarker;
+            _rule = rule;
+            _shade = shade;
 
             // 레이아웃을 받기 전에는 프리팹의 글자 크기가 기준이다.
             _lineBaseSize = line != null ? line.fontSize : 0f;
@@ -108,6 +122,7 @@ namespace Ked.Samples.UI
 
         public void ApplyLayout(in PlayDialogueLayout layout)
         {
+            ApplyFrame(layout.frame);
             ApplyLineLayout(layout);
             ApplyNameLayout(layout);
             ApplyColors(layout);
@@ -221,6 +236,36 @@ namespace Ked.Samples.UI
 
         #endregion
 
+        // 틀 — 대사창 그림과 이름표 판(Box) · 글만(None) · 가는 선과 그늘(Rule). 이름표 판은 SetNameVisible이 틀을 보고 켠다.
+        private void ApplyFrame(PlayDialogueFrame frame)
+        {
+            _frame = frame;
+            bool boxed = frame == PlayDialogueFrame.Box;
+
+            if (_box != null)
+                _box.enabled = boxed;
+
+            KedUIUtil.SetActive(_rule, frame == PlayDialogueFrame.Rule);
+            KedUIUtil.SetActive(_shade, frame == PlayDialogueFrame.Rule);
+
+            if (_name == null)
+                return;
+
+            if (!boxed)
+            {
+                if (!_nameColorOverridden)
+                    _nameColorBefore = _name.color;
+
+                _nameColorOverridden = true;
+                _name.color = UnboxedNameColor;
+            }
+            else if (_nameColorOverridden)
+            {
+                _nameColorOverridden = false;
+                _name.color = _nameColorBefore;
+            }
+        }
+
         private void ApplyLineLayout(in PlayDialogueLayout layout)
         {
             RectTransform rect = _line.rectTransform;
@@ -296,7 +341,7 @@ namespace Ked.Samples.UI
         private void SetNameVisible(bool visible)
         {
             KedUIUtil.SetActive(_name, visible);
-            KedUIUtil.SetActive(_plate, visible);
+            KedUIUtil.SetActive(_plate, visible && _frame == PlayDialogueFrame.Box);
         }
 
         // 박스 그림의 불투명도 = 레이아웃이 정한 알파(정하지 않았으면 1) × 사용자의 대사창 불투명도.
@@ -352,9 +397,20 @@ namespace Ked.Samples.UI
         }
     }
 
+    /// <summary>대사창의 틀 — 글 둘레에 무엇을 그리는가. 재생 런타임의 DialogueBoxFrame과 같은 차례다.</summary>
+    public enum PlayDialogueFrame
+    {
+        Box = 0,    // 대사창 그림과 이름표 판
+        None = 1,   // 글만 — 자막
+        Rule = 2,   // 이름 아래의 가는 선과 글 뒤의 그늘 — 판 없는 대사
+    }
+
     /// <summary>대사창 글자의 자리 · 크기 · 정렬. 앱이 연출 프리셋(ked: 대사창 배치 DB의 한 항목)에서 채워 넘긴다.</summary>
     public struct PlayDialogueLayout
     {
+        // 틀. 기본은 대사창 그림과 이름표 판이다.
+        public PlayDialogueFrame frame;
+
         // 박스 그림 · 줄 글자의 색. override가 꺼져 있으면 건드리지 않는다(프리팹 · 테마의 색).
         public bool overrideBoxColor;
         public Color boxColor;

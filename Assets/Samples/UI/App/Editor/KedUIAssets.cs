@@ -149,10 +149,17 @@ namespace Ked.Samples.UI.Editor
             DialogueSurfaceLayoutPresetDBSO.Entry thought = DialogueSurfaceLayoutPresetDBSO.Entry.CreateThoughtNarrow();
             ApplyBox(ref thought, line: new Rect(512, 693, 874, 106), name: new Rect(512, 610, 250, 40), lineSize: 26f, nameSize: 24f);
 
-            // 레터박스: 박스 안 한 줄, 세로 가운데.
-            DialogueSurfaceLayoutPresetDBSO.Entry letterbox = DialogueSurfaceLayoutPresetDBSO.Entry.CreateLetterboxBottom();
-            ApplyBox(ref letterbox, line: new Rect(156, 693, 1230, 106), name: new Rect(156, 610, 250, 40), lineSize: 24f, nameSize: 24f);
-            letterbox.lineAlignment = TextAlignmentOptions.Left;
+            // 자막: 대사창 그림 없이 아래 가운데에 「화자 : 글」(띠를 세웠다면 아래 띠 안). 틀 · 색 · 이름 붙이기는 코드 기본값이 든다.
+            DialogueSurfaceLayoutPresetDBSO.Entry caption = DialogueSurfaceLayoutPresetDBSO.Entry.CreateCaptionBottom();
+            caption.lineAnchorMin = AnchorMin(new Rect(100, 824, 1400, 56));
+            caption.lineAnchorMax = AnchorMax(new Rect(100, 824, 1400, 56));
+
+            // 판 없는 대사: 대사창 그림 없이 왼쪽 아래에 이름 · 가는 선(프리팹의 DialogueRule, y 684) · 글.
+            DialogueSurfaceLayoutPresetDBSO.Entry bare = DialogueSurfaceLayoutPresetDBSO.Entry.CreateBareBottom();
+            bare.lineAnchorMin = AnchorMin(new Rect(114, 719, 1260, 90));
+            bare.lineAnchorMax = AnchorMax(new Rect(114, 719, 1260, 90));
+            bare.nameAnchorMin = AnchorMin(new Rect(114, 640, 400, 34));
+            bare.nameAnchorMax = AnchorMax(new Rect(114, 640, 400, 34));
 
             // 화면 전체 글·책 쪽: 옛 비율 그대로, 글자 크기만 새 기준(27/36)으로.
             DialogueSurfaceLayoutPresetDBSO.Entry full = DialogueSurfaceLayoutPresetDBSO.Entry.CreateFullTopLeft();
@@ -163,7 +170,7 @@ namespace Ked.Samples.UI.Editor
             book.lineFontSize = 26f;
             book.nameFontSize = 24f;
 
-            DialogueSurfaceLayoutPresetDBSO.Entry[] entries = { bottom, speaker, portrait, letterbox, full, book, thought };
+            DialogueSurfaceLayoutPresetDBSO.Entry[] entries = { bottom, speaker, portrait, caption, full, book, thought, bare };
 
             FieldInfo field = typeof(DialogueSurfaceLayoutPresetDBSO).GetField(
                 "entries",

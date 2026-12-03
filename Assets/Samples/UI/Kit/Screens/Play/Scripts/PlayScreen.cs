@@ -68,6 +68,10 @@ namespace Ked.Samples.UI
             NextMarker,
             AdvanceHint,
 
+            // 판 없는 대사(틀 Rule) — 글 뒤의 그늘과 이름 아래의 가는 선.
+            DialogueShade,
+            DialogueRule,
+
             OptionsRoot,
             ChoiceDim,
             OptionsContainer,
@@ -171,7 +175,9 @@ namespace Ked.Samples.UI
                 View.Rect(Refs.SpeakerPlate),
                 View.Text(Refs.DialogueText),
                 View.Text(Refs.Speaker),
-                View.Rect(Refs.NextMarker) != null ? View.Rect(Refs.NextMarker).gameObject : null);
+                View.Rect(Refs.NextMarker) != null ? View.Rect(Refs.NextMarker).gameObject : null,
+                View.Rect(Refs.DialogueRule) != null ? View.Rect(Refs.DialogueRule).gameObject : null,
+                View.Rect(Refs.DialogueShade) != null ? View.Rect(Refs.DialogueShade).gameObject : null);
 
             _optionsBox = new PlayOptionsBox(
                 View.Rect(Refs.OptionsRoot),
