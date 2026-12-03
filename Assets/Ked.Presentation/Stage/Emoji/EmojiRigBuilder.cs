@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 // ─────────────────────────────────────────────────────────────────────
 // EmojiRigSchema로 이모지의 계층을 세우고 부순다. 프리팹을 받지 않는다 — 계층의 주인은 스키마다.
 //
-// 이모지는 캐릭터를 모른다: 이 빌더가 받는 것은 "설 자리"(슬롯의 CharacterPortrait_DepthScale)와 이름들뿐이다.
+// 이모지는 캐릭터를 모른다: 이 빌더가 받는 것은 "설 자리"(슬롯의 CharacterPortrait_Shake — 연기 노드의 끝)와 이름들뿐이다.
 // 하이어라키 이름은 접두를 붙여 전역에서 하나뿐이게 한다(캐릭터 리그의 rolePrefix와 같은 까닭):
 //
 //   {rolePrefix}Emoji_Locator
@@ -20,7 +20,7 @@ public sealed class EmojiRigBuilder
     /// <summary>
     /// 슬롯의 로케이터를 내준다. 없으면 세우고, 있으면 그것을 다시 쓴다 — 슬롯에 하나다.
     /// </summary>
-    /// <param name="standNode">이모지가 설 자리. 캐릭터 리그의 CharacterPortrait_DepthScale.</param>
+    /// <param name="standNode">이모지가 설 자리. 캐릭터 리그의 CharacterPortrait_Shake(EmojiRigTargets.Resolve).</param>
     /// <param name="rolePrefix">그 슬롯의 접두(예: "harin_"). 비어도 된다.</param>
     public RectTransform EnsureLocator(RectTransform standNode, string rolePrefix)
     {

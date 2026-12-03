@@ -77,7 +77,7 @@ public sealed class SetEmojiCommand : CommandBase
         EmojiRigTargets.Resolve(_stage, _spec.roleKey, out string slotKey, out RectTransform standNode, out string rolePrefix);
 
         RectTransform locator = _builder.EnsureLocator(standNode, rolePrefix);
-        _locators.Place(slotKey, locator);
+        _locators.Place(slotKey, locator, EmojiRigTargets.RoleAnchorOf(_stage, _spec.roleKey));
 
         string[] rigNames = new string[definition.Rigs.Count];
 

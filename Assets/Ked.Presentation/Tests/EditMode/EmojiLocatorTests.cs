@@ -249,6 +249,96 @@ namespace Ked.Presentation.Tests
             Assert.That(locator.localScale, Is.EqualTo(new Vector3(-1f, 1f, 1f)));
         }
 
+        // ── 배역 앵커 — 로케이터는 연기 노드 밑에 서고, 그 사이의 배역 앵커를 되돌린다 ──
+
+        // 깊이(발 피벗) › 배역 앵커(발 피벗 · 자리 · 배율) › 설 자리 › 로케이터(아래 가운데에 붙는다).
+        private RectTransform NewLocatorUnderRoleAnchor(Vector2 anchorPosition, float anchorScale, out RectTransform depth, out RectTransform roleAnchor)
+        {
+            depth = NewLocator("s1_CharacterPortrait_DepthScale");
+            depth.sizeDelta = new Vector2(1920f, 1080f);
+            depth.pivot = new Vector2(0.5f, 0f);
+
+            roleAnchor = NewChild(depth, "s1_CharacterPortrait_VisualOffset", new Vector2(0.5f, 0f));
+            roleAnchor.anchoredPosition = anchorPosition;
+            roleAnchor.localScale = new Vector3(anchorScale, anchorScale, 1f);
+
+            RectTransform stand = NewChild(roleAnchor, "s1_CharacterPortrait_Shake", new Vector2(0.5f, 0.5f));
+
+            RectTransform locator = NewChild(stand, "s1_Emoji_Locator", new Vector2(0.5f, 0.5f));
+            locator.anchorMin = locator.anchorMax = new Vector2(0.5f, 0f);
+            locator.sizeDelta = Vector2.zero;
+
+            return locator;
+        }
+
+        private static RectTransform NewChild(RectTransform parent, string name, Vector2 pivot)
+        {
+            GameObject go = new(name, typeof(RectTransform));
+            RectTransform rect = (RectTransform)go.transform;
+            rect.SetParent(parent, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = pivot;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        // 깊이 노드의 발(피벗)에서 잰 로케이터의 자리 — 표의 값이 뜻하는 것.
+        private static Vector2 FromFeet(RectTransform depth, RectTransform locator)
+            => depth.InverseTransformPoint(locator.position);
+
+        [Test]
+        public void 배역_앵커가_있어도_몸짓이_없으면_표의_자리와_크기_그대로다()
+        {
+            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
+            PresentationStage stage = StageWith("s1", "harin");
+            EmojiLocatorSystem locators = new(stage, table, Default);
+
+            RectTransform locator = NewLocatorUnderRoleAnchor(
+                new Vector2(12f, -369f), 0.8f, out RectTransform depth, out RectTransform roleAnchor);
+
+            locators.Place("s1", locator, roleAnchor);
+
+            Vector2 fromFeet = FromFeet(depth, locator);
+            Assert.That(fromFeet.x, Is.EqualTo(40f).Within(0.01f));
+            Assert.That(fromFeet.y, Is.EqualTo(900f).Within(0.01f));
+
+            // 크기 — 배역 앵커의 배율을 되돌려 깊이의 크기 그대로다.
+            Assert.That(locator.localScale.x * roleAnchor.localScale.x, Is.EqualTo(1f).Within(0.0001f));
+            Assert.That(locator.localScale.y * roleAnchor.localScale.y, Is.EqualTo(1f).Within(0.0001f));
+
+            // 뒤집히면 발을 가운데로 거울에 비친다 — 배역 앵커가 없던 때와 같다.
+            stage.castRegistry.SetFacing("s1", CharacterFacing.Left);
+            locators.Refresh();
+
+            fromFeet = FromFeet(depth, locator);
+            Assert.That(fromFeet.x, Is.EqualTo(-40f).Within(0.01f));
+            Assert.That(fromFeet.y, Is.EqualTo(900f).Within(0.01f));
+            Assert.That(locator.localScale.x, Is.LessThan(0f));
+        }
+
+        [Test]
+        public void 배역_앵커가_바뀌면_로케이터가_따라_다시_풀린다()
+        {
+            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
+            EmojiLocatorSystem locators = new(StageWith("s1", "harin"), table, Default);
+
+            RectTransform locator = NewLocatorUnderRoleAnchor(
+                new Vector2(0f, -100f), 1f, out RectTransform depth, out RectTransform roleAnchor);
+
+            locators.Place("s1", locator, roleAnchor);
+
+            // 다른 캐릭터로 다시 캐스팅하면 배역 앵커가 바뀐다(cast → set_anchor).
+            roleAnchor.anchoredPosition = new Vector2(0f, -300f);
+            roleAnchor.localScale = new Vector3(0.5f, 0.5f, 1f);
+            locators.Refresh();
+
+            Vector2 fromFeet = FromFeet(depth, locator);
+            Assert.That(fromFeet.x, Is.EqualTo(40f).Within(0.01f));
+            Assert.That(fromFeet.y, Is.EqualTo(900f).Within(0.01f));
+        }
+
         [Test]
         public void 서_있는_동안_인물이_뒤집히면_로케이터가_따라_뒤집힌다()
         {

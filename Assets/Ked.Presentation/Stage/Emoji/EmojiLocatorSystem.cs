@@ -10,6 +10,11 @@ using UnityEngine;
 // 로케이터의 자리 x와 가로 배율을 뒤집는다 — 그 밑의 이모지가 통째로 거울에 비친다(이모지의 값과 키는 그대로다).
 // 예외(FixedSide 이모지 · Upright 리그)는 재생 쪽이 한 번 더 뒤집는다(EmojiSide).
 //
+// 배역 앵커: 로케이터는 연기 노드 밑에 서서 몸짓을 따라간다(EmojiRigTargets). 그 사이에 배역 앵커
+// (CharacterPortrait_VisualOffset — 캐릭터마다 다른 자리 o · 배율 s)가 끼어 있어, 표의 값을 그대로 쓰면
+// 자리가 o만큼 밀리고 크기가 s배가 된다. 그래서 되돌려 쓴다 — 자리 (표 − o) ÷ s, 배율 1 ÷ s.
+// 표의 뜻은 그대로다: 발에서 잰 px, 깊이의 크기. 몸짓이 없을 때의 화면은 배역 앵커와 상관없이 같다.
+//
 // 자리를 푸는 곳은 여기 하나다: 세울 때(Place)와, 서 있는 동안 포즈나 방향이 바뀌었을 때(Refresh).
 // 캐릭터 쪽 코드는 이모지에 알리지 않는다 — 이쪽이 CastRegistry를 읽어 값이 달라졌으면 다시 놓는다
 // (장부 EmojiRigRegistry가 통보받지 않고 "지금 선 것"만 남기는 것과 같은 방식이다).
@@ -22,10 +27,14 @@ public sealed class EmojiLocatorSystem
         public readonly string SlotKey;
         public readonly RectTransform Locator;
 
-        public Placed(string slotKey, RectTransform locator)
+        // 되돌릴 배역 앵커. 없으면(null) 되돌리지 않는다 — 표의 값 그대로 선다.
+        public readonly RectTransform RoleAnchor;
+
+        public Placed(string slotKey, RectTransform locator, RectTransform roleAnchor)
         {
             SlotKey = slotKey;
             Locator = locator;
+            RoleAnchor = roleAnchor;
         }
     }
 
@@ -35,7 +44,7 @@ public sealed class EmojiLocatorSystem
     private readonly List<Placed> _placed = new();
 
     /// <param name="tuning">캐릭터 + 포즈별 표. null이면 모두 기본 자리다.</param>
-    /// <param name="defaultPosition">표에 없을 때의 자리 — 발(CharacterPortrait_DepthScale의 아래 가운데)에서 잰 px, y 위.</param>
+    /// <param name="defaultPosition">표에 없을 때의 자리 — 발(슬롯의 아래 가운데)에서 잰 px, y 위. 깊이의 크기 기준이다.</param>
     public EmojiLocatorSystem(PresentationStage stage, EmojiLocatorTuningDBSO tuning, Vector2 defaultPosition)
     {
         _stage = stage ?? throw new ArgumentNullException(nameof(stage));
@@ -77,22 +86,38 @@ public sealed class EmojiLocatorSystem
         return _tuning.TryResolve(character, variant, out Vector2 position) ? position : _defaultPosition;
     }
 
-    // 자리와 방향을 로케이터에 쓴다 — 달라진 것만.
-    private void Apply(string slotKey, RectTransform locator)
+    // 자리와 방향을 로케이터에 쓴다 — 달라진 것만. 배역 앵커가 있으면 그 자리 · 배율을 되돌린다.
+    private void Apply(in Placed placed)
     {
-        Vector2 position = Resolve(slotKey);
+        Vector2 position = Resolve(placed.SlotKey);
+        float size = 1f;
+
+        if (placed.RoleAnchor != null)
+        {
+            // 배역 앵커의 배율은 가로세로가 같다(visualScale 하나). 0은 나눌 수 없으니 되돌리지 않는다.
+            float anchorScale = placed.RoleAnchor.localScale.x;
+
+            if (!Mathf.Approximately(anchorScale, 0f))
+            {
+                position = (position - placed.RoleAnchor.anchoredPosition) / anchorScale;
+                size = 1f / anchorScale;
+            }
+        }
+
+        RectTransform locator = placed.Locator;
 
         if (locator.anchoredPosition != position)
             locator.anchoredPosition = position;
 
-        Vector3 scale = IsFlipped(slotKey) ? new Vector3(-1f, 1f, 1f) : Vector3.one;
+        Vector3 scale = IsFlipped(placed.SlotKey) ? new Vector3(-size, size, 1f) : new Vector3(size, size, 1f);
 
         if (locator.localScale != scale)
             locator.localScale = scale;
     }
 
     /// <summary>로케이터를 제자리에 놓고, 포즈나 방향이 바뀌면 따라가도록 기억한다. 슬롯에 하나다 — 같은 슬롯은 덮는다.</summary>
-    public void Place(string slotKey, RectTransform locator)
+    /// <param name="roleAnchor">로케이터와 깊이 사이에 낀 배역 앵커(CharacterPortrait_VisualOffset). 주면 그 자리 · 배율을 되돌린다.</param>
+    public void Place(string slotKey, RectTransform locator, RectTransform roleAnchor = null)
     {
         if (locator == null)
             throw new ArgumentNullException(nameof(locator));
@@ -103,8 +128,10 @@ public sealed class EmojiLocatorSystem
                 _placed.RemoveAt(i);
         }
 
-        _placed.Add(new Placed(slotKey, locator));
-        Apply(slotKey, locator);
+        Placed placed = new(slotKey, locator, roleAnchor);
+
+        _placed.Add(placed);
+        Apply(placed);
     }
 
     /// <summary>
@@ -123,7 +150,7 @@ public sealed class EmojiLocatorSystem
                 continue;
             }
 
-            Apply(placed.SlotKey, placed.Locator);
+            Apply(placed);
         }
     }
 

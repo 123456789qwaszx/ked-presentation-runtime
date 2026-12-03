@@ -70,6 +70,11 @@ CharSlot_Scale                 (캐릭터 리그 — 지금 있는 노드)
 
 ### 3.1 `CharSlot_Scale` 밑이라는 자리의 뜻
 
+> **2026-12-03 — 설 자리가 바뀌었다.** 이모지는 몸짓을 따라간다(소유자 결정): 로케이터는 연기 노드의 끝 `CharacterPortrait_Shake` 밑에 선다.
+> 아래 두 표에서 달라진 것 — 초상의 연기 가운데 `motion`(`Track_Move`) · 기울임 · 흔들림은 **따라간다**. `char_scale_to`(`ActingScale`)와 `mirror`는 전처럼 따라가지 않는다(크기는 깊이만, 좌우는 로케이터가 스스로).
+> 캐릭터별 그림 보정(`VisualOffset`)은 이제 로케이터의 위에 있지만, 로케이터가 그 자리 · 배율을 되돌려 쓴다 — 머리 자리 표의 뜻(발에서 잰 px, 깊이의 크기)은 그대로다.
+> 지금의 계층은 `Assets/Ked.Presentation/Stage/Emoji/Documentation~/emoji-rig.md` §1 · §2.
+
 `rig-axis-order.md` §3.2의 계층에서 `CharSlot_Scale`은 슬롯 축의 바닥이고, 그 밑으로 초상의 축이 시작한다. 이모지가 그 형제로 서면:
 
 | 따라가는 것(위에 있다) | 까닭 |

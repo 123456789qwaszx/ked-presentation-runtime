@@ -219,13 +219,13 @@ MonoBehaviour.entries[] : { key(캐릭터), offset(px, Vec2), visualScale(무단
 ### `emoji-locator.json` — `EmojiLocatorTuningDBSO`
 
 이모지 로케이터(`Emoji_Locator`)의 자리 — 캐릭터 + 포즈(변형)별 표다(재생 저장소 `docs/emoji-rig.md` §3 · `docs/PLAN_emoji-placement.md` §2).
-이모지는 초상의 형제라 `role-anchor`의 그림 보정을 받지 않는다 — 머리가 어디인가는 이 표가 따로 든다.
+이모지는 `role-anchor`의 그림 보정을 받지 않는다(로케이터가 그 자리 · 배율을 되돌린다 — 2026-12-03) — 머리가 어디인가는 이 표가 따로 든다.
 
 ```
 MonoBehaviour.entries[] : { character(캐릭터), variant(포즈 — 비면 그 캐릭터의 모든 포즈), position(px, Vec2) }
 ```
 
-- `position`은 인물의 발(`CharacterPortrait_DepthScale`의 아래 가운데)에서 잰 px, y 위. 깊이 밑이라 인물의 크기를 따라간다.
+- `position`은 인물의 발(`CharacterPortrait_DepthScale`의 아래 가운데)에서 잰 px, y 위. 깊이 밑이라 인물의 크기를 따라간다. 로케이터는 연기 노드의 끝(`CharacterPortrait_Shake`) 밑에 서서 몸짓도 따라간다(2026-12-03) — 값의 뜻은 그대로다.
 - 찾는 순서: `character` + `variant` → `character`(`variant`가 빈 항목) → 없다(호스트의 기본값 — 예제는 (0, 800)).
 - 키는 초상과 같은 정규화(앞뒤 공백을 떼고 소문자)를 거친다. 같은 키가 둘이면 나중 것이 이긴다.
 - 아직 코어가 소비하지 않는다 — 접힌 상태는 이모지의 이름만 들고, 자리는 무대에서 푼다. 툴도 읽지 않는다(이모지는 캐릭터 없이 만든다).

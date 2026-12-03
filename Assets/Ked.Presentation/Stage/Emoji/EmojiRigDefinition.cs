@@ -10,8 +10,8 @@ using UnityEngine.UI;
 // 이모지는 그 리그 여러 개를 Emoji_Offset 밑에 묶은 것이고, 캐릭터를 모른다 —
 // 설 자리(Emoji_Locator)만 받는다.
 //
-//   CharacterPortrait_DepthScale (캐릭터 리그 — 이 스키마의 것이 아니다. 인물의 크기를 따라간다)
-//    └ Emoji_Locator             슬롯에 하나.   캐릭터 + 바리에이션이 정하는 RootSpace
+//   CharacterPortrait_Shake      (캐릭터 리그 — 이 스키마의 것이 아니다. 연기 노드의 끝 — 인물의 크기(깊이)와 몸짓을 따라간다)
+//    └ Emoji_Locator             슬롯에 하나.   캐릭터 + 바리에이션이 정하는 RootSpace. 배역 앵커를 되돌린다(EmojiLocatorSystem)
 //       └ Emoji_Offset           이모지에 하나. 이모지별 오프셋 + 이모지 전체를 움직이는 키  [CanvasGroup]
 //          └ EmojiRig_Place      리그마다.      기본 자리 — 키를 받지 않는다
 //             └ EmojiRig_Image   리그마다.      스프라이트를 들고 키를 받는다
@@ -73,7 +73,7 @@ public static class EmojiRigSchema
 
     public static readonly NodeDef[] Nodes =
     {
-        // 슬롯의 CharacterPortrait_DepthScale(그 사람의 크기)은 무대 크기로 늘어난 rect이고 피벗이 발(아래 가운데)이다.
+        // 설 자리(CharacterPortrait_Shake)는 무대 크기로 늘어난 rect다 — 몸짓이 없을 때 그 아래 가운데가 인물의 발이다.
         // 로케이터는 그 발에 붙는다 — RootSpace 값은 발에서 잰다.
         new()
         {

@@ -7,7 +7,7 @@ using UnityEngine;
 //
 // 이모지의 오브젝트는 슬롯의 리그 밑에 산다 — 슬롯이 부서지거나 다시 선언되면(CharacterRigRegistry)
 // 이모지도 함께 부서진다. 이 장부는 그것을 **따로 통보받지 않는다**: 읽고 쓸 때마다 "지금 그 슬롯의
-// CharacterPortrait_DepthScale 밑에 서 있는 것"만 남기고 나머지를 잊는다(Prune). 캐릭터 쪽 코드가 이모지를 모르게 하려는 것이다.
+// 설 자리(CharacterPortrait_Shake) 밑에 서 있는 것"만 남기고 나머지를 잊는다(Prune). 캐릭터 쪽 코드가 이모지를 모르게 하려는 것이다.
 // ─────────────────────────────────────────────────────────────────────
 public sealed class EmojiRigRegistry
 {
