@@ -6,6 +6,7 @@ using UnityEngine;
 ///
 ///   cutin_open  {무대=stage01} {판} {x=0u} {y=0u} {배율=1} {모션=cutin_pop_in}  →  CutInOpenCommandSpec(판 그림 · 창 피벗 · 마스크 → 등장)
 ///   cutin_close {무대=stage01} {모션=cutin_pop_out}                               →  CutInCloseCommandSpec (퇴장 → 마스크 숨김)
+///   cutin_panel {무대=stage01} {판}                                              →  CutInPanelCommandSpec (열린 채 판 그림만 — 창 · 마스크 · 자리 · 배율은 그대로)
 ///
 /// 모션은 여닫는 모양이다 — 열림 cutin_pop_in(튀어나옴) · cutin_flash_in(흰빛), 닫힘 cutin_pop_out(튀어 닫힘) · cutin_fade_out(흐려짐).
 /// 모르는 이름은 경고하고 기본값으로 간다. 폴드(끝 상태)는 모션을 모른다.
@@ -103,5 +104,30 @@ public sealed partial class StageCommandBridge
         }
 
         Collect(new CutInCloseCommandSpec { stage = stageKey, motion = ParseCutInCloseMotion(motion) });
+    }
+
+    private void EnqueueCutInPanelSpec(string stage, string panelKey)
+    {
+        string stageKey = StageKeyParser.ParseStage(stage);
+
+        if (StageRoles.Of(stageKey) == StageRole.Main)
+        {
+            Debug.LogWarning($"[StageCommandBridge] <<cutin_panel>> 본 무대({stageKey})에는 컷인이 없다. 건너뛴다.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(panelKey))
+        {
+            Debug.LogWarning("[StageCommandBridge] <<cutin_panel>>에 판 키가 없다. 건너뛴다.");
+            return;
+        }
+
+        // 판은 덮는 화면의 부품이다(cutin_open이 세운다) — 열린 채 그 그림만 바꾼다. 바로 바뀐다(길이가 없다).
+        // 열지 않은 화면에 쓰면 런타임은 경고하고 건너뛴다 — 폴드도 그때 Unhandled다(StageReducer.ApplyCutInPanel).
+        Collect(new CutInPanelCommandSpec
+        {
+            stage = stageKey,
+            panelKey = panelKey.Trim(),
+        });
     }
 }

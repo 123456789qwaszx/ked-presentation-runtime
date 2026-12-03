@@ -403,6 +403,17 @@ public class StageCommandParserTests
     }
 
     [Test]
+    public void cutin_panel은_무대와_판을_받는다()
+    {
+        CutInPanelCommandSpec s = (CutInPanelCommandSpec)Parse(NewParser(), Cmd("cutin_panel", "", "blue_question"))[0];
+        Assert.AreEqual("stage01", s.stage, "무대 생략값은 stage01");
+        Assert.AreEqual("blue_question", s.panelKey);
+
+        LogAssert.Expect(LogType.Warning, new Regex("<<cutin_panel>>에 판 키가 없다"));
+        Assert.AreEqual(0, Parse(NewParser(), Cmd("cutin_panel", "stage01")).Count);
+    }
+
+    [Test]
     public void cutin_close는_무대_하나를_받는다()
     {
         CutInCloseCommandSpec s = (CutInCloseCommandSpec)Parse(NewParser(), Cmd("cutin_close"))[0];

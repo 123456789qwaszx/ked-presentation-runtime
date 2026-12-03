@@ -106,6 +106,34 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
+        public void cutin_panel은_열린_컷인의_판만_바꾼다()
+        {
+            StageState state = Fold(
+                Cmd("cutin_open", "stage01", "pink_stars", "-16u", "1.25u", "0.86"),
+                Cmd("cutin_panel", "stage01", "blue_question"));
+
+            Assert.That(state.Unhandled, Is.Empty);
+            Assert.That(state.TryGetCutIn("stage01", out CutInState c), Is.True);
+            Assert.That(c.IsOpen, Is.True);
+            Assert.That(c.PanelKey, Is.EqualTo("blue_question"));
+            Assert.That(c.Center.X, Is.EqualTo(-640f).Within(1e-3f), "자리는 그대로");
+            Assert.That(c.Scale, Is.EqualTo(0.86f).Within(1e-6f), "배율은 그대로");
+        }
+
+        [Test]
+        public void cutin_panel은_열린_컷인이_없거나_판이_없으면_Unhandled다()
+        {
+            Assert.That(Fold(Cmd("cutin_panel", "stage01", "blue_question")).Unhandled.Count, Is.EqualTo(1));
+
+            Assert.That(
+                Fold(Cmd("cutin_open", "stage01", "pink_stars"), Cmd("cutin_close", "stage01"), Cmd("cutin_panel", "stage01", "blue_question"))
+                    .Unhandled.Count,
+                Is.EqualTo(1));
+
+            Assert.That(Fold(Cmd("cutin_open", "stage01", "pink_stars"), Cmd("cutin_panel", "stage01")).Unhandled.Count, Is.EqualTo(1));
+        }
+
+        [Test]
         public void 컷인은_노드를_만들지_않는다()
         {
             // 창은 무대 루트 바깥이다 — 리그 노드 트리(리그 로컬 값)에 들지 않는다.

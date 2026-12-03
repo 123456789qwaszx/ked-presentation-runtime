@@ -78,6 +78,31 @@ namespace Ked.Presentation.Core
             return true;
         }
 
+        // cutin_panel — 열린 컷인의 판 그림만 바꾼다. 닫힌 무대면 런타임은 경고하고 건너뛴다 — 여기서도 Unhandled.
+        private static bool ApplyCutInPanel(StageState state, in StageCommand cmd, out string reason)
+        {
+            if (!TryGetCutInStage(cmd, out string stageKey, out reason))
+                return false;
+
+            string panelKey = cmd.Arg(1);
+
+            if (string.IsNullOrWhiteSpace(panelKey))
+            {
+                reason = "판 키 인자가 없다";
+                return false;
+            }
+
+            if (!state.TryGetCutIn(stageKey, out CutInState cutIn) || !cutIn.IsOpen)
+            {
+                reason = $"{stageKey}에 열린 컷인이 없다";
+                return false;
+            }
+
+            state.SetCutIn(stageKey, new CutInState(true, panelKey.Trim(), cutIn.Center, cutIn.Scale));
+            reason = null;
+            return true;
+        }
+
         private static void RemoveSlotsOn(StageState state, string stageKey)
         {
             System.Collections.Generic.List<string> slots = state.SlotsOn(stageKey);
