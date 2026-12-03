@@ -204,6 +204,9 @@ public sealed class CharacterRigRefs
     // 선 차례 — 깊이가 같은 리그 사이의 그리는 차례(먼저 선 쪽이 뒤). RigDrawOrder가 매긴다.
     public int StandOrder;
 
+    // 배경으로 선 리그인가(bg_spawn). 깊이가 같으면 배경이 인물보다 뒤에 그려진다 — 선 차례보다 먼저 본다(RigDrawOrder).
+    public bool IsBackground;
+
     // 깊이(level 눈금 — 코어 DepthLevelLabels) — 지금 화면에 보이는 값. 슬롯마다 숫자 하나이고 SlotDepthSystem이 쓴다
     // (docs/PLAN_slot-depth.md). slot이 기본값을 남긴다 — 인물은 mid, 배경은 far.
     public float Depth = Ked.Presentation.Core.DepthLevelLabels.Mid;

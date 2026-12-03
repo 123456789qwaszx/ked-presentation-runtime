@@ -132,6 +132,7 @@ public sealed class SetupCharRigCommand : CommandBase
         // 배경(과 배경 방식으로 서는 판 · 그림)은 크기를 깊이에 맡기지 않는다. 코어 StageReducer.SpawnSlot과 같은 값이다.
         refs.Depth = spec.depth;
         refs.DepthDrivesSize = !spec.asBackground;
+        refs.IsBackground = spec.asBackground;
 
         // 샷이 이미 움직여 있으면 새 리그도 제 깊이만큼의 카메라 반응으로 선다.
         _shotResponse.ApplyResponseTo(refs);

@@ -3,7 +3,7 @@ using Ked.Presentation.Core;
 using NUnit.Framework;
 using UnityEngine;
 
-// 그리는 차례(RigDrawOrder) — 깊이 순, 같은 깊이는 먼저 선 쪽이 뒤. docs/PLAN_slot-depth.md D12.
+// 그리는 차례(RigDrawOrder) — 깊이 순, 같은 깊이는 배경이 인물보다 뒤, 그다음은 먼저 선 쪽이 뒤. docs/PLAN_slot-depth.md D12.
 // 층이 형제 순서로 하던 일을 리그의 형제 순서가 대신한다 — 앞 형제가 뒤에 그려진다.
 public class RigDrawOrderTests
 {
@@ -42,7 +42,7 @@ public class RigDrawOrderTests
     }
 
     // SetupCharRigCommand와 같은 차례 — 무대에 세우고, 깊이를 적고, 장부에 올린 뒤 차례를 맞춘다.
-    private CharacterRigRefs Stand(string stageKey, float depth)
+    private CharacterRigRefs Stand(string stageKey, float depth, bool asBackground = false)
     {
         StageRigRefs stage = _stages.Get(stageKey);
 
@@ -53,6 +53,7 @@ public class RigDrawOrderTests
         builder.BindRefsFromRoot(rigRoot, "", out CharacterRigRefs refs);
         refs.StandIn(stage.Space);
         refs.Depth = depth;
+        refs.IsBackground = asBackground;
 
         _rigs.Register($"{stageKey}_rig_{_rigCount++}", refs);
         _order.Stand(refs);
@@ -81,6 +82,30 @@ public class RigDrawOrderTests
 
         Assert.That(Index(first), Is.LessThan(Index(second)));
         Assert.That(Index(second), Is.LessThan(Index(third)));
+    }
+
+    [Test]
+    public void 같은_깊이면_배경은_나중에_서도_인물보다_뒤다()
+    {
+        CharacterRigRefs person = Stand("stage01", DepthLevelLabels.Mid);
+        CharacterRigRefs backdrop = Stand("stage01", DepthLevelLabels.Mid, asBackground: true);
+
+        Assert.Less(
+            backdrop.RigRoot.GetSiblingIndex(),
+            person.RigRoot.GetSiblingIndex(),
+            "판의 바탕을 인물과 같은 깊이로 나중에 세워도 인물을 덮지 않는다");
+    }
+
+    [Test]
+    public void 더_깊은_배경은_인물을_덮는다()
+    {
+        CharacterRigRefs person = Stand("stage01", DepthLevelLabels.Mid);
+        CharacterRigRefs cover = Stand("stage01", DepthLevelLabels.Mid + 1f, asBackground: true);
+
+        Assert.Greater(
+            cover.RigRoot.GetSiblingIndex(),
+            person.RigRoot.GetSiblingIndex(),
+            "인물 앞을 덮으려면 깊이를 더 깊게 준다");
     }
 
     [Test]
