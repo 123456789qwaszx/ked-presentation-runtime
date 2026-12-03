@@ -1,6 +1,6 @@
 using System;
 
-// 화면 효과 리그의 커맨드 — 덮개 · 플래시 · 노이즈 · 비네트(모든 무대 위, 화면 전체).
+// 화면 효과 리그의 커맨드 — 띠 · 덮개 · 플래시 · 노이즈 · 비네트(모든 무대 위, 화면 전체).
 public sealed class ScreenEffectCommandFactory : INodeCommandFactory
 {
     private readonly ScreenEffectRig _screenEffects;
@@ -38,6 +38,9 @@ public sealed class ScreenEffectCommandFactory : INodeCommandFactory
         {
             // 덮개 — 화면 전체를 덮고 걷는다(docs/PLAN_screen-cover.md)
             ScreenCoverCommandSpec s    => new ScreenCoverCommand(s, _screenEffects, _coverPresetDb),
+
+            // 띠 — 화면 위아래의 검은 띠를 세우고 걷는다(docs/PLAN_screen-cover.md §8)
+            ScreenBarsCommandSpec s     => new ScreenBarsCommand(s, _screenEffects),
 
             ScreenFlashCommandSpec s    => new ScreenFlashCommand(s, _screenEffects, _flashPresetDb),
             ScreenNoiseCommandSpec s    => new ScreenNoiseCommand(s, _screenEffects, _noisePresetDb),

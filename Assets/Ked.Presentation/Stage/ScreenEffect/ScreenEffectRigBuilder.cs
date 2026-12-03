@@ -107,6 +107,10 @@ public sealed class ScreenEffectRigBuilder
     {
         switch (kind)
         {
+            case ScreenEffectRigSchema.ControllerKind.Bars:
+                EnsureEffectController<ScreenBarsEffectController>(go, image, materialResourcesPath);
+                break;
+
             case ScreenEffectRigSchema.ControllerKind.Cover:
                 EnsureEffectController<ScreenCoverEffectController>(go, image, materialResourcesPath);
                 break;
@@ -240,10 +244,15 @@ public sealed class ScreenEffectRigBuilder
 
         refs.ScreenOverlay_Root = GetRt(ScreenEffectRigSchema.Refs.ScreenOverlay_Root);
 
+        refs.Bars_Graphic = GetRt(ScreenEffectRigSchema.Refs.Bars_Graphic);
         refs.Cover_Image = GetImg(ScreenEffectRigSchema.Refs.Cover_Image);
         refs.Vignette_Image = GetImg(ScreenEffectRigSchema.Refs.Vignette_Image);
         refs.Noise_Image = GetImg(ScreenEffectRigSchema.Refs.Noise_Image);
         refs.Flash_Image = GetImg(ScreenEffectRigSchema.Refs.Flash_Image);
+
+        refs.Bars = refs.Bars_Graphic != null
+            ? refs.Bars_Graphic.GetComponent<ScreenBarsEffectController>()
+            : null;
 
         refs.Cover = refs.Cover_Image != null
             ? refs.Cover_Image.GetComponent<ScreenCoverEffectController>()

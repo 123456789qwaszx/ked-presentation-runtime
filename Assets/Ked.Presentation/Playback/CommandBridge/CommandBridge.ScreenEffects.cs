@@ -20,6 +20,24 @@ public sealed partial class StageCommandBridge
             ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
         });
 
+    // 띠 — 높이는 화면 높이에 대한 비다. 기다리지 않는다(docs/PLAN_screen-cover.md §8).
+    private void EnqueueScreenBarsSpec(string durationToken, float top, float bottom, string easeToken)
+        => Collect(new ScreenBarsCommandSpec
+        {
+            top = top,
+            bottom = bottom,
+            duration = YarnDurationParser.Parse(durationToken),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
+        });
+
+    private void EnqueueScreenBarsClearSpec(string durationToken, string easeToken)
+        => Collect(new ScreenBarsCommandSpec
+        {
+            clear = true,
+            duration = YarnDurationParser.Parse(durationToken),
+            ease = YarnEaseParser.Parse(easeToken, EaseKind.Linear),
+        });
+
     private void EnqueueScreenFlashPresetSpec(string presetKey, float intensity)
         => Collect(new ScreenFlashCommandSpec
         {

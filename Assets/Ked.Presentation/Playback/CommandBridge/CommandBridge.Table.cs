@@ -111,6 +111,9 @@ public sealed partial class StageCommandBridge
         ["stop_voice"] = c => EnqueueStopVoiceSpec(),
         ["screen_cover"] = c => EnqueueScreenCoverSpec(c.Arg(0, ScreenCoverPresetDBSO.DefaultPresetKey), c.Arg(1, "0.5s"), c.Arg(2, "")),
         ["screen_cover_clear"] = c => EnqueueScreenCoverClearSpec(c.Arg(0, "0.5s"), c.Arg(1, "")),
+        // 띠 — 화면 위아래의 검은 띠. 높이는 화면 높이에 대한 비(위 · 아래). 세우면 걷을 때까지 남는다(docs/PLAN_screen-cover.md §8)
+        ["screen_bars"] = c => EnqueueScreenBarsSpec(c.Arg(0, "0s"), Float(c, 1, ScreenBarsEffectController.DefaultHeight), Float(c, 2, ScreenBarsEffectController.DefaultHeight), c.Arg(3, "")),
+        ["screen_bars_clear"] = c => EnqueueScreenBarsClearSpec(c.Arg(0, "0s"), c.Arg(1, "")),
         // 대사창 초상 — 촬영소에 초상 인물을 세운다(CommandBridge.Portrait). 표정 · 몸짓은 슬롯 키 portrait에 보통 명령으로.
         ["portrait"] = c => EnqueuePortraitOpenSpec(c.Arg(0), c.Arg(1, "a"), c.Arg(2, "1")),
         ["portrait_close"] = c => EnqueuePortraitCloseSpec(),

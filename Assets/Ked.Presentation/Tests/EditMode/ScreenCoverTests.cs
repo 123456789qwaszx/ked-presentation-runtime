@@ -55,13 +55,14 @@ public class ScreenCoverTests
     // ── 리그 ─────────────────────────────────────────────────────
 
     [Test]
-    public void 덮개는_화면_효과의_맨_아래에_선다()
+    public void 덮개는_띠_바로_위_화면_효과의_아래쪽에_선다()
     {
         ScreenEffectRig rig = NewRig();
         RectTransform overlay = rig.Refs.ScreenOverlay_Root;
 
-        Assert.AreEqual("Cover_Image", overlay.GetChild(0).name, "덮개가 맨 아래 — 비네트 · 노이즈 · 플래시가 그 위에 얹힌다");
-        Assert.AreEqual("Vignette_Image", overlay.GetChild(1).name);
+        Assert.AreEqual("Bars_Graphic", overlay.GetChild(0).name, "띠가 맨 아래 — 덮으면 띠도 덮인다");
+        Assert.AreEqual("Cover_Image", overlay.GetChild(1).name, "덮개는 띠 위 — 비네트 · 노이즈 · 플래시가 그 위에 얹힌다");
+        Assert.AreEqual("Vignette_Image", overlay.GetChild(2).name);
         Assert.AreEqual("Flash_Image", overlay.GetChild(overlay.childCount - 1).name);
         Assert.IsNotNull(rig.Cover, "덮개 컨트롤러가 묶인다");
         Assert.AreSame(rig.Refs.Cover_Image, rig.Cover.GetComponent<Image>());
