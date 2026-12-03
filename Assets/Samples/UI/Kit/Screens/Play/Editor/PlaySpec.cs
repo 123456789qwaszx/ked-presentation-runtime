@@ -139,6 +139,11 @@ namespace Ked.Samples.UI.Editor
                 padding: 19f, radius: d.width * 0.5f - ring);
         }
 
+        // 초상의 창 — 대사창 그림(dialogue_box 1608×242를 1400×210에)의 테두리 안쪽. 그림에서 잰 값: 테두리 안쪽이 그림 px로 왼 · 오른 11,
+        // 아래 16(→ 9.6 · 13.9), 안쪽 귀의 반지름 약 34(→ 30). 위는 화면 밖(−1200)까지 — 초상이 대사창 위로 솟는다.
+        private static readonly Rect PortraitMaskRect = new(109.6f, -1200f, 1380.8f, 2040.1f);
+        private const float PortraitMaskRadius = 30f;
+
         private static void BuildDialogue(KedUIKit kit, UINode hud)
         {
             // 대사창 판(1600×900, 아래 가운데). 본체 프리셋의 줄·이름 자리는 이 판에 대한 비율이다.
@@ -160,6 +165,12 @@ namespace Ked.Samples.UI.Editor
 
             UINode box = kit.Node(frame, nameof(R.DialogueBox), 100, 644, 1400, 210);
             kit.Image(box, "dialogue_box");
+
+            // 초상의 창 — 대사창 그림의 안쪽(테두리 안) 모양으로 아래 · 옆을 자르고, 위로는 화면 밖까지 연다(초상의 머리는 대사창 위로 솟는다).
+            // 초상 칸은 처음 쓰일 때 이 창의 자식으로 선다(PlayDialogueBox). 창의 그림은 보이지 않는다 — UI Mask의 모양만 쓴다.
+            UINode portraitMask = kit.Node(frame, nameof(R.PortraitMask), PortraitMaskRect);
+            kit.Surface(portraitMask, Color.white, radius: PortraitMaskRadius);
+            portraitMask.Go.AddComponent<Mask>().showMaskGraphic = false;
 
             // 판 없는 대사의 가는 선 — 이름과 글 사이.
             UINode rule = kit.Node(frame, nameof(R.DialogueRule), 99, 684, 1382, 2);

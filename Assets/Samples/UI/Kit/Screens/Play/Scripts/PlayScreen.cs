@@ -62,6 +62,7 @@ namespace Ked.Samples.UI
 
             DialogueFrame,
             DialogueBox,
+            PortraitMask,
             SpeakerPlate,
             Speaker,
             DialogueText,
@@ -178,6 +179,7 @@ namespace Ked.Samples.UI
                 View.Rect(Refs.NextMarker) != null ? View.Rect(Refs.NextMarker).gameObject : null,
                 View.Rect(Refs.DialogueRule) != null ? View.Rect(Refs.DialogueRule).gameObject : null,
                 View.Rect(Refs.DialogueShade) != null ? View.Rect(Refs.DialogueShade).gameObject : null);
+            _dialogueBox.BindPortraitMask(View.Rect(Refs.PortraitMask));
 
             _optionsBox = new PlayOptionsBox(
                 View.Rect(Refs.OptionsRoot),

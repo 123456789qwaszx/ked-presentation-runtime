@@ -42,6 +42,12 @@ namespace Ked.Samples.UI
         private RawImage _portrait;
         private PlayPortraitCell _portraitCell;
 
+        // 초상의 창 — 대사창 안쪽 모양의 UI Mask(BindPortraitMask). 프리팹에 없으면 null이다(빌더로 다시 굽기 전):
+        // 그때 초상 칸은 전처럼 대사창 그림의 형제로 서고 잘리지 않는다.
+        private RectTransform _portraitMask;
+        private Mask _portraitMaskComponent;
+        private Graphic _portraitMaskGraphic;
+
         private bool _usesName = true;
         private bool _clearNameWhenHidden = true;
         private float _lineBaseSize;
@@ -202,11 +208,37 @@ namespace Ked.Samples.UI
             _portrait.enabled = true;
         }
 
+        /// <summary>
+        /// 초상의 창을 묶는다 — 초상 칸이 그 안에 서서 아래 · 옆이 대사창 모양으로 잘린다(위로는 솟는다). 칸을 세우기 전에 부른다.
+        /// null이면(옛 프리팹) 묶지 않는다.
+        /// </summary>
+        public void BindPortraitMask(RectTransform mask)
+        {
+            _portraitMask = mask;
+            _portraitMaskComponent = mask != null ? mask.GetComponent<Mask>() : null;
+            _portraitMaskGraphic = mask != null ? mask.GetComponent<Graphic>() : null;
+            ApplyPortraitMask();
+        }
+
+        // 창은 대사창 그림이 서는 틀(Box)에서만 자른다. 끌 때는 Mask와 그 그림을 함께 끈다 — 그림만 끄면 자식이 모두 가려지고,
+        // Mask만 끄면 그림(흰 면)이 보인다.
+        private void ApplyPortraitMask()
+        {
+            bool on = _frame == PlayDialogueFrame.Box;
+
+            if (_portraitMaskComponent != null)
+                _portraitMaskComponent.enabled = on;
+
+            if (_portraitMaskGraphic != null)
+                _portraitMaskGraphic.enabled = on;
+        }
+
         private void CreatePortraitCell()
         {
-            // 대사창 그림이 있으면 그 형제로, 바로 다음 순서에 선다 — 그림보다 위, 뒤의 형제(이름표 · 글자)보다 아래.
-            Transform parent = _box != null ? _box.transform.parent : _root;
-            int siblingIndex = _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
+            // 초상의 창이 있으면 그 안에 선다. 없으면 대사창 그림의 형제로, 바로 다음 순서에 선다 — 그림보다 위, 뒤의 형제(이름표 · 글자)보다 아래.
+            // 초상의 창도 대사창 그림 바로 다음 형제라 그리는 차례는 같다.
+            Transform parent = _portraitMask != null ? _portraitMask : _box != null ? _box.transform.parent : _root;
+            int siblingIndex = _portraitMask != null ? 0 : _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
 
             GameObject go = new("PortraitCell", typeof(RectTransform), typeof(RawImage), typeof(PlayPortraitCell));
             RectTransform rect = (RectTransform)go.transform;
@@ -257,6 +289,7 @@ namespace Ked.Samples.UI
 
             KedUIUtil.SetActive(_rule, frame == PlayDialogueFrame.Rule);
             KedUIUtil.SetActive(_shade, frame == PlayDialogueFrame.Rule);
+            ApplyPortraitMask();
 
             if (_name == null)
                 return;
