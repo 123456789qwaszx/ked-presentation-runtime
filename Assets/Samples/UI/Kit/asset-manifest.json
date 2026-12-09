@@ -30,11 +30,11 @@
       "width": 528,
       "height": 72,
       "role": "화자 이름표",
-      "imageType": "Simple",
+      "imageType": "Sliced",
       "border": [
+        32,
         0,
-        0,
-        0,
+        92,
         0
       ],
       "pixelsPerUnit": 100,

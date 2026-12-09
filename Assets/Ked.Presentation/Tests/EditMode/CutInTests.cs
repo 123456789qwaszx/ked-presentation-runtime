@@ -322,9 +322,10 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
-        public void 마스크는_판_아래_변으로_자르고_위로_연다()
+        public void 옆을_자르지_않으면_마스크는_판_아래_변으로만_자르고_위로_연다()
         {
             CutInPresetDBSO preset = CutInPresetDBSO.CreateDefault();
+            preset.clipSides = false;
 
             try
             {
@@ -340,13 +341,70 @@ namespace Ked.Presentation.Tests
                 // 위로 화면 밖까지 연다.
                 Assert.That(p1.y, Is.GreaterThan(1080f));
                 Assert.That(p2.y, Is.GreaterThan(1080f));
-                Assert.That(p0.x, Is.LessThan(-1920f), "옆은 자르지 않는다(기본)");
+                Assert.That(p0.x, Is.LessThan(-1920f), "옆은 자르지 않는다");
                 Assert.That(p3.x, Is.GreaterThan(1920f));
+
+                List<StageMaskLineSegment> outline = new();
+                preset.GetOutlineSegments(Vector2.zero, 1f, outline);
+                Assert.That(outline.Count, Is.EqualTo(1), "다시 그릴 외곽선은 아래 변 하나");
             }
             finally
             {
                 Object.DestroyImmediate(preset);
             }
         }
+
+        [Test]
+        public void 옆을_자르면_마스크의_아래_귀는_안쪽_아래_변과_안쪽_옆_변이_만나는_점이고_옆_변을_따라_위로_연다()
+        {
+            CutInPresetDBSO preset = CutInPresetDBSO.CreateDefault();
+
+            try
+            {
+                Assert.That(preset.clipSides, Is.True, "기본은 옆도 자른다(소유자 2026-12-04)");
+
+                Vector2 center = new(-640f, 50f);
+                const float scale = 1.2f;
+                float inset = preset.maskInsetPixels;
+
+                preset.GetCorners(center, scale, out Vector2 bl, out Vector2 tl, out Vector2 tr, out Vector2 br);
+                preset.GetMaskQuad(center, scale, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3);
+
+                Vector2 along = (br - bl).normalized;
+                Vector2 up = new(-along.y, along.x);
+                Vector2 leftDir = (tl - bl).normalized;
+                Vector2 leftIn = new(leftDir.y, -leftDir.x);
+                Vector2 rightDir = (tr - br).normalized;
+                Vector2 rightIn = new(-rightDir.y, rightDir.x);
+
+                // 아래 귀 — 아래 변에서도, 옆 변에서도 안쪽으로 inset만큼.
+                Assert.That(Vector2.Dot(p0 - bl, up), Is.EqualTo(inset).Within(1e-3f));
+                Assert.That(Vector2.Dot(p0 - bl, leftIn), Is.EqualTo(inset).Within(1e-3f));
+                Assert.That(Vector2.Dot(p3 - br, up), Is.EqualTo(inset).Within(1e-3f));
+                Assert.That(Vector2.Dot(p3 - br, rightIn), Is.EqualTo(inset).Within(1e-3f));
+
+                // 위 귀 — 옆 변의 기울기 그대로 화면 밖까지.
+                Assert.That(Cross((p1 - p0).normalized, leftDir), Is.EqualTo(0f).Within(1e-4f));
+                Assert.That(Cross((p2 - p3).normalized, rightDir), Is.EqualTo(0f).Within(1e-4f));
+                Assert.That(p1.y, Is.GreaterThan(1080f));
+                Assert.That(p2.y, Is.GreaterThan(1080f));
+
+                // 다시 그릴 외곽선 — 아래 · 왼쪽 · 오른쪽. 옆 선은 판 높이만큼, 외곽선 띠의 가운데.
+                List<StageMaskLineSegment> outline = new();
+                preset.GetOutlineSegments(center, scale, outline);
+                Assert.That(outline.Count, Is.EqualTo(3));
+
+                Assert.That(Vector2.Distance(outline[1].A, bl + leftIn * (inset * 0.5f)), Is.LessThan(1e-3f));
+                Assert.That(Vector2.Distance(outline[1].B, tl + leftIn * (inset * 0.5f)), Is.LessThan(1e-3f));
+                Assert.That(Vector2.Distance(outline[2].A, br + rightIn * (inset * 0.5f)), Is.LessThan(1e-3f));
+                Assert.That(Vector2.Distance(outline[2].B, tr + rightIn * (inset * 0.5f)), Is.LessThan(1e-3f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(preset);
+            }
+        }
+
+        private static float Cross(Vector2 a, Vector2 b) => a.x * b.y - a.y * b.x;
     }
 }

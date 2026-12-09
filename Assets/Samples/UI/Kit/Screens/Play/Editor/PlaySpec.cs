@@ -139,6 +139,11 @@ namespace Ked.Samples.UI.Editor
                 padding: 19f, radius: d.width * 0.5f - ring);
         }
 
+        // 초상의 창 — 대사창 그림(dialogue_box 1608×242를 1400×210에)의 테두리 안쪽. 그림에서 잰 값: 테두리 안쪽이 그림 px로 왼 · 오른 11,
+        // 아래 16(→ 9.6 · 13.9), 안쪽 귀의 반지름 약 34(→ 30). 위는 화면 밖(−1200)까지 — 초상이 대사창 위로 솟는다.
+        private static readonly Rect PortraitMaskRect = new(109.6f, -1200f, 1380.8f, 2040.1f);
+        private const float PortraitMaskRadius = 30f;
+
         private static void BuildDialogue(KedUIKit kit, UINode hud)
         {
             // 대사창 판(1600×900, 아래 가운데). 본체 프리셋의 줄·이름 자리는 이 판에 대한 비율이다.
@@ -161,19 +166,44 @@ namespace Ked.Samples.UI.Editor
             UINode box = kit.Node(frame, nameof(R.DialogueBox), 100, 644, 1400, 210);
             kit.Image(box, "dialogue_box");
 
+            // 초상의 창 — 대사창 그림의 안쪽(테두리 안) 모양으로 아래 · 옆을 자르고, 위로는 화면 밖까지 연다(초상의 머리는 대사창 위로 솟는다).
+            // 초상 칸은 처음 쓰일 때 이 창의 자식으로 선다(PlayDialogueBox). 창의 그림은 보이지 않는다 — UI Mask의 모양만 쓴다.
+            UINode portraitMask = kit.Node(frame, nameof(R.PortraitMask), PortraitMaskRect);
+            kit.Surface(portraitMask, Color.white, radius: PortraitMaskRadius);
+            portraitMask.Go.AddComponent<Mask>().showMaskGraphic = false;
+
             // 판 없는 대사의 가는 선 — 이름과 글 사이.
             UINode rule = kit.Node(frame, nameof(R.DialogueRule), 99, 684, 1382, 2);
             kit.Solid(rule, KedColors.WithAlpha(KedColors.White, 0.4f));
             rule.Go.SetActive(false);
 
+            // 이름표 — 9분할(양 끝의 기운 변 · 오른쪽 무늬는 그대로, 가운데만 늘어난다). 그림의 높이를 판 높이에 맞춘 배율로 그려
+            // 양 끝이 세로와 같은 비율로 선다 — 긴 이름이면 대사창(PlayDialogueBox)이 판을 오른쪽으로 늘린다.
             UINode plate = kit.Node(frame, nameof(R.SpeakerPlate), 130, 605, 332, 58);
-            kit.Image(plate, "speaker_nameplate");
+            int plateSourceHeight = kit.SourceHeight("speaker_nameplate");
+            kit.Image(plate, "speaker_nameplate", ppuMultiplier: plateSourceHeight > 0 ? plateSourceHeight / 58f : 1f);
 
             UINode speaker = kit.Node(frame, nameof(R.Speaker), 156, 610, 250, 40);
             kit.Text(speaker, "", 26, KedColors.Navy, TextAlignmentOptions.Center, bold: true);
 
-            UINode line = kit.Node(frame, nameof(R.DialogueText), 156, 693, 1230, 106);
+            // 줄의 창 — 줄 글자의 부모. 줄을 칸에 맞추는 배치(fitLineToBox)에서는 재생 중에 배치의 칸이 되어 넘친 글을 자르고(RectMask2D),
+            // 아니면 판을 꽉 채우고 자르지 않는다(줄 글자의 자리는 판에서 잰 것과 같다). 스크롤 표시 둘도 여기에 선다 — PlayLineScroll이 자리를 잡는다.
+            UINode lineViewport = kit.Fill(frame, nameof(R.DialogueTextViewport));
+            lineViewport.Go.AddComponent<RectMask2D>().enabled = false;
+
+            UINode line = kit.Node(lineViewport, nameof(R.DialogueText), 156, 693, 1230, 106);
             kit.Text(line, "", 27, KedColors.Navy, TextAlignmentOptions.TopLeft, wrap: true, lineSpacing: 18f);
+
+            // 가는 막대 — 넘쳐 스크롤할 때만. 글의 오른쪽에 비워 둔 폭에 선다.
+            UINode thumb = kit.Node(lineViewport, nameof(R.DialogueScrollThumb), 1382, 693, 4, 40);
+            kit.Surface(thumb, KedColors.WithAlpha(KedColors.Navy, 0.4f), radius: 2f);
+            thumb.Go.SetActive(false);
+
+            // 아래 더 있음 — 열린 글이 창 아래로 이어질 때. 막대 아래의 작은 꺾쇠(v).
+            UINode more = kit.Node(lineViewport, nameof(R.DialogueMoreMarker), 1380, 790, 14, 9);
+            MoreChevronBar(kit, more, "MoreLeft", new Rect(1379.5f, 793.25f, 9f, 2.5f), -40f);
+            MoreChevronBar(kit, more, "MoreRight", new Rect(1385.5f, 793.25f, 9f, 2.5f), 40f);
+            more.Go.SetActive(false);
 
             UINode marker = kit.Node(frame, nameof(R.NextMarker), 1415, 795, 26, 26);
             kit.Image(marker, "next_marker", preserveAspect: true);
@@ -184,6 +214,22 @@ namespace Ked.Samples.UI.Editor
             kit.Surface(hintPlate, KedColors.Dim, radius: 15f);
             UINode hint = kit.Node(hintPlate, nameof(R.AdvanceHint), 1406, 860, 144, 30);
             kit.Text(hint, "Space  다음", 15, KedColors.White, TextAlignmentOptions.Center);
+
+            // 줄의 창에서 입력을 받는 막 — 넘쳐 스크롤할 때만 켜진다(휠 · 끌기. 끌지 않은 클릭은 진행으로 넘긴다 — PlayLineScroll).
+            // 대사창 판은 입력을 받지 않으므로(CanvasGroup.blocksRaycasts 끔) 이 막만 그 설정을 따르지 않는다. 보이지 않는다.
+            // 자리는 재생 중에 줄의 창에 맞춘다. 맨 뒤 형제라 판의 다른 것보다 먼저 눌린다.
+            UINode lineInput = kit.Fill(frame, nameof(R.DialogueTextInput));
+            kit.Clear(lineInput, raycast: true);
+            lineInput.Go.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            lineInput.Go.SetActive(false);
+        }
+
+        // 꺾쇠의 한 획 — 가운데 고정, 기울기는 도(+ 반시계).
+        private static void MoreChevronBar(KedUIKit kit, UINode parent, string name, Rect design, float degrees)
+        {
+            UINode bar = kit.Node(parent, name, design, UIAnchor.Center);
+            kit.Solid(bar, KedColors.Navy);
+            bar.Rect.localEulerAngles = new Vector3(0f, 0f, degrees);
         }
 
         // 쌓이는 글이 서는 칸 — 화면 폭 · 높이의 비. 위에서부터 아래로 찬다.

@@ -110,6 +110,7 @@ namespace Ked.Samples.UI
         private static PlayDialogueLayout ToLayout(DialogueSurfaceLayoutPresetDBSO.Entry entry) => new()
         {
             frame = (PlayDialogueFrame)(int)entry.frame,
+            fitLine = entry.fitLineToBox,
 
             overrideBoxColor = entry.overrideBoxColor,
             boxColor = entry.boxColor,

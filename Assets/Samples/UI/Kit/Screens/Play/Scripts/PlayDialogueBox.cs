@@ -20,6 +20,11 @@ namespace Ked.Samples.UI
         private static readonly Vector2 PlatePadMin = new(26f, 13f);
         private static readonly Vector2 PlatePadMax = new(56f, 5f);
 
+        // 이름표가 늘어나는 상한 — 판 전체 폭이 대사창 그림 폭의 이 비율까지. 그보다 긴 이름은 글자를 줄인다.
+        private const float PlateMaxWidthOfBox = 0.5f;
+        // 대사창 그림이 없을 때의 상한(시안 px — 대사창 그림 1400의 절반).
+        private const float PlateMaxWidthFallback = 700f;
+
         private readonly RectTransform _root;
         private readonly CanvasGroup _group;
         private readonly Image _box;
@@ -37,10 +42,25 @@ namespace Ked.Samples.UI
         private RawImage _portrait;
         private PlayPortraitCell _portraitCell;
 
+        // 초상의 창 — 대사창 안쪽 모양의 UI Mask(BindPortraitMask). 프리팹에 없으면 null이다(빌더로 다시 굽기 전):
+        // 그때 초상 칸은 전처럼 대사창 그림의 형제로 서고 잘리지 않는다.
+        private RectTransform _portraitMask;
+        private Mask _portraitMaskComponent;
+        private Graphic _portraitMaskGraphic;
+
+        // 줄의 창과 스크롤(BindLineScroll). 프리팹에 없으면 null이다(빌더로 다시 굽기 전): 줄은 전처럼 배치의 칸에 서고 넘치면 밖에 그려진다.
+        private RectTransform _lineViewport;
+        private PlayLineScroll _lineScroll;
+        // 이 줄의 배치가 줄을 칸에 맞추라고 했고, 맞출 창이 있다.
+        private bool _fitLine;
+
         private bool _usesName = true;
         private bool _clearNameWhenHidden = true;
         private float _lineBaseSize;
         private float _nameBaseSize;
+
+        // 배치가 정한 이름 칸의 오른쪽 위 변(offsetMax). 긴 이름은 여기서부터 오른쪽으로 늘리고, 줄마다 여기로 돌아온다.
+        private Vector2 _nameBaseOffsetMax;
         private float _textScale = 1f;
         private float _opacity = 1f;
 
@@ -83,6 +103,7 @@ namespace Ked.Samples.UI
             // 레이아웃을 받기 전에는 프리팹의 글자 크기가 기준이다.
             _lineBaseSize = line != null ? line.fontSize : 0f;
             _nameBaseSize = name != null ? name.fontSize : 0f;
+            _nameBaseOffsetMax = name != null ? name.rectTransform.offsetMax : Vector2.zero;
         }
 
         public RectTransform Root => _root;
@@ -148,6 +169,7 @@ namespace Ked.Samples.UI
 
             _line.text = text ?? string.Empty;
             _line.maxVisibleCharacters = hideCharacters ? 0 : int.MaxValue;
+            FitLine();
             _line.ForceMeshUpdate();
 
             if (_name == null)
@@ -159,6 +181,7 @@ namespace Ked.Samples.UI
             {
                 _name.text = characterName ?? string.Empty;
                 SetNameVisible(true);
+                FitNameToText();
                 return;
             }
 
@@ -192,11 +215,54 @@ namespace Ked.Samples.UI
             _portrait.enabled = true;
         }
 
+        /// <summary>
+        /// 줄의 창과 스크롤을 묶는다 — 배치가 줄을 칸에 맞추라고 하면(fitLine) 글자를 줄이고, 그래도 넘치면 창 안에서 스크롤한다(PlayLineScroll).
+        /// 줄 글자가 창의 자식이 아니면(옛 프리팹) 묶지 않는다. advance는 끌지 않은 클릭을 넘길 곳(진행 영역)이다.
+        /// </summary>
+        public void BindLineScroll(RectTransform viewport, RectTransform input, RectTransform thumb, RectTransform more, GameObject advance)
+        {
+            if (viewport == null || input == null || _line == null || _line.rectTransform.parent != viewport)
+                return;
+
+            if (!input.TryGetComponent(out PlayLineScroll scroll))
+                scroll = input.gameObject.AddComponent<PlayLineScroll>();
+
+            _lineViewport = viewport;
+            _lineScroll = scroll;
+            _lineScroll.Bind(viewport, _line, thumb, more, advance);
+        }
+
+        /// <summary>
+        /// 초상의 창을 묶는다 — 초상 칸이 그 안에 서서 아래 · 옆이 대사창 모양으로 잘린다(위로는 솟는다). 칸을 세우기 전에 부른다.
+        /// null이면(옛 프리팹) 묶지 않는다.
+        /// </summary>
+        public void BindPortraitMask(RectTransform mask)
+        {
+            _portraitMask = mask;
+            _portraitMaskComponent = mask != null ? mask.GetComponent<Mask>() : null;
+            _portraitMaskGraphic = mask != null ? mask.GetComponent<Graphic>() : null;
+            ApplyPortraitMask();
+        }
+
+        // 창은 대사창 그림이 서는 틀(Box)에서만 자른다. 끌 때는 Mask와 그 그림을 함께 끈다 — 그림만 끄면 자식이 모두 가려지고,
+        // Mask만 끄면 그림(흰 면)이 보인다.
+        private void ApplyPortraitMask()
+        {
+            bool on = _frame == PlayDialogueFrame.Box;
+
+            if (_portraitMaskComponent != null)
+                _portraitMaskComponent.enabled = on;
+
+            if (_portraitMaskGraphic != null)
+                _portraitMaskGraphic.enabled = on;
+        }
+
         private void CreatePortraitCell()
         {
-            // 대사창 그림이 있으면 그 형제로, 바로 다음 순서에 선다 — 그림보다 위, 뒤의 형제(이름표 · 글자)보다 아래.
-            Transform parent = _box != null ? _box.transform.parent : _root;
-            int siblingIndex = _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
+            // 초상의 창이 있으면 그 안에 선다. 없으면 대사창 그림의 형제로, 바로 다음 순서에 선다 — 그림보다 위, 뒤의 형제(이름표 · 글자)보다 아래.
+            // 초상의 창도 대사창 그림 바로 다음 형제라 그리는 차례는 같다.
+            Transform parent = _portraitMask != null ? _portraitMask : _box != null ? _box.transform.parent : _root;
+            int siblingIndex = _portraitMask != null ? 0 : _box != null ? _box.transform.GetSiblingIndex() + 1 : 0;
 
             GameObject go = new("PortraitCell", typeof(RectTransform), typeof(RawImage), typeof(PlayPortraitCell));
             RectTransform rect = (RectTransform)go.transform;
@@ -232,6 +298,9 @@ namespace Ked.Samples.UI
             _group.alpha = visible ? 1f : 0f;
             _group.interactable = false;
             _group.blocksRaycasts = false;
+
+            if (_lineScroll != null)
+                _lineScroll.SetShown(visible);
         }
 
         #endregion
@@ -247,6 +316,7 @@ namespace Ked.Samples.UI
 
             KedUIUtil.SetActive(_rule, frame == PlayDialogueFrame.Rule);
             KedUIUtil.SetActive(_shade, frame == PlayDialogueFrame.Rule);
+            ApplyPortraitMask();
 
             if (_name == null)
                 return;
@@ -268,13 +338,25 @@ namespace Ked.Samples.UI
 
         private void ApplyLineLayout(in PlayDialogueLayout layout)
         {
-            RectTransform rect = _line.rectTransform;
+            // 줄을 칸에 맞추는 배치면 배치의 칸은 줄의 창이 받고, 글자의 자리는 창 안에서 PlayLineScroll이 잡는다(FitLine — 글을 넣을 때).
+            // 아니면 창은 판을 꽉 채우고 자르지 않으며 글자가 배치의 칸에 선다 — 지금까지와 같다.
+            _fitLine = layout.fitLine && _lineScroll != null;
 
-            rect.anchorMin = layout.lineAnchorMin;
-            rect.anchorMax = layout.lineAnchorMax;
-            rect.pivot = layout.linePivot;
-            rect.anchoredPosition = layout.lineAnchoredPosition;
-            rect.sizeDelta = layout.lineSizeDelta;
+            if (_lineViewport != null)
+            {
+                if (_fitLine)
+                    PlaceRect(_lineViewport, layout.lineAnchorMin, layout.lineAnchorMax, layout.linePivot, layout.lineAnchoredPosition, layout.lineSizeDelta);
+                else
+                    FillLineViewport();
+            }
+
+            if (!_fitLine)
+            {
+                if (_lineScroll != null)
+                    _lineScroll.Release();
+
+                PlaceRect(_line.rectTransform, layout.lineAnchorMin, layout.lineAnchorMax, layout.linePivot, layout.lineAnchoredPosition, layout.lineSizeDelta);
+            }
 
             _line.alignment = layout.lineAlignment;
             _line.lineSpacing = layout.lineSpacing;
@@ -282,6 +364,26 @@ namespace Ked.Samples.UI
             _line.margin = layout.lineMargin;
             _line.overflowMode = layout.lineOverflowMode;
             _line.textWrappingMode = layout.lineTextWrappingMode;
+        }
+
+        private static void PlaceRect(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPosition, Vector2 sizeDelta)
+        {
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = pivot;
+            rect.anchoredPosition = anchoredPosition;
+            rect.sizeDelta = sizeDelta;
+        }
+
+        // 줄의 창을 판 전체로 — 자르지 않을 때. 줄 글자의 자리가 판에서 잰 것과 같아진다.
+        private void FillLineViewport()
+            => PlaceRect(_lineViewport, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+        // 줄을 칸에 맞춘다(배치가 켰을 때) — 글자를 줄이고, 그래도 넘치면 창 안에서 스크롤한다. 글 · 글자 크기가 바뀔 때마다 부른다.
+        private void FitLine()
+        {
+            if (_fitLine && _line != null)
+                _lineScroll.Fit(_lineBaseSize * _textScale);
         }
 
         private void ApplyNameLayout(in PlayDialogueLayout layout)
@@ -310,6 +412,7 @@ namespace Ked.Samples.UI
             _name.overflowMode = layout.nameOverflowMode;
             _name.textWrappingMode = layout.nameTextWrappingMode;
 
+            _nameBaseOffsetMax = rect.offsetMax;
             FitPlateToName(rect);
         }
 
@@ -320,6 +423,53 @@ namespace Ked.Samples.UI
 
             if (_name != null)
                 _name.fontSize = _nameBaseSize * _textScale;
+
+            FitLine();
+            FitNameToText();
+        }
+
+        /// <summary>
+        /// 이름 칸과 이름표를 이름의 길이에 맞춘다. 배치가 정한 칸에 들어가면 그대로, 넘치면 칸을 오른쪽으로 늘린다(왼쪽 끝은 그대로).
+        /// 늘린 판이 상한(대사창 그림 폭의 절반)에 닿으면 칸은 거기서 멈추고 글자를 줄인다. 이름이 바뀔 때마다 배치의 칸 · 글자 크기에서 다시 잰다.
+        /// </summary>
+        private void FitNameToText()
+        {
+            if (_name == null || !_usesName)
+                return;
+
+            RectTransform rect = _name.rectTransform;
+            rect.offsetMax = _nameBaseOffsetMax;
+            _name.fontSize = _nameBaseSize * _textScale;
+
+            string text = _name.text;
+
+            if (!string.IsNullOrEmpty(text))
+            {
+                float baseWidth = rect.rect.width;
+                float margin = _name.margin.x + _name.margin.z;
+                float textWidth = _name.GetPreferredValues(text, float.PositiveInfinity, float.PositiveInfinity).x;
+                float needed = textWidth + margin;
+
+                if (needed > baseWidth)
+                {
+                    float maxWidth = Mathf.Max(baseWidth, MaxPlateWidth() - PlatePadMin.x - PlatePadMax.x);
+                    float width = Mathf.Min(needed, maxWidth);
+
+                    rect.offsetMax = _nameBaseOffsetMax + new Vector2(width - baseWidth, 0f);
+
+                    if (needed > width && textWidth > 0f)
+                        _name.fontSize *= Mathf.Max(0f, width - margin) / textWidth;
+                }
+            }
+
+            FitPlateToName(rect);
+        }
+
+        // 이름표 판 전체 폭의 상한.
+        private float MaxPlateWidth()
+        {
+            float boxWidth = _box != null ? _box.rectTransform.rect.width : 0f;
+            return boxWidth > 0f ? boxWidth * PlateMaxWidthOfBox : PlateMaxWidthFallback;
         }
 
         // 이름표 판은 이름 글자와 같은 앵커·자리에 두고 시안의 여백만큼 넓힌다.
@@ -336,6 +486,15 @@ namespace Ked.Samples.UI
 
             _plate.offsetMin -= PlatePadMin;
             _plate.offsetMax += PlatePadMax;
+
+            // 9분할 그림은 그림의 높이가 판 높이에 맞는 배율로 그린다 — 양 끝(기운 변 · 무늬)이 찌그러지지 않는다.
+            if (_plateImage != null && _plateImage.type == Image.Type.Sliced && _plateImage.sprite != null)
+            {
+                float height = _plate.rect.height;
+
+                if (height > 0f)
+                    _plateImage.pixelsPerUnitMultiplier = _plateImage.sprite.rect.height / height;
+            }
         }
 
         private void SetNameVisible(bool visible)
@@ -410,6 +569,9 @@ namespace Ked.Samples.UI
     {
         // 틀. 기본은 대사창 그림과 이름표 판이다.
         public PlayDialogueFrame frame;
+
+        // 줄을 칸에 맞춘다 — 글자를 줄이고(하한까지), 그래도 넘치면 칸 안에서 스크롤한다(PlayLineScroll). 대사창 그림이 있는 배치에서 켠다.
+        public bool fitLine;
 
         // 박스 그림 · 줄 글자의 색. override가 꺼져 있으면 건드리지 않는다(프리팹 · 테마의 색).
         public bool overrideBoxColor;

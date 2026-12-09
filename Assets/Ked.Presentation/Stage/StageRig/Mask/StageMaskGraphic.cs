@@ -43,10 +43,8 @@ public sealed class StageMaskGraphic : Graphic
     [Header("Custom Quad")]
     [SerializeField] private Vector2[] _customQuad = new Vector2[4];
 
-    // 네 점의 테두리 선 — 모양의 변이 아니라 따로 받은 선 하나(컷인 판 아래 외곽선). 런타임 상태라 직렬화하지 않는다.
-    private Vector2 _customQuadEdgeA;
-    private Vector2 _customQuadEdgeB;
-    private bool _hasCustomQuadEdge;
+    // 네 점의 테두리 선 — 모양의 변이 아니라 따로 받은 선들(컷인 판의 아래 · 옆 외곽선). 런타임 상태라 직렬화하지 않는다.
+    private readonly List<StageMaskLineSegment> _customQuadEdges = new();
 
     // 네 점의 네 변을 모두 테두리로 그린다(큰 카드 — 네 변이 화면 안에 있다). 런타임 상태라 직렬화하지 않는다.
     private bool _customQuadOutline;
@@ -381,7 +379,7 @@ public sealed class StageMaskGraphic : Graphic
         _customQuad[2] = p2;
         _customQuad[3] = p3;
 
-        _hasCustomQuadEdge = false;
+        _customQuadEdges.Clear();
         _customQuadOutline = false;
         _customQuadVersion++;
 
@@ -389,12 +387,17 @@ public sealed class StageMaskGraphic : Graphic
         SetVerticesDirty();
     }
 
-    /// <summary>네 점의 테두리 선 하나(로컬 px) — SetCustomQuad 뒤에 부른다. 네 점의 변은 화면 밖까지 뻗어 테두리로 그리지 않는다.</summary>
-    public void SetCustomQuadEdge(Vector2 a, Vector2 b)
+    /// <summary>네 점의 테두리 선들(로컬 px) — SetCustomQuad 뒤에 부른다. 앞의 선들을 바꾼다. 네 점의 변은 화면 밖까지 뻗어 테두리로 그리지 않는다.</summary>
+    public void SetCustomQuadEdges(IReadOnlyList<StageMaskLineSegment> edges)
     {
-        _customQuadEdgeA = a;
-        _customQuadEdgeB = b;
-        _hasCustomQuadEdge = true;
+        _customQuadEdges.Clear();
+
+        if (edges != null)
+        {
+            for (int i = 0; i < edges.Count; i++)
+                _customQuadEdges.Add(edges[i]);
+        }
+
         _customQuadVersion++;
     }
 
@@ -537,7 +540,7 @@ public sealed class StageMaskGraphic : Graphic
             return;
         }
 
-        // 네 점 — 네 변 모두(큰 카드)이거나, 따로 받은 선 하나만(없으면 그리지 않는다).
+        // 네 점 — 네 변 모두(큰 카드)이거나, 따로 받은 선들만(없으면 그리지 않는다).
         if (_kind == StageMaskKind.CustomQuad)
         {
             if (_customQuadOutline && TryGetQuadPoints(out Vector2 q0, out Vector2 q1, out Vector2 q2, out Vector2 q3))
@@ -549,8 +552,11 @@ public sealed class StageMaskGraphic : Graphic
                 return;
             }
 
-            if (_hasCustomQuadEdge)
-                results.Add(new StageMaskLineSegment(_customQuadEdgeA + ShapeOffsetPixels, _customQuadEdgeB + ShapeOffsetPixels));
+            for (int i = 0; i < _customQuadEdges.Count; i++)
+            {
+                StageMaskLineSegment edge = _customQuadEdges[i];
+                results.Add(new StageMaskLineSegment(edge.A + ShapeOffsetPixels, edge.B + ShapeOffsetPixels));
+            }
 
             return;
         }
