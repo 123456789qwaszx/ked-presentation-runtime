@@ -14,14 +14,14 @@ namespace UnityEngine
     }
 }
 
-// 진짜는 YarnLineBoundary.cs에 있고 Yarn.Unity를 참조한다. 모양만 같게 둔다.
-public readonly struct YarnLineMeta
+// 진짜는 LineBoundary.cs에 있고 그 파일은 구운 줄(EpisodeLine)을 참조한다. 모양만 같게 둔다.
+public readonly struct LineMeta
 {
     public readonly string lineId;
     public readonly string charName;
     public readonly string rawText;
 
-    public YarnLineMeta(string lineId, string charName, string rawText)
+    public LineMeta(string lineId, string charName, string rawText)
     {
         this.lineId = lineId;
         this.charName = charName;
