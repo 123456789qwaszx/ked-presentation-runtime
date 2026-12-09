@@ -26,7 +26,7 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 
 재생할 것은 **스토리 폴더**가 정한다 — 하이어라키 `[VNAppBootstrap]`(`SampleBootstrap`)의 **Story Folder**(기본 `Assets/Dialogue/Story`)에 든
 `*.progression.json`이 모두 챕터 카드로 서고, 타이틀의 **[처음부터]**가 그 카드 화면을 연다. [ked-story-director](https://github.com/123456789qwaszx/ked-story-director)가 낸
-`exported/`(챕터 JSON과 Yarn)를 그 폴더에 넣으면 된다. 이 저장소에는 대본이 들어 있지 않다 — 폴더가 비어 있으면 시작할 때 알리고 아무것도 세우지 않는다.
+`exported/`(챕터 JSON과 Yarn)를 그 폴더에 넣으면 된다 — 연출을 Story Tools로 붙이면 Yarn은 Story Tools가 넣는다([아래](#툴로-만든-것을-유니티에서-보기)). 이 저장소에는 대본이 들어 있지 않다 — 폴더가 비어 있으면 시작할 때 알리고 아무것도 세우지 않는다.
 
 장면 경계마다 확정해 저장하고, 슬롯 저장·불러오기와 백로그 줄에서 갈라지기가 있다.
 
@@ -35,10 +35,49 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 | `Space` | 다음 대사 |
 | `좌/우 Ctrl` (누르는 동안) | 빨리 넘기기 |
 | `R` | 한 줄 되감기 |
+| `T` | 지금 줄 다시 — 이 줄을 처음부터 다시 본다 |
 | `A` | 자동 진행 토글 |
 | `S` | 빠르게 토글 |
+| `D` | 느리게 — 누를 때마다 보통 → 0.5 → 0.25 → 보통 |
 | `F1` | 화면 지점 덧그림 — `place`에 적는 값의 격자(Shift+F1 이름 있는 지점). 개발용 — 에디터에서만 |
 | `F2` | 인물 표지 — 초점 · 슬롯의 자리 · 마우스 자리에 초점을 두는 `place` 값. 개발용 — 에디터에서만 |
+
+## 툴로 만든 것을 유니티에서 보기
+
+작가 · 연출가 · 애니메이터의 툴 셋([ked-story-director](https://github.com/123456789qwaszx/ked-story-director) ·
+[ked-story-tools](https://github.com/123456789qwaszx/ked-story-tools) · [ked-motion-tool-characterRig](https://github.com/123456789qwaszx/ked-motion-tool-characterRig))은
+저장할 때마다 이 프로젝트의 파일을 다시 쓴다 — 연출가와 애니메이터도 이 씬을 열어 결과를 본다. 툴은
+[ked-launcher](https://github.com/123456789qwaszx/ked-launcher)로 받고, 툴 쪽에서 처음 한 번 잇는 법은 그 안내서
+([GUIDE.md](https://github.com/123456789qwaszx/ked-launcher/blob/main/docs/GUIDE.md))에 있다. 여기는 유니티 쪽이다.
+
+| 툴 | 쓰는 것 | 이 프로젝트의 자리 |
+|---|---|---|
+| Story Director | 챕터 JSON(`*.progression.json`) | `Assets/Dialogue/Story/<이야기>/` — 설정의 「내보내기」에서 진행 JSON의 복제할 폴더로 고른다 |
+| Story Tools | 게임용 대본(`.yarn` — 작가의 대사와 연출을 합친 것) | 같은 폴더 — 「이야기 잇기…」의 게임 폴더로 고른다 |
+| Character Rig | `motions.json` · `emojis.json` | `Assets/` 안(보통 `Assets/Dialogue/`) — 「게임 파일 자리…」에서 고르고, 아래의 칸에 꽂는다 |
+
+`[VNAppBootstrap]`(`SampleBootstrap`)의 칸:
+
+| 칸 | 넣을 것 |
+|---|---|
+| 스토리 › **Story Folder** | 기본 `Assets/Dialogue/Story` 그대로. 하위 폴더까지 훑으므로 이야기마다 폴더를 둔다. 바꾸더라도 `Assets/Dialogue` 안에 둔다 — 대본(`.yarn`)은 `Assets/Dialogue`(하위 폴더 포함)에서만 찾는다 |
+| 작가 자산 › **Motions Json** | Character Rig가 쓰는 모션 파일. 비우면 에디터에서만 `Assets/Dialogue/motions.json`을 시작할 때 한 번 읽는다 — **재생 중에 다시 읽는 것은 꽂은 파일뿐이다** |
+| 작가 자산 › **More Motions Json** | 모션 파일이 여럿일 때 더한다. 같은 이름이 두 파일에 있으면 콘솔에 오류를 남기고 앞의 것을 쓴다 |
+| 작가 자산 › **Emojis Json** | Character Rig가 쓰는 이모지 파일. 비우면 Motions Json과 같은 식으로 `Assets/Dialogue/emojis.json`을 한 번 읽는다 |
+| 작가 자산 › **Replay Line When Author Assets Change** | 켜 둔다(기본) — 파일이 바뀌면 지금 줄을 다시 튼다. 끄면 다시 읽기만 하고 `T` · `R`로 직접 다시 본다 |
+
+칸을 고쳤으면 씬을 저장한다. 이모지의 그림은 `Resources/Emojis/<키>`에서 찾는다 — 키는 Character Rig에서 고른 PNG의 이름(확장자 없이)이다.
+그 PNG를 `Resources/Emojis/` 폴더(예: `Assets/Samples/Content/Resources/Emojis/`)에 넣고 Texture Type을 **Sprite (2D and UI)** 로 둔다.
+
+재생하는 동안(에디터):
+
+- 툴에서 저장하면 0.5초 안에 그 파일을 다시 들이고 **지금 줄을 처음부터 다시 튼다**(`T`와 같은 일). 툴을 만지는 동안 유니티 창이 뒤에 있어도
+  재생은 돈다 — 에디터 재생 동안만 Run In Background를 켠다.
+- 다시 읽는 것은 재생을 시작할 때 있던 대본 파일과 꽂은 모션 · 이모지 파일이다. 새 장면 · 챕터 파일이 생겼거나 챕터 JSON이 바뀌었으면 재생을
+  멈췄다 다시 켠다(시작할 때 폴더를 훑는다).
+- 읽지 못한 파일(툴이 쓰는 도중 · 잘못된 꼴)은 콘솔에 까닭을 남기고 옛것을 그대로 쓴다 — 파일이 다시 바뀌면 다시 읽는다.
+- 게임용 대본(`.yarn`)은 손으로 고치지 않는다 — 대사는 Story Director에서, 연출은 Story Tools에서 고친다. 손으로 고치면 Story Tools가 알리고
+  합치기를 멈춘다(「덮어쓰기」로 다시 합치면 손으로 고친 것은 사라진다).
 
 ## 둘러볼 곳
 
