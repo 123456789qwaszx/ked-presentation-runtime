@@ -446,7 +446,7 @@ public partial class SampleBootstrap
             _dialogueAdvanceDispatcher,
             _motions,
             _emojis,
-            DialogueFolder);
+            ReadsProjectFolder ? _gameFolder : DialogueFolder);
     }
 
     // 개발 도구(IPlaybackToolHook) — 녹화기 등. 하네스처럼 조립 루트가 안쪽 부품을 넘긴다.
@@ -474,6 +474,7 @@ public partial class SampleBootstrap
     }
 
     // ── 작가 자산 — TextAsset이 정본이다(빌드에서도 읽힌다). 안 꽂혀 있으면 에디터에서만 옛 경로의 파일을 읽는다 ──
+    // 프로젝트 폴더를 읽는 길이면 꽂힌 것을 보지 않고 디스크의 game/에서 읽는다(SampleBootstrap.Project.cs).
 
     // 읽기 함수 둘은 "다 읽었는가"를 돌려준다. 못 읽은 파일(깨진 JSON · 빈 문서)은 오류를 남기고 0개로 둔다.
     //   시작할 때 — 돌려준 값을 보지 않는다. 읽힌 만큼으로 돈다.
@@ -481,6 +482,9 @@ public partial class SampleBootstrap
 
     private bool TryLoadMotions(out MotionLibrary motions)
     {
+        if (ReadsProjectFolder)
+            return TryReadProjectMotions(out motions);
+
         bool allRead = TryLoadFirstMotions(out motions);
 
         // 더 읽을 파일 — 꽂은 차례대로 더한다. 겹친 이름은 MotionLibrary.With가 소리 낸다.
@@ -530,6 +534,9 @@ public partial class SampleBootstrap
 
     private bool TryLoadEmojis(out EmojiLibrary emojis)
     {
+        if (ReadsProjectFolder)
+            return TryReadProjectEmojis(out emojis);
+
         if (emojisJson != null)
             return TryParseEmojis(emojisJson.text, emojisJson.name, out emojis);
 
@@ -620,6 +627,10 @@ public partial class SampleBootstrap
     {
         // 조립이 서지 않았으면(진행 데이터가 없어 Awake가 일찍 끝남) 넘길 곳이 없다.
         if (_commandBridge == null)
+            return;
+
+        // 프로젝트 폴더를 읽는 길은 꽂힌 에셋을 쓰지 않는다 — 살피지 않는다. 그 길의 다시 읽기는 아직 없다(docs/PLAN_player.md §7.1의 3번).
+        if (ReadsProjectFolder)
             return;
 
         if (Time.unscaledTime < _nextAuthorAssetWatchTime)

@@ -169,12 +169,25 @@ KedPlayer.exe --project <프로젝트 폴더> [--story <이야기>] [--line <줄
 
 | | 일 | 상태 | 정한 것 |
 |---|---|---|---|
-| 1 | 창 설정 | 지었다(12-10) — 소유자 확인 전 | 프로젝트 설정 넷: 창 모드(`fullscreenMode: 3`) · 크기 조절(`resizableWindow: 1`) · 창 뒤에서도 돈다(`runInBackground: 1`) · 처음 창 크기 1280 × 720(`defaultScreenWidth` · `Height` — 전에는 1024 × 768). 코드는 건드리지 않았다. "프로젝트 설정은 바꾸지 않는다"(`PLAN_author-asset-reload.md` 2단계, 11-29)는 이 계획(§7.1)이 뒤집었다 — 에디터 재생 동안만 켜던 코드(`KeepPlayingBehindOtherWindows` · `RestoreRunInBackground`)는 이제 하는 일이 없다. 다시 읽기를 옮기는 3번에서 함께 걷는다 |
-| 2 | 프로젝트 폴더를 읽는 길 하나 | 설계 제안 — 소유자 확인 전 | |
+| 1 | 창 설정 | **끝**(12-10 — 소유자가 빌드해 확인) | 프로젝트 설정 넷: 창 모드(`fullscreenMode: 3`) · 크기 조절(`resizableWindow: 1`) · 창 뒤에서도 돈다(`runInBackground: 1`) · 처음 창 크기 1280 × 720(`defaultScreenWidth` · `Height` — 전에는 1024 × 768). 코드는 건드리지 않았다. "프로젝트 설정은 바꾸지 않는다"(`PLAN_author-asset-reload.md` 2단계, 11-29)는 이 계획(§7.1)이 뒤집었다 — 에디터 재생 동안만 켜던 코드(`KeepPlayingBehindOtherWindows` · `RestoreRunInBackground`)는 이제 하는 일이 없다. 다시 읽기를 옮기는 3번에서 함께 걷는다 |
+| 2 | 프로젝트 폴더를 읽는 길 하나 | 지었다(12-10) — 소유자 확인 전 | 아래 "2번에서 정한 것" |
 | 3 | 다시 읽기(에디터 · 빌드) | | |
 | 4 | 알림(화면 · 기록 파일) | | |
 | 5 | 줄로 가기(`--story` · `--line` · 요청 파일) | | |
 | 6 | 진행 JSON · 새 장면 다시 훑기 | | |
+
+**2번에서 정한 것**(소유자 12-10 — ①은 직접, ② ~ ④는 추천에 맡김)
+
+- **읽는 길은 조립 루트가 쥔다.** 부분 파일 하나(`SampleBootstrap.Project.cs`)를 더했다 — 새 클래스 · 층은 없다. `Awake`의 첫 일로 폴더를 한 번 정하고(`TryResolveProjectFolder`), 지금 읽는 함수 넷(`CollectStoryChapters` · `CollectDialogueScripts` · `TryLoadMotions` · `TryLoadEmojis`)이 맨 위에서 그것만 보고 갈린다. 그 뒤(`ProgressionContentLoader` · `ScriptCatalog` · `MotionLibrary` · `EmojiLibrary`)는 지금의 길과 같다.
+- ① **인자가 칸을 이긴다** — `--project <폴더>`가 있으면 그것, 없으면 씬의 칸(Project Folder), 둘 다 비면 지금의 길.
+- ② **상대 경로는 `Application.dataPath`의 부모에서 잰다** — 에디터는 유니티 프로젝트의 뿌리, 빌드는 실행 파일이 있는 폴더. 커밋하는 씬의 칸은 비워 둔다.
+- ③ **저장은 프로젝트마다 따로** — `<저장 뿌리>/saves-project/<폴더 이름>-<경로에서 만든 여덟 글자>`. 견본의 저장(`saves-story`)과 섞이지 않는다. 폴더를 옮기거나 이름을 바꾸면 다른 프로젝트로 본다.
+- ④ **시험 폴더는 저장소 뿌리의 `sample-project/`** — `Assets/Dialogue`의 견본을 `game/` 꼴로 옮긴 것(두 벌이다 — 한쪽만 고치면 갈린다). `Assets` 밖이라 유니티가 들이지 않는다. 몸짓 `hop`을 `story/realtest/realtest.motions.json`으로 떼어 `*.motions.json`을 읽는지 본다.
+- **`game/`에서 읽는 것**(하위 폴더까지 · 자리 순): `*.progression.json` 전부 · `*.yarn` 전부 · `game/motions.json`에 이어 `*.motions.json` 전부 · `game/emojis.json`. 모션 · 이모지 파일은 없어도 0개로 돈다.
+- **폴더를 받았는데 `game/`이 없으면 세우지 않는다** — 견본으로 넘어가지 않는다(자기 것을 보고 있다고 믿게 하지 않는다). 지금은 로그에만 남는다(빌드는 `Player.log`) — 화면에 내는 것은 4번.
+- 대본 에셋을 원문에서 짓는 일을 임포터에서 떼었다(`DialogueScriptAsset.FromSource` — 임포터와 디스크의 길이 함께 쓴다). 챕터를 싣는 쪽은 `TextAsset` 대신 이름과 글(`ChapterSource`)을 받는다 — 에셋의 길도 글로 바꿔 같은 함수로 들어간다.
+- 이 길의 다시 읽기는 아직 없다(3번) — 프로젝트 폴더를 읽는 동안에는 에디터의 살피기(`WatchAuthorAssets`)도 쉰다.
+- 보았으나 건드리지 않은 것: 챕터를 하나도 찾지 못해 멈출 때(`TryBootstrapProgressionData`)는 입력 폴러를 끄지 않는다(화면 캔버스가 없어 멈출 때는 끈다). 실제로 무슨 일이 나는지는 재현하지 않았다 — 4번(알림)에서 그 경로를 지날 때 본다.
 
 알아 둘 것(1번): 유니티의 플레이어는 창의 상태(전체 화면인가 · 크기)를 PC에 기억한다(Windows 레지스트리 `HKCU\Software\DefaultCompany\ked-presentation-runtime`의 `Screenmanager …`). P0의 빌드를 전체 화면으로 켠 PC에서는 새 빌드도 전체 화면으로 뜰 수 있다 — Alt+Enter를 한 번 누르면 창이 되고 그 뒤로는 창으로 기억한다.
 

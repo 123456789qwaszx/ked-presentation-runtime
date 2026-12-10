@@ -1,0 +1,24 @@
+{
+  "ChapterId": "real_test",
+  "DisplayName": "실영상 시험",
+  "StartEpisodeId": "Mirage_Tavern",
+  "Stats": [],
+  "Nodes": [
+    {
+      "EpisodeId": "Mirage_Tavern",
+      "Title": "실영상 시험",
+      "IndexText": "",
+      "DialogueEntryId": "Mirage_Tavern",
+      "VisibleConditions": [],
+      "UnlockConditions": [],
+      "NextOptions": [],
+      "EventKey": "",
+      "SceneId": "실영상 시험",
+      "DesignerNote": "",
+      "Position": {
+        "X": 0,
+        "Y": 0
+      }
+    }
+  ]
+}
