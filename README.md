@@ -102,10 +102,10 @@ KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야
 | 자리 | 켜질 때마다 실행 파일의 경로를 `%LOCALAPPDATA%\Ked\programs\player.txt`에 적는다 — 툴이 읽어 플레이어를 켠다 |
 
 - **유니티 에디터의 재생도 같은 길로 읽는다** — `[VNAppBootstrap]`의 **Project Folder** 칸에 폴더를 적는다(예: `sample-project`).
-  칸을 비우면 위의 절에 적은 대로 `Assets/Dialogue`를 읽는다. 명령줄의 `--project`가 칸을 이긴다.
-- **플레이어를 지을 때는 Project Folder 칸을 비운다.** 채운 채 지으면 그 상대 경로를 실행 파일 폴더에서 찾아 켜자마자 서지 못한다.
+  칸을 비우면 위의 절에 적은 대로 `Assets/Dialogue`를 읽는다. 빌드한 플레이어는 이 칸을 보지 않는다.
 - 세이브와 설정은 PC에 남는다 — 세이브는 `%USERPROFILE%\AppData\LocalLow\Ked\KedPlayer\`(에디터의 재생도 같은 곳), 설정은 레지스트리 `HKCU\Software\Ked\KedPlayer`.
-- `--project` 없이 켜면 안에 구운 견본(빌드용 목록 — 컴포넌트 메뉴의 `Story/폴더의 챕터 · 대본을 목록에 굽기`)을 튼다.
+- `--project` 없이 켜면 실행 파일 곁의 견본 프로젝트(`sample-project/` — 릴리스의 묶음에 함께 든다)를 튼다. 곁에 견본이 없으면 "프로젝트를 주지 않았다"고 알리고 서지 않는다. 플레이어는 유니티 에셋의 이야기를 읽지 않는다 — 프로젝트 폴더만 읽는다.
+- **릴리스의 묶음**은 메뉴 `Ked/Player/릴리스 묶음 만들기`가 낸다 — 빌드 → 견본 프로젝트를 곁에 → zip → `release.json`(`Builds/Player/`). 판 번호는 Player Settings의 Version이다. **깨끗한 사본에서 짓는다** — `Resources` 폴더의 것은 모두 빌드에 들어가므로, Assets에 Git에 없는 파일이 있으면 메뉴가 알리고 멈춘다. 차례는 [`docs/PLAN_player.md`](docs/PLAN_player.md) §5.4.
 - PowerShell에서는 `.\KedPlayer.exe --project "<절대 경로>"`로 켠다.
 
 ## 둘러볼 곳

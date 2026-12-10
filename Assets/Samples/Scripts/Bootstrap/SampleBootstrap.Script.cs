@@ -4,9 +4,8 @@ using UnityEngine;
 
 // 대본 — 대본 에셋(.yarn 하나 = 장면 하나 — DialogueScriptImporter가 들인다)의 목록을 에피소드 재생기에 넘긴다
 // (docs/PLAN_runtime-owns-script.md 4단계).
-//   에디터는 대본 폴더(Assets/Dialogue)를 훑고, 빌드는 구워 둔 목록(Dialogue Scripts)을 쓴다 — 스토리 챕터와 같은 길이다.
-//   프로젝트 폴더를 읽는 길이면 디스크의 game/에서 .yarn을 읽어 같은 대본 에셋으로 짓는다(SampleBootstrap.Project.cs).
-//   목록은 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터 · 대본을 목록에 굽기'가 채운다(SampleBootstrap.cs).
+//   프로젝트 폴더를 읽는 길이면 디스크의 game/에서 .yarn을 읽어 대본 에셋으로 짓는다(SampleBootstrap.Project.cs) — 빌드한 플레이어는 이 길뿐이다.
+//   에디터의 재생이 Project Folder를 비웠으면 대본 폴더(Assets/Dialogue)의 대본 에셋을 훑는다 — 스토리 챕터와 같은 길이다.
 //   파일은 처음 필요할 때 장면마다 굽는다(ScriptCatalog).
 //   재생 중에 파일이 바뀌면 그 파일만 다시 굽고 지금 줄을 다시 튼다 — 작가 자산 다시 읽기와 같은 길이다(아래 "대본 다시 굽기").
 public partial class SampleBootstrap
@@ -28,7 +27,7 @@ public partial class SampleBootstrap
         if (_scripts.FileCount == 0)
             Debug.LogError(ReadsProjectFolder
                 ? $"{ScriptTag} 대본이 하나도 없다 — '{_gameFolder}'(하위 폴더 포함)에 .yarn이 없다."
-                : $"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueScriptAsset.DialogueFolder})에 .yarn을 두거나, 빌드는 목록을 굽는다.");
+                : $"{ScriptTag} 대본이 하나도 없다 — 대본 폴더({DialogueScriptAsset.DialogueFolder})에 .yarn을 둔다.");
         else
             Debug.Log($"{ScriptTag} 대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개 — 장면을 열 때 그 파일을 굽는다.");
 
@@ -40,7 +39,7 @@ public partial class SampleBootstrap
 
     // 대본 에셋. 프로젝트 폴더를 읽는 길이면 디스크의 game/에서 읽어 짓는다(SampleBootstrap.Project.cs).
     // 아니면 대본 폴더다 — 에디터에서는 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
-    // 빌드에는 AssetDatabase가 없다 — 구워 둔 목록(dialogueScripts)을 쓴다.
+    // 빌드한 플레이어는 여기까지 오지 않는다 — 프로젝트 폴더만 읽는다.
     private IReadOnlyList<DialogueScriptAsset> CollectDialogueScripts()
     {
         if (ReadsProjectFolder)
@@ -50,9 +49,9 @@ public partial class SampleBootstrap
         if (TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> found, out _dialogueScriptPaths))
             return found;
 
-        Debug.LogWarning($"{ScriptTag} 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다 — 구워 둔 목록(Dialogue Scripts)을 쓴다.");
+        Debug.LogWarning($"{ScriptTag} 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다.");
 #endif
-        return dialogueScripts ?? Array.Empty<DialogueScriptAsset>();
+        return Array.Empty<DialogueScriptAsset>();
     }
 
     // ── 대본 다시 굽기 ──────────────────────────────────────────────────────

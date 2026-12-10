@@ -65,30 +65,23 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private PlayerNotices _notices;
 
     [Header("프로젝트 폴더 — 유니티 바깥의 폴더를 읽는다")]
-    [Tooltip("프로젝트 폴더. 적으면 그 안의 game/을 디스크에서 읽는다 — 진행 JSON(*.progression.json) · 대본(.yarn) · 모션(motions.json · *.motions.json) · 이모지(emojis.json). " +
-             "아래의 스토리 폴더 · 구워 둔 목록 · 작가 자산 칸은 쓰지 않는다. 에디터의 재생과 빌드한 플레이어가 같은 길로 읽는다.\n" +
-             "명령줄의 --project <폴더>가 있으면 그것이 이 칸을 이긴다.\n" +
-             "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다 — 빌드에서는 실행 파일이 있는 폴더에서.\n" +
-             "비우면 지금과 같다(Assets/Dialogue · 구워 둔 목록). docs/PLAN_player.md")]
+    [Tooltip("에디터의 재생이 읽을 프로젝트 폴더. 적으면 그 안의 game/을 디스크에서 읽는다 — 진행 JSON(*.progression.json) · 대본(.yarn) · 모션(motions.json · *.motions.json) · 이모지(emojis.json). " +
+             "아래의 스토리 폴더 · 작가 자산 칸은 쓰지 않는다. 빌드한 플레이어와 같은 길로 읽는다.\n" +
+             "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다.\n" +
+             "비우면 유니티 에셋을 읽는다(Assets/Dialogue).\n" +
+             "빌드한 플레이어는 이 칸을 보지 않는다 — 명령줄의 --project <폴더>, 없으면 실행 파일 곁의 sample-project. docs/PLAN_player.md §5.1")]
     [SerializeField] private string projectFolder = "";
 
     [Tooltip("오류 · 예외를 화면에도 띄운다(F3으로 닫는다) — 빌드한 플레이어에는 콘솔이 없다. " +
              "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/player.log)은 이 칸과 상관없이 적는다.")]
     [SerializeField] private bool showProblemsOnScreen = true;
 
-    [Header("스토리 — 폴더의 챕터를 카드로")]
+    [Header("스토리 — 폴더의 챕터를 카드로 (에디터의 재생 · Project Folder를 비웠을 때)")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
              "*.progression.json을 모두 모아 챕터 카드로 세운다 — 파일을 넣고 빼기만 하면 된다. 카드 순서는 ChapterId 순.\n" +
-             "대본(.yarn)은 대본 폴더(Assets/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.")]
+             "대본(.yarn)은 대본 폴더(Assets/Dialogue) 아래에 둔다 — 에디터 재생을 시작할 때 그 폴더를 굽는다.\n" +
+             "빌드한 플레이어는 유니티 에셋의 이야기를 읽지 않는다 — 프로젝트 폴더만 읽는다.")]
     [SerializeField] private string storyFolder = "Assets/Dialogue/Story";
-
-    [Tooltip("빌드에서 쓰는 챕터 목록 — 빌드는 폴더를 훑지 못한다. 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터 · 대본을 목록에 굽기'가 채운다. " +
-             "에디터에서는 폴더가 있으면 이 목록을 보지 않는다.")]
-    [SerializeField] private TextAsset[] storyChapters = Array.Empty<TextAsset>();
-
-    [Tooltip("빌드에서 쓰는 대본 목록(.yarn 하나 = 대본 에셋 하나) — 빌드는 폴더를 훑지 못한다. 위와 같은 메뉴가 대본 폴더(Assets/Dialogue)에서 채운다. " +
-             "에디터에서는 폴더가 있으면 이 목록을 보지 않는다.")]
-    [SerializeField] private DialogueScriptAsset[] dialogueScripts = Array.Empty<DialogueScriptAsset>();
 
     [Header("무대")]
     [Tooltip("연출 무대(배경·인물·화면 효과). 씬의 무대 캔버스에 놓인 PresentationUIRoot. " +
@@ -209,8 +202,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 빌드한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(SampleBootstrap.Project.cs).
         WritePlayerLocation();
 
-        // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더(명령줄 · 씬의 칸)인가, 지금의 길인가(SampleBootstrap.Project.cs).
-        // 폴더를 받았는데 읽을 수 없으면 아무것도 세우지 않는다 — 견본으로 넘어가지 않는다.
+        // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더인가, 유니티 에셋(에디터의 재생만)인가(SampleBootstrap.Project.cs).
+        // 폴더를 읽을 수 없으면 아무것도 세우지 않는다 — 다른 것으로 넘어가지 않는다.
         if (!TryResolveProjectFolder())
         {
             StopWithoutAssembly();
@@ -352,8 +345,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     }
 
     // 챕터 JSON. 프로젝트 폴더를 읽는 길이면 디스크의 game/에서 읽는다(SampleBootstrap.Project.cs).
-    // 아니면 스토리 폴더다 — 에디터에서는 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
-    // 빌드에는 AssetDatabase가 없다 — 구워 둔 목록(storyChapters)을 쓴다.
+    // 아니면 스토리 폴더다(에디터의 재생만) — 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
+    // 빌드한 플레이어는 여기까지 오지 않는다 — 프로젝트 폴더를 정하지 못하면 서지 않는다(TryResolveProjectFolder).
     private IReadOnlyList<ChapterSource> CollectStoryChapters()
     {
         if (ReadsProjectFolder)
@@ -369,9 +362,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         if (TryFindStoryChaptersInFolder(out List<TextAsset> found))
             return ToChapterSources(found);
 
-        Debug.LogWarning($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다 — 구워 둔 목록(Story Chapters)을 쓴다.");
+        Debug.LogWarning($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다.");
 #endif
-        return ToChapterSources(storyChapters);
+        return new List<ChapterSource>();
     }
 
     // 에셋(TextAsset)의 이름과 글을 꺼낸다 — 싣는 쪽(ProgressionContentLoader)은 글만 받는다. 빈 칸은 뺀다.
@@ -417,47 +410,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         }
 
         return true;
-    }
-
-    // 빌드용 목록 둘을 채운다 — 스토리 폴더의 챕터, 대본 폴더의 대본.
-    // 대본은 모두 구워 본다 — 굽지 못한 에피소드 · 파일의 문제 · 파일을 넘는 줄 ID의 겹침을 콘솔에 적는다(이름의 겹침은 목록을 만들 때).
-    // 폴더가 없거나 비었으면 아무것도 덮어쓰지 않는다 — 구워 둔 목록을 빈 목록으로 지우지 않는다.
-    [ContextMenu("Story/폴더의 챕터 · 대본을 목록에 굽기 (빌드용)")]
-    private void BakeStoryChapters()
-    {
-        if (!TryFindStoryChaptersInFolder(out List<TextAsset> found))
-        {
-            Debug.LogError($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다 — 굽지 않았다(목록은 그대로).");
-            return;
-        }
-
-        if (found.Count == 0)
-        {
-            Debug.LogError($"[스토리] 스토리 폴더 '{storyFolder}'에 챕터(*{ProgressionFileSuffix})가 없다 — 굽지 않았다(목록은 그대로).");
-            return;
-        }
-
-        if (!TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> scripts, out _))
-        {
-            Debug.LogError($"[대본] 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'가 프로젝트에 없다 — 굽지 않았다(목록은 그대로).");
-            return;
-        }
-
-        if (scripts.Count == 0)
-        {
-            Debug.LogError($"[대본] 대본 폴더 '{DialogueScriptAsset.DialogueFolder}'에 대본(.yarn)이 없다 — 굽지 않았다(목록은 그대로).");
-            return;
-        }
-
-        UnityEditor.Undo.RecordObject(this, "Bake story chapters and scripts");
-        storyChapters = found.ToArray();
-        dialogueScripts = scripts.ToArray();
-        UnityEditor.EditorUtility.SetDirty(this);
-
-        int problems = new ScriptCatalog(scripts).CheckAll().Count;
-
-        Debug.Log($"[스토리] '{storyFolder}'의 챕터 {found.Count}개 · '{DialogueScriptAsset.DialogueFolder}'의 대본 {scripts.Count}개를 목록에 구웠다" +
-                  (problems > 0 ? $" — 대본의 문제 {problems}건(위의 경고)." : " — 대본은 모두 구웠다.") + " 씬을 저장할 것.");
     }
 #endif
 

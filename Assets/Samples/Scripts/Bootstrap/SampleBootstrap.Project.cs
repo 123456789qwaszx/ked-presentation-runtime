@@ -9,8 +9,10 @@ using UnityEngine;
 // (docs/PLAN_player.md §4 · §5 · §7의 P1).
 //
 //   폴더는 시작할 때 한 번 정한다(TryResolveProjectFolder — Awake의 첫 일):
-//     명령줄의 --project <폴더>가 있으면 그것, 없으면 씬의 칸(Project Folder).
-//     둘 다 비면 지금의 길이다(Assets/Dialogue · 구워 둔 목록) — 이 파일의 읽는 함수는 아무도 부르지 않는다.
+//     빌드한 플레이어   명령줄의 --project <폴더>. 없으면 실행 파일 곁의 견본(sample-project) — 그것도 없으면 알리고 서지 않는다.
+//                      유니티 에셋의 이야기는 읽지 않는다(구워 둔 것이 없다).
+//     에디터의 재생     명령줄이 없으니 씬의 칸(Project Folder). 비면 유니티 에셋을 읽는다(Assets/Dialogue) —
+//                      그때는 이 파일의 읽는 함수를 아무도 부르지 않는다.
 //   폴더를 읽는 동안 그 폴더의 잠금 파일(player.lock)을 쥔다 — 프로젝트마다 하나이고, 툴이 켜져 있음을 안다(TryHoldProjectLock).
 //   빌드한 플레이어는 켜질 때마다 제 실행 파일의 자리를 PC의 한 곳에 적는다 — 툴이 그것을 읽어 플레이어를 켠다(WritePlayerLocation).
 //   에디터의 재생과 빌드한 플레이어가 이 길 하나를 함께 쓴다 — 그래서 이 파일에는 에디터 전용 코드(UnityEditor)가 없다.
@@ -34,6 +36,9 @@ public partial class SampleBootstrap
     private const string ProjectTag = "[프로젝트]";
 
     private const string ProjectArgument = "--project";
+
+    // 빌드한 플레이어가 --project 없이 켜졌을 때 트는 견본 — 실행 파일 곁의 폴더(릴리스의 묶음에 함께 든다 — docs/PLAN_player.md §5.4).
+    private const string BundledSampleFolderName = "sample-project";
     private const string GameFolderName = "game";
     private const string LockFileName = "player.lock";
 
@@ -118,19 +123,42 @@ public partial class SampleBootstrap
     #region 폴더 정하기
 
     /// <summary>
-    /// 프로젝트 폴더를 정한다. 명령줄이 씬의 칸을 이긴다 — 켜는 쪽(런처 · 툴)이 그때 고른 것이다.
-    /// 폴더를 받지 않았으면 true(지금의 길). 받았는데 읽을 수 없으면 false — 견본으로 넘어가지 않는다
-    /// (자기 것을 보고 있다고 믿게 하지 않는다).
+    /// 프로젝트 폴더를 정한다(docs/PLAN_player.md §5.1). 명령줄의 --project가 먼저다 — 켜는 쪽(런처 · 툴)이 그때 고른 것이다.
+    ///
+    ///   빌드한 플레이어   --project가 없으면 실행 파일 곁의 견본(sample-project)을 튼다. 견본도 없으면 false —
+    ///                    "프로젝트를 주지 않았다"고 알린다. 씬의 칸은 보지 않는다(짓는 사람이 칸을 비웠는지에 기대지 않는다).
+    ///   에디터의 재생     씬의 칸(Project Folder). 비면 true — 유니티 에셋을 읽는다(Assets/Dialogue).
+    ///
+    /// 폴더를 받았는데 읽을 수 없으면 false — 견본으로 넘어가지 않는다(자기 것을 보고 있다고 믿게 하지 않는다).
     /// </summary>
     private bool TryResolveProjectFolder()
     {
         string given = ReadCommandLineArgument(ProjectArgument);
 
         if (string.IsNullOrEmpty(given))
-            given = (projectFolder ?? "").Trim();
+        {
+            if (Application.isEditor)
+            {
+                given = (projectFolder ?? "").Trim();
 
-        if (given.Length == 0)
-            return true;
+                if (given.Length == 0)
+                    return true;
+            }
+            else
+            {
+                // 상대 경로의 규칙 그대로다 — 실행 파일이 있는 폴더에서 잰다(ToAbsolutePath).
+                given = BundledSampleFolderName;
+
+                if (!Directory.Exists(Path.Combine(ToAbsolutePath(given), GameFolderName)))
+                {
+                    Debug.LogError(
+                        $"{ProjectTag} 프로젝트를 주지 않았다 — 세우지 않는다. " +
+                        $"런처나 툴의 「재생」으로 켜거나, 명령줄에서 KedPlayer.exe {ProjectArgument} <프로젝트 폴더>로 켠다. " +
+                        $"(실행 파일 곁에 견본 '{BundledSampleFolderName}'도 없다)");
+                    return false;
+                }
+            }
+        }
 
         string project;
 
@@ -150,7 +178,9 @@ public partial class SampleBootstrap
         {
             Debug.LogError(
                 $"{ProjectTag} 프로젝트 폴더 '{project}'에 {GameFolderName} 폴더가 없다 — 세우지 않는다. " +
-                $"명령줄의 {ProjectArgument}나 SampleBootstrap의 Project Folder를 고친다.");
+                (Application.isEditor
+                    ? "SampleBootstrap의 Project Folder를 고친다."
+                    : $"명령줄의 {ProjectArgument}를 고친다."));
             return false;
         }
 

@@ -819,10 +819,6 @@ MonoBehaviour:
   projectFolder: sample-project
   showProblemsOnScreen: 1
   storyFolder: Assets/Dialogue/Story
-  storyChapters:
-  - {fileID: 4900000, guid: 4b72838b7c0dd944f8c7db43560718c8, type: 3}
-  dialogueScripts:
-  - {fileID: -5778774168322874575, guid: 5ba7166f95307b44babb0ad21a5c1599, type: 3}
   stage: {fileID: 1739354825}
   audioSystem: {fileID: 32255926}
   speakerPolicyDb: {fileID: 11400000, guid: b3c354f8ae9671f47880c5bb9b74e4f9, type: 2}
