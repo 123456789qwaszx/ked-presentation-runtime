@@ -80,6 +80,7 @@ sample-project/
 - 자리는 모두 프로젝트 안의 상대 경로다 — PC마다 정할 것이 없다. `runtime.target.json`은 보통 PC마다의 파일이지만 여기서는 상대 경로라 함께 올렸다(툴이 프로젝트를 스스로 알게 되면 걷는다 — `docs/PLAN_player.md` §7.4의 4).
 - 원고의 짜임: 에피소드 여덟 · 선택지 간선 둘(`camp_02` → `camp_03`) · 스탯 `trust` · 조건 「trust 1 이상」 · 분기 카드 둘(`dune_bazaar_01_tunnel_aside` — 조건 없음, `dune_bazaar_01_camp_2_tip` — 조건 있음).
 - 들름(`<<detour>>`)은 대사 층에서 그 줄 바로 앞에 선다. 연출 층에서는 들름과 그 줄 사이에 그 줄의 명령이 있다.
+- 원고 · `exported/` · 지문(`exported/.delivered.json` · `staging/.composed.json`)은 툴이 적은 그대로 올린다(12-10에 Director와 Story Tools로 열어 저장한 것이다). 스탯의 표시 이름은 Director에 없어 키(`trust`)가 그대로 보인다.
 - 몸짓의 저작본(Character Rig)은 이 프로젝트에 없다 — `game/gestures.motions.json`은 게임 파일만 실었다.
 
 ## 읽히는 법

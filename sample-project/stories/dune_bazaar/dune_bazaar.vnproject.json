@@ -119,28 +119,6 @@
           "auto": true
         }
       ],
-      "sceneNotes": [
-        {
-          "sceneId": "bazaar",
-          "name": "모래 시장의 거리",
-          "text": "마루와 다인이 저녁 장에 낼 수레를 기다린다"
-        },
-        {
-          "sceneId": "camp",
-          "name": "상회의 천막 안",
-          "text": "서리 대장이 수레 없이 돌아온다"
-        },
-        {
-          "sceneId": "tunnel",
-          "name": "굴 지름길 — 서리의 이야기 속",
-          "text": "하나 남은 길목을 약탈자가 차지했다"
-        },
-        {
-          "sceneId": "camp_2",
-          "name": "상회의 천막 안",
-          "text": "통행세 이야기와 마루의 고집"
-        }
-      ],
       "conditions": [
         {
           "label": "trust 1 이상",
@@ -163,6 +141,28 @@
         {
           "text": "대장에게 직접 묻는다",
           "index": "20"
+        }
+      ],
+      "sceneNotes": [
+        {
+          "sceneId": "bazaar",
+          "name": "모래 시장의 거리",
+          "text": "마루와 다인이 저녁 장에 낼 수레를 기다린다"
+        },
+        {
+          "sceneId": "camp",
+          "name": "상회의 천막 안",
+          "text": "서리 대장이 수레 없이 돌아온다"
+        },
+        {
+          "sceneId": "tunnel",
+          "name": "굴 지름길 — 서리의 이야기 속",
+          "text": "하나 남은 길목을 약탈자가 차지했다"
+        },
+        {
+          "sceneId": "camp_2",
+          "name": "상회의 천막 안",
+          "text": "통행세 이야기와 마루의 고집"
         }
       ]
     }

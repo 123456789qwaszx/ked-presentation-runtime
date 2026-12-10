@@ -5,7 +5,7 @@
   "Stats": [
     {
       "Key": "trust",
-      "DisplayName": "여행자의 믿음",
+      "DisplayName": "trust",
       "Type": "Number",
       "Initial": 0,
       "Minimum": 0,
@@ -199,8 +199,8 @@
       "EventKey": "",
       "SceneId": "camp_2",
       "Position": {
-        "X": 0,
-        "Y": 520
+        "X": 4560,
+        "Y": 0
       }
     },
     {
@@ -214,8 +214,8 @@
       "EventKey": "",
       "SceneId": "camp_2",
       "Position": {
-        "X": 760,
-        "Y": 520
+        "X": 5320,
+        "Y": 0
       }
     }
   ]

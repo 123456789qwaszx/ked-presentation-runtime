@@ -9,7 +9,12 @@
       "name": "dune_bazaar_01_bazaar_01",
       "layout": {
         "x": 0,
-        "y": 0
+        "y": 0,
+        "width": 320,
+        "writingHeight": 430,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -119,15 +124,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_bazaar_01",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_42zwpavt",
       "kind": "dialogue",
       "name": "dune_bazaar_01_bazaar_02",
       "layout": {
-        "x": 760,
-        "y": 0
+        "x": 0,
+        "y": 669,
+        "width": 320,
+        "writingHeight": 388,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -223,15 +238,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_bazaar_02",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_flb7hza9",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_01",
       "layout": {
-        "x": 1520,
-        "y": 0
+        "x": 104,
+        "y": 1294,
+        "width": 320,
+        "writingHeight": 241,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -311,15 +336,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_camp_01",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_ef0z4daf",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_02",
       "layout": {
-        "x": 2280,
-        "y": 0
+        "x": 0,
+        "y": 1772,
+        "width": 320,
+        "writingHeight": 409,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -407,15 +442,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_camp_02",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_x1p3sl2j",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_03",
       "layout": {
-        "x": 3040,
-        "y": 0
+        "x": 265.38,
+        "y": 2514.19,
+        "width": 320,
+        "writingHeight": 577,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -551,15 +596,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_camp_03",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_69e2x415",
       "kind": "dialogue",
       "name": "dune_bazaar_01_tunnel_01",
       "layout": {
-        "x": 3800,
-        "y": 0
+        "x": 358.89,
+        "y": 3327.33,
+        "width": 320,
+        "writingHeight": 241,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -636,15 +691,25 @@
           "lineId": "db01_058",
           "detour": "nd_cqqlcnr3"
         }
-      ]
+      ],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_cqqlcnr3",
       "kind": "dialogue",
       "name": "dune_bazaar_01_tunnel_aside",
       "layout": {
-        "x": 4180,
-        "y": 420
+        "x": 768.89,
+        "y": 3327.33,
+        "width": 320,
+        "writingHeight": 160,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -675,17 +740,27 @@
           }
         ]
       },
-      "title": "무너진 쪽의 틈",
       "branchCard": true,
-      "lines": []
+      "title": "무너진 쪽의 틈",
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_yoaj7fz8",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_2_01",
       "layout": {
-        "x": 4560,
-        "y": 0
+        "x": 667.27,
+        "y": 4026.42,
+        "width": 320,
+        "writingHeight": 598,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -813,15 +888,25 @@
         ]
       },
       "episodeMark": "dune_bazaar_01_camp_2_01",
-      "lines": []
+      "lines": [],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_a79j1kcj",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_2_02",
       "layout": {
-        "x": 5320,
-        "y": 0
+        "x": 113.71,
+        "y": 4856.48,
+        "width": 320,
+        "writingHeight": 430,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -946,15 +1031,25 @@
           "lineId": "db01_087",
           "detour": "nd_0ic43hyg"
         }
-      ]
+      ],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     },
     {
       "id": "nd_0ic43hyg",
       "kind": "dialogue",
       "name": "dune_bazaar_01_camp_2_tip",
       "layout": {
-        "x": 5700,
-        "y": 420
+        "x": 523.71,
+        "y": 4856.48,
+        "width": 320,
+        "writingHeight": 160,
+        "fitHeight": true,
+        "pinnedToBase": true,
+        "pinnedWidthOnly": true
       },
       "script": {
         "primaryLocale": "ko-KR",
@@ -985,8 +1080,8 @@
           }
         ]
       },
-      "title": "여행자의 귀띔",
       "branchCard": true,
+      "title": "여행자의 귀띔",
       "lines": [
         {
           "lineId": "db01_b01",
@@ -1000,7 +1095,12 @@
         {
           "kind": "endIf"
         }
-      ]
+      ],
+      "writerBase": {
+        "font": "",
+        "size": 15,
+        "lineSpacing": 140
+      }
     }
   ]
 }
