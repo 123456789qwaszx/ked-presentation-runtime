@@ -488,7 +488,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             _progressionDriver,
             _scenarioDef,
             _saveCoordinator,
-            _runtime.Memory);
+            _runtime.Memory,
+            _episodeScriptRunner);
 
         // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);

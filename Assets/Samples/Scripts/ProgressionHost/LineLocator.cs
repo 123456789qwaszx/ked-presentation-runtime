@@ -14,8 +14,11 @@ public sealed class LinePlace
     /// <summary>장면 루트에서 그 줄의 에피소드까지의 길(장면 안의 간선). 루트의 줄이면 비어 있다.</summary>
     public List<ScenePathStep> Path;
 
-    /// <summary>그 줄에 닿는 길에 조건이 붙은 에피소드가 있다 — 스탯에 따라 그 줄이 돌지 않을 수 있다.</summary>
-    public bool BehindCondition;
+    /// <summary>
+    /// 그 줄에 닿는 길 위의 조건이 붙은 에피소드 — 그 줄의 에피소드와, 거기까지 들르는 에피소드 가운데 조건이 있는 것.
+    /// 줄로 가기는 미리 보기라 이것들의 조건을 맞은 것으로 치고 연다(EpisodeScriptRunner.OpenConditions). 없으면 비어 있다.
+    /// </summary>
+    public List<EpisodeScript> ConditionedEpisodes;
 }
 
 /// <summary>
@@ -56,10 +59,10 @@ public static class LineLocator
         {
             foreach (EpisodeNode node in chapter.Nodes)
             {
-                bool behindCondition = false;
+                List<EpisodeScript> conditioned = new();
                 HashSet<string> visited = new(StringComparer.Ordinal);
 
-                if (!Reaches(scripts, node.DialogueEntryId, owner.Name, visited, ref behindCondition))
+                if (!Reaches(scripts, node.DialogueEntryId, owner.Name, visited, conditioned))
                     continue;
 
                 // ③ 장면 루트에서 그 노드까지
@@ -74,7 +77,7 @@ public static class LineLocator
                     Chapter = chapter,
                     SceneRootEpisodeId = rootEpisodeId,
                     Path = path,
-                    BehindCondition = behindCondition,
+                    ConditionedEpisodes = conditioned,
                 };
 
                 why = null;
@@ -87,13 +90,13 @@ public static class LineLocator
     }
 
     // from 에피소드를 틀면 target 에피소드가 도는가 — 같은 것이거나 들름으로 닿는다.
-    // 닿는 길 위의 에피소드에 조건이 붙어 있으면 behindCondition을 켠다.
+    // 닿는 길 위의 에피소드 가운데 조건이 붙은 것을 conditioned에 모은다.
     private static bool Reaches(
         ScriptCatalog scripts,
         string from,
         string target,
         HashSet<string> visited,
-        ref bool behindCondition)
+        List<EpisodeScript> conditioned)
     {
         // 이미 본 에피소드는 다시 보지 않는다 — 들름이 고리를 이뤄도 끝난다.
         if (!visited.Add(from) || !scripts.TryGetEpisode(from, out EpisodeScript episode))
@@ -101,7 +104,9 @@ public static class LineLocator
 
         if (from == target)
         {
-            behindCondition |= episode.Condition != null;
+            if (episode.Condition != null)
+                conditioned.Add(episode);
+
             return true;
         }
 
@@ -110,9 +115,11 @@ public static class LineLocator
             if (step.Kind != EpisodeStepKind.Detour)
                 continue;
 
-            if (Reaches(scripts, step.DetourTarget, target, visited, ref behindCondition))
+            if (Reaches(scripts, step.DetourTarget, target, visited, conditioned))
             {
-                behindCondition |= episode.Condition != null;
+                if (episode.Condition != null)
+                    conditioned.Add(episode);
+
                 return true;
             }
         }

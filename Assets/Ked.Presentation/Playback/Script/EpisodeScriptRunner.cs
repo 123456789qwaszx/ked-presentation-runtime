@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Ked.Presentation.Core;
@@ -10,7 +11,8 @@ using UnityEngine;
 /// 줄 찾기(IScriptLineLookup)를 함께 든다.
 ///
 ///   RunNodeAsync(이름)
-///     회차 하나를 연다 → 에피소드를 찾는다 → 굽지 못한 에피소드면 소리 내고 돌지 않는다 → 조건을 푼다(맞지 않으면 돌지 않는다)
+///     회차 하나를 연다 → 에피소드를 찾는다 → 굽지 못한 에피소드면 소리 내고 돌지 않는다 → 조건을 푼다(맞지 않으면 돌지 않는다 —
+///     줄로 가기가 열어 둔 에피소드는 묻지 않는다: OpenConditions)
 ///     → 칸을 차례로:
 ///        줄        그 줄의 넘김 신호 둘을 만들고 줄을 보이는 자리(LinePresentationHost)에 넘긴다 — 넘어갈 때까지
 ///        바로 실행  브리지에 넘긴다(surface_layout …)
@@ -49,6 +51,9 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
     // 조건이 읽는 스탯 — 키 → 지금 값. 조립 루트가 진행을 세운 뒤 꽂는다(UseStatReader).
     private Func<string, int> _readStat;
 
+    // 조건을 묻지 않고 도는 에피소드 — 줄로 가기(미리 보기)가 표적 줄에 닿는 데 필요한 것만 연다(OpenConditions). 평소에는 비어 있다.
+    private readonly HashSet<string> _openEpisodes = new(StringComparer.Ordinal);
+
     // 지금 회차. 없으면 null.
     private Session _session;
 
@@ -71,6 +76,22 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
 
     /// <summary>조건이 읽는 스탯을 꽂는다 — 진행의 지금 상태(없는 키 · 진행 없음이면 던진다).</summary>
     public void UseStatReader(Func<string, int> readStat) => _readStat = readStat;
+
+    /// <summary>
+    /// 이 에피소드들은 조건을 묻지 않고 돈다 — 줄로 가기(미리 보기 — docs/PLAN_player.md §5.3)가 표적 줄에 닿는 데 필요한 것만 넘긴다.
+    /// 스탯은 건드리지 않는다 — 다른 에피소드의 조건은 평소처럼 푼다. 부를 때마다 앞의 목록을 갈아 든다:
+    /// null이나 빈 목록이면 모두 닫는다(평소의 재생). 회차를 여는 쪽이 회차마다 부른다.
+    /// </summary>
+    public void OpenConditions(IEnumerable<string> episodeNames)
+    {
+        _openEpisodes.Clear();
+
+        if (episodeNames == null)
+            return;
+
+        foreach (string name in episodeNames)
+            _openEpisodes.Add(name);
+    }
 
     public Task RunNodeAsync(string nodeName)
     {
@@ -209,6 +230,10 @@ public sealed class EpisodeScriptRunner : IEpisodeNodeRunner, ILineAdvance, IEpi
     private bool IsConditionMet(EpisodeScript episode)
     {
         if (episode.Condition == null)
+            return true;
+
+        // 줄로 가기가 열어 둔 에피소드 — 조건을 풀지 않는다.
+        if (_openEpisodes.Contains(episode.Name))
             return true;
 
         try

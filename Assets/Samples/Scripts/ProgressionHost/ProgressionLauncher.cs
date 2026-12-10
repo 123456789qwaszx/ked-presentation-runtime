@@ -23,18 +23,23 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
     private readonly PlaybackMemory _memory;
 
+    // 에피소드 재생기 — 줄로 가기가 조건을 열어 두는 곳(StartAtAsync). 다른 길로 여는 회차는 모두 닫는다.
+    private readonly EpisodeScriptRunner _episodes;
+
     private bool _isTransitioning;
 
     public ProgressionLauncher(
         ProgressionDriver driver,
         ScenarioDefinition scenarioDef,
         SaveCoordinator saveCoordinator,
-        PlaybackMemory memory)
+        PlaybackMemory memory,
+        EpisodeScriptRunner episodes)
     {
         _driver = driver;
         _scenarioDef = scenarioDef;
         _saveCoordinator = saveCoordinator;
         _memory = memory;
+        _episodes = episodes;
     }
 
     public bool IsRunning => _driver.IsRunning;
@@ -115,13 +120,17 @@ public sealed class ProgressionLauncher : IPlaybackHost
     //   sceneRootEpisodeId  열 장면의 루트
     //   path                장면 루트에서 그 줄의 에피소드까지의 간선(장면 안). 루트에서 그냥 시작하면 null
     //   lineId              설 줄. null이면 장면의 처음부터 그냥 재생한다
+    //   openEpisodes        조건을 묻지 않고 돌 에피소드 — 그 줄에 닿는 데 필요한 것(LineLocator). 없으면 null
     // 재생 중이면 먼저 멈춘다(불러오기와 같은 차례). 스탯은 챕터의 초기값이다 — 앞 장면의 선택은 모른다.
     // 줄까지 가는 길은 이어하기와 같다: 장면을 루트부터 열고, 진행 선택은 path로 자동 응답하고, 줄 시크가 그 줄에 세운다.
+    // 줄로 가기는 미리 보기다 — 그 줄이 조건이 붙은 에피소드 안이면 그 조건만 맞은 것으로 치고 연다. 스탯을 지어내지 않는다.
+    // 열어 둔 것은 이 회차 동안 남는다(되감기가 장면을 다시 쌓아도 같은 줄에 선다) — 다른 길로 회차를 열면 닫힌다.
     public async Task StartAtAsync(
         ChapterDefinition chapterDef,
         string sceneRootEpisodeId,
         IReadOnlyList<ScenePathStep> path,
-        string lineId)
+        string lineId,
+        IReadOnlyCollection<string> openEpisodes = null)
     {
         if (_isTransitioning)
             return;
@@ -144,6 +153,8 @@ public sealed class ProgressionLauncher : IPlaybackHost
                 _memory.Forget();
             else
                 _memory.StartAt(lineId);
+
+            _episodes.OpenConditions(openEpisodes);
 
             _driver.Start(
                 chapterDef,
@@ -188,6 +199,9 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
         _memory.Forget();
 
+        // 평소의 회차 — 줄로 가기가 열어 둔 조건이 있었으면 닫는다.
+        _episodes.OpenConditions(null);
+
         _driver.Start(
             chapterDef,
             chapterState,
@@ -225,6 +239,9 @@ public sealed class ProgressionLauncher : IPlaybackHost
         }
 
         CurrentChapter = chapterDef;
+
+        // 평소의 회차 — 줄로 가기가 열어 둔 조건이 있었으면 닫는다.
+        _episodes.OpenConditions(null);
 
         _driver.Start(
             chapterDef,

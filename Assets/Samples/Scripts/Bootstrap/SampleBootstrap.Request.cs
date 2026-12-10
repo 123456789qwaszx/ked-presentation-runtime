@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using Ked.Presentation.Core;
 using Ked.Progression;
 using UnityEngine;
 
@@ -18,6 +20,10 @@ using UnityEngine;
 //   줄로 가는 방식: 그 줄이 든 장면을 새 회차로 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
 //   (LineLocator가 자리를 찾고 → KedUIFlow.GoTo → ProgressionLauncher.StartAtAsync).
 //   새 회차라서 그 프로젝트의 이어하기 저장을 덮고, 스탯은 챕터의 초기값이다.
+//
+//   줄로 가기는 미리 보기다 — 그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 닿는 데 필요한 조건만 맞은 것으로 치고 연다
+//   (LinePlace.ConditionedEpisodes → EpisodeScriptRunner.OpenConditions). 스탯은 지어내지 않는다 — 초기값 그대로다.
+//   그래서 그 줄에는 언제나 서지만, 그 뒤의 다른 조건 · 선택지의 잠김은 초기값의 스탯으로 판정된다.
 public partial class SampleBootstrap
 {
     private const string RequestTag = "[요청]";
@@ -120,18 +126,28 @@ public partial class SampleBootstrap
             return false;
         }
 
-        if (place.BehindCondition)
+        // 닿는 길에 조건이 붙은 에피소드가 있으면 그것만 연다 — 조용히 넘기지 않고 무엇을 열었는지 남긴다.
+        List<string> openEpisodes = new();
+        List<string> openedConditions = new();
+
+        foreach (EpisodeScript episode in place.ConditionedEpisodes)
         {
-            Debug.LogWarning(
-                $"{RequestTag} 줄 '{lineId}'는 조건이 붙은 에피소드를 지나야 닿는다 — 스탯이 챕터의 초기값이라, " +
-                "조건이 맞지 않으면 그 줄에 서지 못하고 지나간다.");
+            openEpisodes.Add(episode.Name);
+            openedConditions.Add($"{episode.Name} <<if {episode.Condition}>>");
+        }
+
+        if (openEpisodes.Count > 0)
+        {
+            Debug.Log(
+                $"{RequestTag} 줄 '{lineId}'는 조건이 붙은 에피소드 안이다 — 미리 보기라 그 조건을 맞은 것으로 치고 연다" +
+                $"(스탯은 챕터의 초기값 그대로다): {string.Join(" · ", openedConditions)}");
         }
 
         Debug.Log(
             $"{RequestTag} {from} — 줄 '{lineId}'로 간다 " +
             $"(챕터 {place.Chapter.ChapterId} · 장면의 루트 {place.SceneRootEpisodeId} · 간선 {place.Path.Count}개).");
 
-        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId);
+        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes);
         return true;
     }
 

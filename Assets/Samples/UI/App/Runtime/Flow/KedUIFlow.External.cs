@@ -29,7 +29,8 @@ namespace Ked.Samples.UI
             ChapterDefinition chapter,
             string sceneRootEpisodeId,
             IReadOnlyList<ScenePathStep> path,
-            string lineId)
+            string lineId,
+            IReadOnlyCollection<string> openEpisodes = null)
         {
             if (_launcher == null)
                 return;
@@ -39,7 +40,7 @@ namespace Ked.Samples.UI
                 StopFastForward();
                 CloseAllPanels();
 
-                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId);
+                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId, openEpisodes);
             }
             catch (Exception error)
             {
