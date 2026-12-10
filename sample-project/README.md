@@ -6,12 +6,12 @@
 ```
 sample-project/
   ked-project.json                   프로젝트 파일 — 이 폴더가 프로젝트임을 알린다
-  .gitignore                         player.log · player-request.json · player.lock
+  .gitignore                         player.log · player-request.json · player.lock · *.tmp
+  .gitattributes                     yarn · json은 줄 끝이 LF다(툴이 바이트의 지문을 적는다)
   stories/dune_bazaar/               예제 「모래 시장」의 이야기 폴더 — 아래 절
     dune_bazaar.vnproject.json · story/   Story Director의 원고
     exported/                        Director가 저장할 때마다 다시 쓴다(진행 JSON · 대사 층 yarn/)
-    staging/                         Story Tools의 연출 층 · compose.json
-    runtime.target.json              Director가 진행 JSON을 보낼 곳(game/story/dune_bazaar)
+    staging/                         Story Tools의 연출 층
   motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards) · 그 그림(art/)
     cards.game.json                  저장하면 game/motions.json · emojis.json을 다시 쓴다(자리 파일)
   game/                              플레이어가 읽는 자리 — 툴이 쓴다
@@ -70,15 +70,16 @@ sample-project/
 
 | 툴 | 여는 것 | 하는 일 |
 |---|---|---|
-| Story Director | `stories/dune_bazaar/dune_bazaar.vnproject.json` | 대사 · 갈림을 고친다. 저장하면 `exported/`를 다시 쓰고, 진행 JSON을 `game/story/dune_bazaar`로 보낸다(`runtime.target.json`) |
-| Story Tools | `stories/dune_bazaar/staging`(폴더) | 연출을 고친다. 고칠 때마다 대사 층과 합쳐 `game/story/dune_bazaar`에 쓴다(`staging/compose.json`) |
+| Story Director | `stories/dune_bazaar/dune_bazaar.vnproject.json` | 대사 · 갈림을 고친다. 저장하면 `exported/`를 다시 쓰고, 진행 JSON을 `game/story/dune_bazaar`로 보낸 뒤 연출 층과 합치기를 부른다 |
+| Story Tools | `stories/dune_bazaar/staging`(폴더) | 연출을 고친다. 고칠 때마다 대사 층과 합쳐 `game/story/dune_bazaar`에 쓴다 |
+| Character Rig | `motions/cards.motion-authoring.json` | 몸짓 · 이모지를 고친다. 저장하면 `game/motions.json` · `game/emojis.json`을 다시 쓴다(`cards.game.json`) |
 | 명령줄 | `st compose sample-project/stories/dune_bazaar/staging` | 합치기만 한 번 돌린다 |
 
-- 자리는 모두 프로젝트 안의 상대 경로다 — PC마다 정할 것이 없다. `runtime.target.json`은 보통 PC마다의 파일이지만 여기서는 상대 경로라 함께 올렸다(툴이 프로젝트를 스스로 알게 되면 걷는다 — `docs/PLAN_player.md` §7.4의 4).
+- **자리를 적은 설정 파일이 없다**(2026-12-11 — `staging/compose.json` · `runtime.target.json`을 걷었다). 툴은 위로 올라가며 `ked-project.json`을 찾아 자리를 스스로 안다 — 이야기 `stories/<이야기>`의 게임 폴더는 `game/story/<이야기>`다. PC마다 정할 것이 없다(`docs/PLAN_player.md` §4 · §6).
+- **yarn · json은 줄 끝이 LF다**(`.gitattributes`). 툴은 마지막으로 쓴 파일의 지문(바이트)을 적어 둔다 — 받는 PC마다 줄 끝이 달라지면 고치지 않았는데도 고친 것으로 보인다.
 - 원고의 짜임: 에피소드 여덟 · 선택지 간선 둘(`camp_02` → `camp_03`) · 스탯 `trust` · 조건 「trust 1 이상」 · 분기 카드 둘(`dune_bazaar_01_tunnel_aside` — 조건 없음, `dune_bazaar_01_camp_2_tip` — 조건 있음).
 - 들름(`<<detour>>`)은 대사 층에서 그 줄 바로 앞에 선다. 연출 층에서는 들름과 그 줄 사이에 그 줄의 명령이 있다.
 - 원고 · `exported/` · 지문(`exported/.delivered.json` · `staging/.composed.json`)은 툴이 적은 그대로 올린다(12-10에 Director와 Story Tools로 열어 저장한 것이다). 스탯의 표시 이름은 Director에 없어 키(`trust`)가 그대로 보인다.
-- 몸짓의 저작본(Character Rig)은 이 프로젝트에 없다 — `game/motions.json`은 게임 파일만 실었다.
 
 ## 읽히는 법
 
