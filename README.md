@@ -98,6 +98,8 @@ KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야
 | 다시 읽기 | 0.5초마다 다시 훑는다 — 바뀐 것을 다시 읽고 지금 줄을 다시 튼다. 새 파일 · 없어진 파일 · 바뀐 진행 JSON도 따라온다 |
 | 알림 | 오류는 화면에 뜨고(`F3`으로 닫는다), `<프로젝트>/player.log`에 정보 · 경고 · 오류가 모두 남는다 |
 | 줄로 가기 | 켤 때는 `--line` · `--story`, 켜진 뒤에는 `<프로젝트>/player-request.json`에 `{ "line": "<줄 ID>" }`를 쓴다 |
+| 켜져 있음 | 프로젝트 폴더를 읽는 동안 `<프로젝트>/player.lock`을 쥔다 — 같은 프로젝트로는 하나만 뜬다(에디터의 재생도 센다). 툴은 그 파일이 쓰기로 열리는지로 안다 |
+| 자리 | 켜질 때마다 실행 파일의 경로를 `%LOCALAPPDATA%\Ked\programs\player.txt`에 적는다 — 툴이 읽어 플레이어를 켠다 |
 
 - **유니티 에디터의 재생도 같은 길로 읽는다** — `[VNAppBootstrap]`의 **Project Folder** 칸에 폴더를 적는다(예: `sample-project`).
   칸을 비우면 위의 절에 적은 대로 `Assets/Dialogue`를 읽는다. 명령줄의 `--project`가 칸을 이긴다.

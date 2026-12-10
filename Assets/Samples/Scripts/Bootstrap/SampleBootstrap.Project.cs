@@ -12,6 +12,7 @@ using UnityEngine;
 //     명령줄의 --project <폴더>가 있으면 그것, 없으면 씬의 칸(Project Folder).
 //     둘 다 비면 지금의 길이다(Assets/Dialogue · 구워 둔 목록) — 이 파일의 읽는 함수는 아무도 부르지 않는다.
 //   폴더를 읽는 동안 그 폴더의 잠금 파일(player.lock)을 쥔다 — 프로젝트마다 하나이고, 툴이 켜져 있음을 안다(TryHoldProjectLock).
+//   빌드한 플레이어는 켜질 때마다 제 실행 파일의 자리를 PC의 한 곳에 적는다 — 툴이 그것을 읽어 플레이어를 켠다(WritePlayerLocation).
 //   에디터의 재생과 빌드한 플레이어가 이 길 하나를 함께 쓴다 — 그래서 이 파일에는 에디터 전용 코드(UnityEditor)가 없다.
 //
 //   읽는 자리는 <프로젝트>/game 이다. 하위 폴더까지, 자리 순으로 읽는다:
@@ -35,6 +36,10 @@ public partial class SampleBootstrap
     private const string ProjectArgument = "--project";
     private const string GameFolderName = "game";
     private const string LockFileName = "player.lock";
+
+    // 자리 적기 — %LOCALAPPDATA%\Ked\programs\player.txt (프로그램마다 파일 하나).
+    private const string ProgramsFolderName = "programs";
+    private const string PlayerLocationFileName = "player.txt";
     private const string StoryFolderName = "story";
     private const string ScriptFileSuffix = ".yarn";
     private const string MoreMotionsFileSuffix = ".motions.json";
@@ -46,6 +51,69 @@ public partial class SampleBootstrap
 
     // 쥐고 있는 잠금 파일. 프로젝트 폴더를 읽는 동안 열어 둔다 — null이면 쥐지 않았다.
     private FileStream _projectLock;
+
+    #region 자리 적기
+
+    /// <summary>
+    /// 빌드한 플레이어가 제 실행 파일의 자리를 PC의 한 곳에 적는다(docs/PLAN_player.md §5.5) — 켜질 때마다, --project가 없어도.
+    /// 툴은 그 파일을 읽어 플레이어를 켠다. 툴마다 PC마다 "플레이어가 어디인가"를 따로 적지 않는다.
+    ///
+    ///   자리    %LOCALAPPDATA%\Ked\programs\player.txt
+    ///   내용    실행 파일의 절대 경로 한 줄(UTF-8, BOM 없음)
+    ///
+    /// 프로그램마다 파일이 하나다(Story Tools의 명령줄은 st.txt) — 제 파일만 덮어쓰니 남의 것을 건드릴 일이 없다.
+    /// 에디터의 재생은 적지 않는다. 적지 못해도 플레이어는 돈다(경고만 남긴다).
+    /// </summary>
+    private static void WritePlayerLocation()
+    {
+        if (Application.isEditor)
+            return;
+
+        try
+        {
+            // Windows의 빌드는 <이름>.exe 곁에 <이름>_Data 가 있다 — Application.dataPath가 그 _Data 폴더다.
+            const string dataSuffix = "_Data";
+            string data = Path.GetFullPath(Application.dataPath);
+
+            if (!data.EndsWith(dataSuffix, StringComparison.OrdinalIgnoreCase))
+            {
+                Debug.LogWarning($"{ProjectTag} 플레이어의 자리를 적지 못했다 — 데이터 폴더 '{data}'에서 실행 파일을 찾을 수 없다.");
+                return;
+            }
+
+            string executable = data.Substring(0, data.Length - dataSuffix.Length) + ".exe";
+
+            if (!File.Exists(executable))
+            {
+                Debug.LogWarning($"{ProjectTag} 플레이어의 자리를 적지 못했다 — 실행 파일 '{executable}'이 없다.");
+                return;
+            }
+
+            string folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Application.companyName,
+                ProgramsFolderName);
+
+            Directory.CreateDirectory(folder);
+
+            // 한 번에 바꿔 쓴다 — 읽는 쪽이 쓰다 만 파일을 보지 않는다.
+            string path = Path.Combine(folder, PlayerLocationFileName);
+            string temporary = path + ".tmp";
+
+            File.WriteAllText(temporary, executable, new UTF8Encoding(false));
+
+            if (File.Exists(path))
+                File.Replace(temporary, path, null);
+            else
+                File.Move(temporary, path);
+        }
+        catch (Exception error)
+        {
+            Debug.LogWarning($"{ProjectTag} 플레이어의 자리를 적지 못했다 — 툴이 플레이어를 찾지 못할 수 있다. ({error.Message})");
+        }
+    }
+
+    #endregion
 
     #region 폴더 정하기
 
