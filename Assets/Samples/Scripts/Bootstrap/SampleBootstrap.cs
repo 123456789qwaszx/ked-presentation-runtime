@@ -253,6 +253,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _playbackClock.SetRate(PlaybackClock.NormalRate);
 
         _lineHost?.Dispose();
+
+        // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
+        ReleaseProjectLock();
     }
 
     #region 화면

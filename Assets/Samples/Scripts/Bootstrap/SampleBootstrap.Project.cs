@@ -11,6 +11,7 @@ using UnityEngine;
 //   폴더는 시작할 때 한 번 정한다(TryResolveProjectFolder — Awake의 첫 일):
 //     명령줄의 --project <폴더>가 있으면 그것, 없으면 씬의 칸(Project Folder).
 //     둘 다 비면 지금의 길이다(Assets/Dialogue · 구워 둔 목록) — 이 파일의 읽는 함수는 아무도 부르지 않는다.
+//   폴더를 읽는 동안 그 폴더의 잠금 파일(player.lock)을 쥔다 — 프로젝트마다 하나이고, 툴이 켜져 있음을 안다(TryHoldProjectLock).
 //   에디터의 재생과 빌드한 플레이어가 이 길 하나를 함께 쓴다 — 그래서 이 파일에는 에디터 전용 코드(UnityEditor)가 없다.
 //
 //   읽는 자리는 <프로젝트>/game 이다. 하위 폴더까지, 자리 순으로 읽는다:
@@ -33,6 +34,7 @@ public partial class SampleBootstrap
 
     private const string ProjectArgument = "--project";
     private const string GameFolderName = "game";
+    private const string LockFileName = "player.lock";
     private const string StoryFolderName = "story";
     private const string ScriptFileSuffix = ".yarn";
     private const string MoreMotionsFileSuffix = ".motions.json";
@@ -41,6 +43,9 @@ public partial class SampleBootstrap
     private string _gameFolder;
 
     private bool ReadsProjectFolder => _gameFolder != null;
+
+    // 쥐고 있는 잠금 파일. 프로젝트 폴더를 읽는 동안 열어 둔다 — null이면 쥐지 않았다.
+    private FileStream _projectLock;
 
     #region 폴더 정하기
 
@@ -81,6 +86,11 @@ public partial class SampleBootstrap
             return false;
         }
 
+        // 프로젝트마다 하나다 — 잠금을 쥐지 못하면 세우지 않는다.
+        // 기록 파일을 새로 쓰기 전에 쥔다(먼저 켜진 쪽의 기록을 지우지 않는다).
+        if (!TryHoldProjectLock(project))
+            return false;
+
         _gameFolder = game;
 
         // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
@@ -91,6 +101,43 @@ public partial class SampleBootstrap
 
         Debug.Log($"{ProjectTag} 프로젝트 폴더를 읽는다 — {project}");
         return true;
+    }
+
+    // 켜져 있음의 표시 — <프로젝트>/player.lock 을 쓰기로 열어 쥐고 있는다(docs/PLAN_player.md §5.5).
+    //   표시는 파일이 있다는 것이 아니라 쥐고 있다는 것이다. 놓으면(끝나면 · 죽으면 운영체제가) 꺼진 것이다 — 파일은 지우지 않는다.
+    //   툴이 아는 법: 그 파일을 쓰기로 열어 본다. 열리지 않으면 켜져 있다.
+    //   같은 프로젝트의 둘째(플레이어든 에디터의 재생이든)는 여기서 쥐지 못한다 — 알리고 세우지 않는다.
+    //   둘이 뜨면 저장과 기록 파일을 서로 덮고, 툴의 요청을 둘 다 따른다.
+    //   파일은 비어 있다 — 안에 적는 것은 없다.
+    private bool TryHoldProjectLock(string project)
+    {
+        string path = Path.Combine(project, LockFileName);
+
+        try
+        {
+            // FileShare.None — 쥐고 있는 동안 남은 이 파일을 읽기로도 쓰기로도 열지 못한다.
+            _projectLock = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            return true;
+        }
+        catch (IOException error)
+        {
+            Debug.LogError(
+                $"{ProjectTag} 이 프로젝트의 플레이어가 이미 켜져 있다 — 세우지 않는다. " +
+                $"켜져 있는 플레이어(또는 유니티 에디터의 재생)를 쓰거나, 그것을 끄고 다시 켠다. ('{path}' — {error.Message})");
+            return false;
+        }
+        catch (Exception error)
+        {
+            Debug.LogError($"{ProjectTag} 잠금 파일 '{path}'을 쥐지 못했다 — 세우지 않는다. 폴더에 쓸 수 있는지 본다. ({error.Message})");
+            return false;
+        }
+    }
+
+    // 잠금을 놓는다 — 조립 루트가 사라질 때(플레이어를 닫을 때 · 에디터의 재생을 멈출 때).
+    private void ReleaseProjectLock()
+    {
+        _projectLock?.Dispose();
+        _projectLock = null;
     }
 
     // 명령줄에서 "이름 값" 꼴의 인자를 찾아 값을 돌려준다(--project C:\작품). 없으면 null.
