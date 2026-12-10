@@ -634,9 +634,7 @@
       "lines": [
         {
           "lineId": "db01_058",
-          "detour": [
-            "nd_cqqlcnr3"
-          ]
+          "detour": "nd_cqqlcnr3"
         }
       ]
     },
@@ -946,9 +944,7 @@
       "lines": [
         {
           "lineId": "db01_087",
-          "detour": [
-            "nd_0ic43hyg"
-          ]
+          "detour": "nd_0ic43hyg"
         }
       ]
     },
