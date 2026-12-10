@@ -38,4 +38,4 @@ sample-project/
 | | |
 |---|---|
 | 유니티 에디터 | 씬 `PresentationSample`의 `[VNAppBootstrap]` → **Project Folder** 칸에 `sample-project`를 적고 재생한다. 칸을 비우면 전과 같다(`Assets/Dialogue`) |
-| 빌드한 플레이어 | `<실행 파일> --project <이 폴더의 절대 경로>` — PowerShell에서는 `.\<실행 파일>.exe --project "<절대 경로>"`. 플레이어를 지을 때는 씬의 Project Folder 칸을 비운다 |
+| 빌드한 플레이어 | `KedPlayer.exe --project <이 폴더의 절대 경로>` — PowerShell에서는 `.\KedPlayer.exe --project "<절대 경로>"`. 플레이어를 지을 때는 씬의 Project Folder 칸을 비운다 |
