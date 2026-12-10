@@ -87,3 +87,24 @@ MonoBehaviour:
   - key: white_cat_mercenary
     offset: {x: 0, y: 223.9024}
     visualScale: 0.585366
+  - key: dain
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
+  - key: guard_white
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
+  - key: maru
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
+  - key: raider_f
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
+  - key: raider_m
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
+  - key: seori
+    offset: {x: 0, y: 251.5727}
+    visualScale: 0.534125
+  - key: traveler
+    offset: {x: 0, y: 223.9024}
+    visualScale: 0.585366
