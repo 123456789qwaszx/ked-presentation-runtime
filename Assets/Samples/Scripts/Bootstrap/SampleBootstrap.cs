@@ -351,7 +351,13 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private IReadOnlyList<ChapterSource> CollectStoryChapters()
     {
         if (ReadsProjectFolder)
-            return ReadProjectChapters();
+        {
+            List<ChapterSource> chapters = ReadProjectChapters();
+
+            // 시작할 때의 내용을 적어 둔다 — 다시 훑기가 "내용이 정말 바뀌었나"를 이것과 견준다.
+            _chapterSignature = SignatureOf(chapters);
+            return chapters;
+        }
 
 #if UNITY_EDITOR
         if (TryFindStoryChaptersInFolder(out List<TextAsset> found))

@@ -60,7 +60,7 @@ public partial class SampleBootstrap
     //   읽은 파일의 고친 시각을 본다 → 바뀐 파일을 다시 대본 에셋으로 만든다(에디터의 길은 유니티에 다시 들이게 해서,
     //   프로젝트 폴더의 길은 디스크의 글에서) → 그 파일만 다시 굽는다(ReplaceDialogueScript)
     //   → 굽지 못한 것이 있으면 옛 표를 지킨다(까닭을 콘솔에) → 바꿨으면 지금 줄을 다시 튼다(ReplayCurrentLine)
-    // 재생 중에 새로 만든 파일은 다음 재생에 보인다.
+    // 재생 중에 새로 만든 파일: 에디터의 길은 다음 재생에 보이고, 프로젝트 폴더의 길은 목록을 다시 세운다(ScriptCatalog.Reset).
 
     // 대본 목록의 파일 하나를 새 에셋으로 바꾼다 — 그 파일만 다시 굽는다. 바꿨으면 true.
     private bool ReplaceDialogueScript(DialogueScriptAsset asset)

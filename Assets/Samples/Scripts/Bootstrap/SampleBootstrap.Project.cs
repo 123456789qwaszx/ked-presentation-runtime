@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using Ked.Progression;
 using UnityEngine;
 
 // 프로젝트 폴더를 읽는 길 — 대본 · 진행 · 모션 · 이모지를 유니티 에셋이 아니라 디스크의 폴더에서 읽는다
@@ -21,7 +23,9 @@ using UnityEngine;
 //   읽은 글이 가는 곳은 지금의 길과 같다 — ProgressionContentLoader · ScriptCatalog · MotionLibrary · EmojiLibrary.
 //   오른쪽의 함수 넷이 맨 위에서 ReadsProjectFolder를 보고 이 파일로 갈린다.
 //
-//   다시 읽기(아래 "다시 읽기" 구역): 읽은 모션 · 이모지 · 대본 파일의 고친 시각을 0.5초마다 보고, 바뀐 것만 다시 읽어 넘긴다.
+//   다시 읽기(아래 "다시 읽기" 구역): 0.5초마다 game/을 다시 훑는다(WatchProjectFolder).
+//     바뀐 모션 · 이모지 · 대본은 다시 읽어 넘기고 지금 줄을 다시 튼다. 새로 생긴 파일 · 없어진 파일도 본다.
+//     진행 JSON이 바뀌면 진행을 다시 싣고 보던 줄로 돌아간다. 툴의 요청 파일도 같은 박자에 본다(SampleBootstrap.Request.cs).
 //   살피기의 박자와 지금 줄 다시 틀기는 지금의 길과 함께 쓴다(WatchAuthorAssets — SampleBootstrap.Presentation.cs).
 public partial class SampleBootstrap
 {
@@ -136,13 +140,15 @@ public partial class SampleBootstrap
 
     // 챕터 — game 아래의 *.progression.json 모두. 이름은 game 아래의 자리다.
     // 챕터마다 어느 이야기 폴더(game/story/<이야기>)의 것인지 적어 둔다 — 요청의 story가 그 이야기의 첫 챕터를 찾는다.
+    // 찾은 자리도 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.
     private List<ChapterSource> ReadProjectChapters()
     {
         List<ChapterSource> chapters = new();
 
         _storyOfChapterId.Clear();
+        _projectChapterPaths = FindGameFiles(ProgressionFileSuffix);
 
-        foreach (string path in FindGameFiles(ProgressionFileSuffix))
+        foreach (string path in _projectChapterPaths)
         {
             string json = ReadGameFile(path);
 
@@ -249,23 +255,17 @@ public partial class SampleBootstrap
     // 모션 — game/motions.json(어휘 몸짓)에 game 아래의 *.motions.json을 자리 순으로 더한다.
     // 같은 이름이 두 파일에 있으면 MotionLibrary.With가 소리 내고 앞의 것을 둔다.
     // 파일이 하나도 없으면 0개로 돈다(모션을 안 쓰는 프로젝트). 돌려주는 값은 TryLoadMotions와 같다 — 다 읽었는가.
-    // 읽으려 한 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다. motions.json은 없어도 적는다(나중에 생기면 읽는다).
+    // 찾은 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.
     private bool TryReadProjectMotions(out MotionLibrary motions)
     {
         motions = MotionLibrary.Empty;
 
-        List<string> paths = new() { Path.Combine(_gameFolder, MotionLibrary.BundleFileName) };
-        paths.AddRange(FindGameFiles(MoreMotionsFileSuffix));
-
-        _projectMotionPaths = paths;
+        _projectMotionPaths = FindProjectMotionFiles();
 
         bool allRead = true;
 
-        foreach (string path in paths)
+        foreach (string path in _projectMotionPaths)
         {
-            if (!File.Exists(path))
-                continue;
-
             string label = GameFileLabel(path);
             string json = ReadGameFile(path);
 
@@ -286,11 +286,12 @@ public partial class SampleBootstrap
     {
         emojis = EmojiLibrary.Empty;
 
-        string path = ProjectEmojisPath();
+        _projectEmojiPaths = FindProjectEmojiFiles();
 
-        if (!File.Exists(path))
+        if (_projectEmojiPaths.Count == 0)
             return true;
 
+        string path = _projectEmojiPaths[0];
         string json = ReadGameFile(path);
 
         if (json == null)
@@ -299,37 +300,79 @@ public partial class SampleBootstrap
         return TryParseEmojis(json, GameFileLabel(path), out emojis);
     }
 
-    private string ProjectEmojisPath() => Path.Combine(_gameFolder, EmojiLibrary.BundleFileName);
+    // 모션 파일의 자리 — game/motions.json(있으면)이 맨 앞, 이어서 game 아래의 *.motions.json(자리 순).
+    private List<string> FindProjectMotionFiles()
+    {
+        List<string> paths = new();
+        string first = Path.Combine(_gameFolder, MotionLibrary.BundleFileName);
+
+        if (File.Exists(first))
+            paths.Add(first);
+
+        paths.AddRange(FindGameFiles(MoreMotionsFileSuffix));
+        return paths;
+    }
+
+    // 이모지 파일의 자리 — game/emojis.json 하나. 없으면 빈 목록(모션과 같은 꼴로 살피려는 것이다).
+    private List<string> FindProjectEmojiFiles()
+    {
+        List<string> paths = new();
+        string path = Path.Combine(_gameFolder, EmojiLibrary.BundleFileName);
+
+        if (File.Exists(path))
+            paths.Add(path);
+
+        return paths;
+    }
 
     #endregion
 
     #region 다시 읽기
 
-    // 다시 읽기가 살피는 파일 — 마지막으로 읽은 때에 찾은 자리.
+    // 다시 읽기가 살피는 파일 — 마지막으로 읽은 때에 찾은 자리(자리 순). 지금 찾은 것과 다르면 파일이 생기거나 없어진 것이다.
     private List<string> _projectMotionPaths = new();
+    private List<string> _projectEmojiPaths = new();
     private List<string> _projectScriptPaths = new();
+    private List<string> _projectChapterPaths = new();
+
+    // 마지막으로 실은 진행 JSON들의 내용에서 만든 값 — 툴이 같은 내용을 다시 쓴 것인지를 가린다.
+    private string _chapterSignature;
 
     // 파일의 자리 → 마지막으로 읽은 때의 고친 시각. 읽을 때마다 적는다(ReadGameFile).
     private readonly Dictionary<string, DateTime> _gameFileWriteTimes = new(StringComparer.Ordinal);
 
     /// <summary>
-    /// 읽은 뒤로 바뀐 모션 · 이모지 · 대본 파일을 다시 읽어 넘긴다 — 살피기(WatchAuthorAssets)가 0.5초마다 부른다.
-    /// 에디터의 재생과 빌드한 플레이어가 함께 쓴다. 하나라도 넘겼으면 true — 부른 쪽이 지금 줄을 다시 튼다.
-    /// 못 읽었거나 굽지 못했으면 옛것을 지킨다(까닭은 콘솔에) — 파일이 다시 바뀌면 다시 읽는다.
-    /// 재생 중에 새로 생긴 대본 · *.motions.json과 진행 JSON의 변화는 아직 보지 않는다(docs/PLAN_player.md §7.1의 6번).
+    /// 프로젝트 폴더의 살피기 한 박자 — WatchAuthorAssets가 0.5초마다 부른다. 에디터의 재생과 빌드한 플레이어가 함께 쓴다.
+    ///   ① game/을 다시 훑어 바뀐 모션 · 이모지 · 대본을 다시 읽는다(새로 생긴 것 · 없어진 것까지)
+    ///   ② 진행 JSON이 바뀌었으면 진행을 다시 싣는다
+    ///   ③ 툴의 요청 파일이 왔으면 그리로 간다 — 방금 다시 읽은 대본 · 진행으로 간다
+    ///   ④ 요청이 없으면: 진행이 바뀌었으면 보던 줄로 돌아가고, 대본 · 모션 · 이모지만 바뀌었으면 지금 줄을 다시 튼다
+    /// 못 읽었거나 굽지 못했으면 옛것을 지킨다(까닭은 로그에 — 화면의 알림에도 뜬다). 파일이 다시 바뀌면 다시 읽는다.
     /// </summary>
-    private bool ReloadChangedProjectFiles()
+    private void WatchProjectFolder()
     {
-        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
-        bool motionsChanged = false;
+        bool reloaded = ReloadChangedProjectFiles();
+        bool progressionChanged = ReloadChangedProgression();
 
-        foreach (string path in _projectMotionPaths)
+        if (TryFollowRequestFile())
+            return;
+
+        if (progressionChanged)
         {
-            if (HasGameFileChanged(path))
-                motionsChanged = true;
+            ReturnAfterProgressionChange();
+            return;
         }
 
-        bool emojisChanged = HasGameFileChanged(ProjectEmojisPath());
+        if (reloaded && replayLineWhenAuthorAssetsChange)
+            ReplayCurrentLine();
+    }
+
+    // 모션 · 이모지 · 대본 — 바뀐 것을 다시 읽어 넘긴다. 하나라도 넘겼으면 true.
+    private bool ReloadChangedProjectFiles()
+    {
+        // 셋을 먼저 다 본다 — 하나가 바뀌었다고 나머지를 건너뛰지 않는다.
+        bool motionsChanged = HaveGameFilesChanged(FindProjectMotionFiles(), _projectMotionPaths);
+        bool emojisChanged = HaveGameFilesChanged(FindProjectEmojiFiles(), _projectEmojiPaths);
 
         bool reloaded = false;
 
@@ -346,12 +389,30 @@ public partial class SampleBootstrap
         return reloaded;
     }
 
-    // 대본 — 바뀐 파일만 다시 읽어 그 파일만 다시 굽는다. 하나라도 바꿨으면 true.
+    // 대본 — 파일이 생기거나 없어졌으면 목록을 처음부터 다시 세우고, 아니면 바뀐 파일만 다시 굽는다. 하나라도 바꿨으면 true.
     private bool ReloadChangedProjectScripts()
     {
+        List<string> found = FindGameFiles(ScriptFileSuffix);
+
+        if (!SameFiles(found, _projectScriptPaths))
+        {
+            // 새 장면이 생겼거나 파일이 없어졌다(이름을 바꾼 것도 이것이다).
+            // 한 파일씩 맞추지 않고 목록을 다시 세운다 — 에피소드 이름이 어느 파일의 것인지가 통째로 달라질 수 있다.
+            List<DialogueScriptAsset> scripts = ReadProjectScripts();
+
+            _scripts.Reset(scripts);
+            DestroyScriptAssets(scripts);
+
+            Debug.Log(
+                $"{ScriptTag} 대본 파일이 생기거나 없어졌다 — 목록을 다시 세웠다" +
+                $"(대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개).", this);
+
+            return true;
+        }
+
         bool replaced = false;
 
-        foreach (string path in _projectScriptPaths)
+        foreach (string path in found)
         {
             if (!HasGameFileChanged(path))
                 continue;
@@ -370,6 +431,108 @@ public partial class SampleBootstrap
         }
 
         return replaced;
+    }
+
+    private static void DestroyScriptAssets(List<DialogueScriptAsset> scripts)
+    {
+        foreach (DialogueScriptAsset script in scripts)
+            Destroy(script);
+    }
+
+    // 진행 JSON이 바뀌었으면 진행을 다시 싣고, 시나리오를 받아 쥔 곳에 넘긴다. 바꿔 들었으면 true.
+    // 돌고 있는 챕터는 아직 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(ReturnAfterProgressionChange).
+    private bool ReloadChangedProgression()
+    {
+        if (!HaveGameFilesChanged(FindGameFiles(ProgressionFileSuffix), _projectChapterPaths))
+            return false;
+
+        List<ChapterSource> chapters = ReadProjectChapters();
+
+        // 툴은 저장할 때마다 같은 내용을 다시 쓰기도 한다 — 내용이 같으면 아무 일도 하지 않는다(재생을 끊지 않는다).
+        string signature = SignatureOf(chapters);
+
+        if (signature == _chapterSignature)
+            return false;
+
+        ScenarioDefinition scenario = ProgressionContentLoader.LoadChapters(chapters, "story", "스토리");
+
+        // 싣지 못한 챕터가 하나라도 있으면(툴이 쓰는 도중 · 깨진 JSON) 옛 진행을 통째로 지킨다 —
+        // 시작할 때는 실리는 챕터만으로 서지만, 재생 중에는 보던 챕터가 빠진 채로 바꿔 들지 않는다.
+        if (scenario == null || scenario.Chapters.Count < chapters.Count)
+        {
+            Debug.LogError($"{ProjectTag} 진행 JSON을 다시 싣지 못했다 — 옛 진행을 그대로 쓴다. 파일이 다시 바뀌면 다시 읽는다.", this);
+            return false;
+        }
+
+        _scenarioDef = scenario;
+        _chapterSignature = signature;
+
+        // 시나리오를 받아 쥔 곳 둘 — 진행 호스트 · 챕터 카드 화면. 받아 쥐는 곳을 더하면 여기에도 더한다.
+        _progressionLauncher.UseScenario(scenario);
+        _kedUI.Flow.UseStory(scenario);
+
+        Debug.Log($"{ProjectTag} 진행을 다시 읽었다 — 챕터 {scenario.Chapters.Count}개.", this);
+        return true;
+    }
+
+    // 진행을 바꿔 든 뒤 — 재생 중이었으면 보던 줄로 돌아간다: 새 진행으로 그 장면을 다시 연다(줄로 가기와 같은 길 — 새 회차).
+    // 재생 중이 아니었으면 타이틀로 간다 — 열려 있던 챕터 카드는 옛 목록이다.
+    // 재생 중인데 보던 줄이 새 진행에 없으면(그 챕터가 없어졌다) 재생을 끝내고 타이틀로 간다.
+    private void ReturnAfterProgressionChange()
+    {
+        if (!_progressionLauncher.IsRunning)
+        {
+            _kedUI.Flow.GoToTitle();
+            return;
+        }
+
+        int shown = _rollbackHistory.Points.Count;
+
+        if (shown > 0 && GoToLine(_rollbackHistory.Points[shown - 1].lineId, "진행을 다시 읽음"))
+            return;
+
+        _kedUI.Flow.ExitToTitle();
+    }
+
+    // 진행 JSON들의 이름과 글을 이어 만든 값 — 내용이 같으면 같은 값이다.
+    private static string SignatureOf(List<ChapterSource> chapters)
+    {
+        StringBuilder all = new();
+
+        foreach (ChapterSource chapter in chapters)
+            all.Append(chapter.Name).Append('\n').Append(chapter.Json).Append('\n');
+
+        return Hash128.Compute(all.ToString()).ToString();
+    }
+
+    // 파일의 묶음이 마지막으로 읽은 뒤로 바뀌었는가 — 파일이 생기거나 없어졌거나, 하나라도 고친 시각이 다르다.
+    private bool HaveGameFilesChanged(List<string> found, List<string> before)
+    {
+        bool changed = !SameFiles(found, before);
+
+        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
+        foreach (string path in found)
+        {
+            if (HasGameFileChanged(path))
+                changed = true;
+        }
+
+        return changed;
+    }
+
+    // 두 목록이 같은 파일들인가 — 둘 다 자리 순이라 차례대로 견준다.
+    private static bool SameFiles(List<string> a, List<string> b)
+    {
+        if (a.Count != b.Count)
+            return false;
+
+        for (int i = 0; i < a.Count; i++)
+        {
+            if (!string.Equals(a[i], b[i], StringComparison.Ordinal))
+                return false;
+        }
+
+        return true;
     }
 
     // 파일이 마지막으로 읽은 뒤로 바뀌었는가 — 고친 시각을 견준다. 읽은 적 없는 파일이 생긴 것도 바뀐 것이다. 없는 파일은 false.

@@ -16,7 +16,8 @@ using UnityEngine;
 public sealed class ProgressionLauncher : IPlaybackHost
 {
     private readonly ProgressionDriver _driver;
-    private readonly ScenarioDefinition _scenarioDef;
+    // 진행을 다시 읽으면 바꿔 든다(UseScenario).
+    private ScenarioDefinition _scenarioDef;
 
     private readonly SaveCoordinator _saveCoordinator;
 
@@ -37,6 +38,10 @@ public sealed class ProgressionLauncher : IPlaybackHost
     }
 
     public bool IsRunning => _driver.IsRunning;
+
+    // 진행 JSON을 다시 읽었을 때 새 시나리오로 바꿔 든다(플레이어의 다시 훑기 — docs/PLAN_player.md §5.2).
+    // 돌고 있는 챕터는 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(StartAtAsync)거나 타이틀로 보낸다.
+    public void UseScenario(ScenarioDefinition scenarioDef) => _scenarioDef = scenarioDef;
 
     public IReadOnlyList<CommittedChoice> PendingPath => _driver.PendingPath;
 

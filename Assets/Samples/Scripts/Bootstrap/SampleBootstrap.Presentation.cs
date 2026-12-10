@@ -591,11 +591,11 @@ public partial class SampleBootstrap
     //     → 바뀐 것만 시작할 때와 같은 함수로 다시 읽는다(대본은 그 파일만 다시 굽는다)
     //     → 다 읽었으면 목록을 받아 쥔 곳에 넘긴다. 못 읽은 파일이 있으면 옛 목록을 지킨다
     //     → 넘겼으면 지금 줄을 다시 재생한다(ReplayCurrentLine — 인스펙터의 칸으로 끈다)
-    //   같은 박자로 툴의 요청 파일도 본다(프로젝트 폴더를 읽는 길 — SampleBootstrap.Request.cs).
+    //   프로젝트 폴더를 읽는 길은 같은 박자로 새 파일 · 없어진 파일 · 진행 JSON · 툴의 요청 파일도 본다(WatchProjectFolder).
     //
     // 어느 파일을 살피는지는 읽는 길에 달렸다:
     //   프로젝트 폴더를 읽는 길 — game/의 파일을 디스크에서 바로 다시 읽는다. 에디터의 재생과 빌드한 플레이어 모두
-    //                             (ReloadChangedProjectFiles — SampleBootstrap.Project.cs).
+    //                             (WatchProjectFolder — SampleBootstrap.Project.cs).
     //   지금의 길(유니티 에셋)   — 인스펙터에 꽂힌 파일 · 대본 폴더의 대본. 유니티에 다시 들이게 해야 하므로 에디터에서만
     //                             (ReloadChangedAssets). 빌드된 게임은 시작할 때 한 번 읽는다.
     //
@@ -620,17 +620,15 @@ public partial class SampleBootstrap
 
         _nextAuthorAssetWatchTime = Time.unscaledTime + AuthorAssetWatchInterval;
 
-        // 여럿이 바뀌었으면 모두 넘긴 뒤에 한 번만 다시 재생한다.
-        bool reloaded = ReadsProjectFolder
-            ? ReloadChangedProjectFiles()
-            : ReloadChangedAssets();
-
-        // 툴의 요청(줄로 가기)이 왔으면 그리로 간다 — 방금 다시 읽은 것으로 그 줄이 돈다. 지금 줄을 다시 틀 까닭이 없다
-        // (SampleBootstrap.Request.cs). 다시 읽기보다 뒤에 본다 — 툴이 대본을 고쳐 쓰고 곧바로 요청해도 새 대본으로 간다.
-        if (ReadsProjectFolder && TryFollowRequestFile())
+        // 프로젝트 폴더를 읽는 길 — 다시 훑기 · 진행 다시 싣기 · 툴의 요청까지 한 박자로 한다(SampleBootstrap.Project.cs).
+        if (ReadsProjectFolder)
+        {
+            WatchProjectFolder();
             return;
+        }
 
-        if (reloaded && replayLineWhenAuthorAssetsChange)
+        // 지금의 길(유니티 에셋) — 여럿이 바뀌었으면 모두 넘긴 뒤에 한 번만 다시 재생한다.
+        if (ReloadChangedAssets() && replayLineWhenAuthorAssetsChange)
             ReplayCurrentLine();
     }
 
