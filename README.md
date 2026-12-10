@@ -89,7 +89,7 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 [sample-project/](sample-project/README.md)다. 지금 바깥에서 읽는 것은 글(진행 JSON · 대본 · 모션 · 이모지)이고, 그림 · 소리는 아직 안에 구운 것을 쓴다.
 
 ```
-<플레이어>.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야기>]
+KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야기>]
 ```
 
 | | |
@@ -98,12 +98,15 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 | 다시 읽기 | 0.5초마다 다시 훑는다 — 바뀐 것을 다시 읽고 지금 줄을 다시 튼다. 새 파일 · 없어진 파일 · 바뀐 진행 JSON도 따라온다 |
 | 알림 | 오류는 화면에 뜨고(`F3`으로 닫는다), `<프로젝트>/player.log`에 정보 · 경고 · 오류가 모두 남는다 |
 | 줄로 가기 | 켤 때는 `--line` · `--story`, 켜진 뒤에는 `<프로젝트>/player-request.json`에 `{ "line": "<줄 ID>" }`를 쓴다 |
+| 켜져 있음 | 프로젝트 폴더를 읽는 동안 `<프로젝트>/player.lock`을 쥔다 — 같은 프로젝트로는 하나만 뜬다(에디터의 재생도 센다). 툴은 그 파일이 쓰기로 열리는지로 안다 |
+| 자리 | 켜질 때마다 실행 파일의 경로를 `%LOCALAPPDATA%\Ked\programs\player.txt`에 적는다 — 툴이 읽어 플레이어를 켠다 |
 
 - **유니티 에디터의 재생도 같은 길로 읽는다** — `[VNAppBootstrap]`의 **Project Folder** 칸에 폴더를 적는다(예: `sample-project`).
   칸을 비우면 위의 절에 적은 대로 `Assets/Dialogue`를 읽는다. 명령줄의 `--project`가 칸을 이긴다.
 - **플레이어를 지을 때는 Project Folder 칸을 비운다.** 채운 채 지으면 그 상대 경로를 실행 파일 폴더에서 찾아 켜자마자 서지 못한다.
+- 세이브와 설정은 PC에 남는다 — 세이브는 `%USERPROFILE%\AppData\LocalLow\Ked\KedPlayer\`(에디터의 재생도 같은 곳), 설정은 레지스트리 `HKCU\Software\Ked\KedPlayer`.
 - `--project` 없이 켜면 안에 구운 견본(빌드용 목록 — 컴포넌트 메뉴의 `Story/폴더의 챕터 · 대본을 목록에 굽기`)을 튼다.
-- PowerShell에서는 `.\<플레이어>.exe --project "<절대 경로>"`로 켠다.
+- PowerShell에서는 `.\KedPlayer.exe --project "<절대 경로>"`로 켠다.
 
 ## 둘러볼 곳
 

@@ -1,0 +1,7 @@
+{
+  "dialogue": "../exported/yarn",
+  "out": "../../../game/story/dune_bazaar",
+  "motions": [
+    "../../../game/motions.json"
+  ]
+}

@@ -206,6 +206,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _notices = gameObject.AddComponent<PlayerNotices>();
         _notices.ShowOnScreen = showProblemsOnScreen;
 
+        // 빌드한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(SampleBootstrap.Project.cs).
+        WritePlayerLocation();
+
         // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더(명령줄 · 씬의 칸)인가, 지금의 길인가(SampleBootstrap.Project.cs).
         // 폴더를 받았는데 읽을 수 없으면 아무것도 세우지 않는다 — 견본으로 넘어가지 않는다.
         if (!TryResolveProjectFolder())
@@ -253,6 +256,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _playbackClock.SetRate(PlaybackClock.NormalRate);
 
         _lineHost?.Dispose();
+
+        // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
+        ReleaseProjectLock();
     }
 
     #region 화면

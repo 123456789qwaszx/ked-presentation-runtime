@@ -816,6 +816,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 355984e90625bb24fbaa9aa39f39f63f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VnAppBootstrap
+  projectFolder: sample-project
+  showProblemsOnScreen: 1
   storyFolder: Assets/Dialogue/Story
   storyChapters:
   - {fileID: 4900000, guid: 4b72838b7c0dd944f8c7db43560718c8, type: 3}
@@ -829,6 +831,7 @@ MonoBehaviour:
   characterFocusTuningDb: {fileID: 11400000, guid: b77af4e295606b446ae4f74dad106f5f, type: 2}
   characterVisualFocusPresetDb: {fileID: 11400000, guid: 7d597f4590720364ca38093f67d868f6, type: 2}
   characterDepthTuning: {fileID: 11400000, guid: e3a8987f7d373d2479069557356adab4, type: 2}
+  depthResponseStrength: 1
   commandExecutor: {fileID: 1257280952}
   ellipsisBreathTypewriter: {fileID: 1658226451}
   autoAdvanceScheduler: {fileID: 608895337}
@@ -2027,6 +2030,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PresentationUIRoot
   stageViewportLayer: {fileID: 144827249}
   screenEffectLayer: {fileID: 1239989732}
+  referenceStageSize: {x: 0, y: 0}
 --- !u!1 &1753826487
 GameObject:
   m_ObjectHideFlags: 0
