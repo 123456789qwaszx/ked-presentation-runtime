@@ -4,7 +4,23 @@ using Ked.Progression;
 using Newtonsoft.Json;
 using UnityEngine;
 
-// Unity의 챕터 JSON 에셋을 Progression 시나리오 정의로 변환한다.
+/// <summary>
+/// 챕터 JSON 하나 — 이름(알릴 때 쓴다)과 글.
+/// 유니티 에셋(TextAsset)에서 온 것도, 프로젝트 폴더의 파일에서 온 것도 이 꼴로 넘긴다 — 싣는 길은 하나다.
+/// </summary>
+public readonly struct ChapterSource
+{
+    public readonly string Name;
+    public readonly string Json;
+
+    public ChapterSource(string name, string json)
+    {
+        Name = name;
+        Json = json;
+    }
+}
+
+// 챕터 JSON(글)을 Progression 시나리오 정의로 변환한다.
 public static class ProgressionContentLoader
 {
     /// <summary>
@@ -13,7 +29,7 @@ public static class ProgressionContentLoader
     /// 나머지로 시나리오를 세운다. 순서는 ChapterId(숫자는 수로 견준다 — ch2 < ch10). 하나도 없으면 null.
     /// </summary>
     public static ScenarioDefinition LoadChapters(
-        IReadOnlyList<TextAsset> chapterJsons,
+        IReadOnlyList<ChapterSource> chapterJsons,
         string scenarioId,
         string displayName)
     {
@@ -24,36 +40,36 @@ public static class ProgressionContentLoader
 
         for (int i = 0; i < count; i++)
         {
-            TextAsset chapterJson = chapterJsons[i];
+            ChapterSource chapterJson = chapterJsons[i];
 
-            if (chapterJson == null)
+            if (chapterJson.Json == null)
                 continue;
 
             ChapterProgressionDto dto;
 
             try
             {
-                dto = JsonConvert.DeserializeObject<ChapterProgressionDto>(chapterJson.text);
+                dto = JsonConvert.DeserializeObject<ChapterProgressionDto>(chapterJson.Json);
             }
             catch (JsonException error)
             {
-                Debug.LogError($"[진행] 챕터 JSON 역직렬화 실패 — 뺀다: {chapterJson.name}\n{error.Message}");
+                Debug.LogError($"[진행] 챕터 JSON 역직렬화 실패 — 뺀다: {chapterJson.Name}\n{error.Message}");
                 continue;
             }
 
             ProgressionLoadResult chapter = ProgressionLoader.Load(dto);
 
-            LogDiagnostics(chapter.Diagnostics, chapterJson.name);
+            LogDiagnostics(chapter.Diagnostics, chapterJson.Name);
 
             if (chapter.Chapter == null)
             {
-                Debug.LogError($"[진행] 챕터를 싣지 못했다 — 뺀다: {chapterJson.name} — 위 진단을 볼 것.");
+                Debug.LogError($"[진행] 챕터를 싣지 못했다 — 뺀다: {chapterJson.Name} — 위 진단을 볼 것.");
                 continue;
             }
 
             if (!seen.Add(dto.ChapterId))
             {
-                Debug.LogError($"[진행] 챕터 ID '{dto.ChapterId}'가 겹친다 — 뒤의 것을 뺀다: {chapterJson.name}");
+                Debug.LogError($"[진행] 챕터 ID '{dto.ChapterId}'가 겹친다 — 뒤의 것을 뺀다: {chapterJson.Name}");
                 continue;
             }
 

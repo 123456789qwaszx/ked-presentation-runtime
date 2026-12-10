@@ -1,0 +1,99 @@
+title: Mirage_Tavern
+---
+// 실영상 시험 — ked-staging-extractor 초안을 손으로 다듬은 판.
+// 대사: 엑셀(게임텍스트추출기) 글자를 고치고, 메뉴 화면 · 깨진 줄은 뺐다.
+// 땜빵: 이름 없는 화자 → 알베도(albedo), 배경을 못 맞춘 구간 → filler_bg.
+// 표기: 연출 명령은 모두 대사 줄 앞의 <<at 앵커 명령>>이다(2026-11-29에 옛 표기에서 옮겼다 — 자리는 place + left · right, 크기는 size 슬롯 층).
+// 모션: nod · bow는 기존, hop · flinch · tremble · bounce · shake_head는 ked-motion-tool 프리셋으로 만들어 반입.
+<<surface_reset>>
+
+// ── 주점 ─────────────────────────────────────────────
+<<at in shot_reset 0fr>>
+<<at in screen_vignette_clear 0fr>>
+<<at in screen_noise_clear 0fr>>
+<<at in bg_spawn bg_main mirage_eyphkabar_inside_daylight>>
+<<at in slot s1 stage00 mid>>
+<<at in cast s1 kasimira a 02>>
+<<at in slot s2 stage00 mid>>
+<<at in cast s2 benito a 02>>
+<<at in slot s3 stage00 mid>>
+<<at in cast s3 chaton a 02>>
+<<at in slot s4 stage00 mid>>
+<<at in cast s4 mirage_resident_m a 02>>
+<<at in slot s5 stage00 mid>>
+<<at in cast s5 white_cat_mercenary a 02>>
+<<at in slot s6 stage00 mid>>
+<<at in cast s6 desert_scorpion_male_grunt a 02>>
+<<at in slot s7 stage00 mid>>
+<<at in cast s7 desert_scorpion_female_grunt a 02>>
+<<at in slot s8 stage00 mid>>
+<<at in cast s8 albedo a 02>>
+<<at in bg_sprite bg_main mirage_eyphkabar_inside_daylight>>
+<<at in bg_fade_in bg_main 24fr>>
+<<gap in 12fr>>
+<<at start move_reset s2 0fr>>
+<<at start place s2 0u 0u 0fr>>
+<<at start size s2 mid 0fr>>
+<<at start fade_in s2 18fr>>
+베니토: [beat=in/]어때요? 제 판단이 틀리지 않았죠?
+
+<<at start face s2 05>>
+베니토: 샤통 씨한테도 어느 정도는 기회를 줘야 해요. 매번 사고만 치는 건 아니니까요.
+
+<<at start left s2 11.5u 12fr>>
+<<at start move_reset s1 0fr>>
+<<at start place s1 11.5u 0u 0fr>>
+<<at start size s1 mid 0fr>>
+<<at start face s1 09>>
+<<at start fade_in s1 14fr>>
+카시미라: 음, 확실히. 샤통도 지난 몇 년간 꽤 많이 성장했지.
+
+<<at start face s1 14>>
+카시미라: 나도 내가 좀 과보호하는 편이라는 건 알지만, 손을 놓기가 쉽지 않다……
+
+<<at start face s2 12>>
+베니토: 그리고 그 목걸이는 저한테 부탁할 게 아니라, 카시미라 씨가 직접 전해 줬어야죠.
+
+<<at start face s2 03>>
+베니토: 아까 부른 것도, 사실 목걸이를 직접 전해 주고 싶어서 그랬던 거죠?
+
+<<at start face s1 15>>
+<<at start motion s1 nod>>
+카시미라: 맞아. 하지만 샤통 성격에 분명 안 받으려 할 테니까……
+
+<<at start face s2 09>>
+베니토: "해 보지도 않고 어떻게 알아"? 샤통 씨가 늘 입버릇처럼 하는 말처럼요.
+
+<<at start face s2 02>>
+베니토: 그러고 보면, 두 사람은 사실 꽤 비슷해요. 한 명은 속을 털어놓으려 하질 않고, 한 명은 들으려 하질 않죠.
+
+<<at start face s2 10>>
+베니토: 계속 이렇게 서로 벽 쌓고 있느니, 기회를 봐서 진지하게 얘기해 보는 게 어때요?
+
+<<at start face s1 05>>
+<<at start motion s1 nod>>
+카시미라: 이번 임무가 끝나면, 그렇게 해 봐야겠어.
+
+<<at start face s2 05>>
+베니토: 음, 그럼 됐어요.
+
+<<at start move_reset s3 0fr>>
+<<at start place s3 3u 0u 0fr>>
+<<at start size s3 mid 0fr>>
+<<at start face s3 02>>
+<<at start left s3 3u 12fr>>
+<<at start fade_in s3 12fr>>
+<<at start motion s3 hop>>
+샤통: 냐하하하하! 이 샤통 님께서 승리하고 돌아왔다구!
+
+<<at start face s2 07>>
+<<at start motion s2 flinch>>
+베니토: 벌써요?!
+
+<<at start face s3 24>>
+샤통: 흥흥, 역시 칠흑의 힘을 가진 샤통 님이라니까. 그냥 거리를 한 바퀴 돌았을 뿐인데 엄청난 수확이 있었어!
+
+<<at start face s3 14>>
+<<at start motion s3 bounce>>
+샤통: 다들 이쪽으로 와봐! 이 사람이 뭐라고 하는지 들어보라고!
+===

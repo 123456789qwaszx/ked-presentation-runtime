@@ -16,7 +16,8 @@ using UnityEngine;
 public sealed class ProgressionLauncher : IPlaybackHost
 {
     private readonly ProgressionDriver _driver;
-    private readonly ScenarioDefinition _scenarioDef;
+    // 진행을 다시 읽으면 바꿔 든다(UseScenario).
+    private ScenarioDefinition _scenarioDef;
 
     private readonly SaveCoordinator _saveCoordinator;
 
@@ -37,6 +38,10 @@ public sealed class ProgressionLauncher : IPlaybackHost
     }
 
     public bool IsRunning => _driver.IsRunning;
+
+    // 진행 JSON을 다시 읽었을 때 새 시나리오로 바꿔 든다(플레이어의 다시 훑기 — docs/PLAN_player.md §5.2).
+    // 돌고 있는 챕터는 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(StartAtAsync)거나 타이틀로 보낸다.
+    public void UseScenario(ScenarioDefinition scenarioDef) => _scenarioDef = scenarioDef;
 
     public IReadOnlyList<CommittedChoice> PendingPath => _driver.PendingPath;
 
@@ -106,6 +111,51 @@ public sealed class ProgressionLauncher : IPlaybackHost
         }
     }
     
+    // 정해 준 자리에서 새 회차로 연다 — 줄로 가기 · 이야기 고르기(툴의 요청 — docs/PLAN_player.md §5.3).
+    //   sceneRootEpisodeId  열 장면의 루트
+    //   path                장면 루트에서 그 줄의 에피소드까지의 간선(장면 안). 루트에서 그냥 시작하면 null
+    //   lineId              설 줄. null이면 장면의 처음부터 그냥 재생한다
+    // 재생 중이면 먼저 멈춘다(불러오기와 같은 차례). 스탯은 챕터의 초기값이다 — 앞 장면의 선택은 모른다.
+    // 줄까지 가는 길은 이어하기와 같다: 장면을 루트부터 열고, 진행 선택은 path로 자동 응답하고, 줄 시크가 그 줄에 세운다.
+    public async Task StartAtAsync(
+        ChapterDefinition chapterDef,
+        string sceneRootEpisodeId,
+        IReadOnlyList<ScenePathStep> path,
+        string lineId)
+    {
+        if (_isTransitioning)
+            return;
+
+        _isTransitioning = true;
+
+        try
+        {
+            await _driver.StopAsync();
+
+            _saveCoordinator.BeginNewPlaythrough();
+
+            CurrentChapter = chapterDef;
+
+            // 저장된 스탯이 없다 — 모두 초기값으로 서고, 자리는 그 장면의 루트다.
+            ChapterState entryState =
+                ChapterState.Restore(chapterDef, sceneRootEpisodeId, new Dictionary<string, int>());
+
+            if (lineId == null)
+                _memory.Forget();
+            else
+                _memory.StartAt(lineId);
+
+            _driver.Start(
+                chapterDef,
+                entryState,
+                restorePath: path);
+        }
+        finally
+        {
+            _isTransitioning = false;
+        }
+    }
+
     public async Task ExitAsync()
     {
         if (_isTransitioning)

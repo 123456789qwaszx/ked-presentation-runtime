@@ -9,6 +9,7 @@ using UnityEngine;
 ///   파일은 처음 필요할 때 굽고 쥔다 — 장면 하나를 열면 그 파일 하나를 굽는다. 편수 · 줄 수가 늘어도 한 번에 굽는 양은 장면 하나다.
 ///   어느 파일을 구울지는 에셋이 든 이름 · 줄 ID 목록으로 안다 — 굽지 않고 찾는다.
 ///   파일이 바뀌면(재생 중 다시 굽기) 그 파일의 것만 다시 굽는다(Replace). 굽지 못한 것이 있으면 옛 표를 지킨다.
+///   파일이 생기거나 없어지면 목록을 처음부터 다시 세운다(Reset).
 ///
 /// 원문은 에셋에서 꺼내 쥔다 — 재생 중에 에셋을 다시 들여 옛 에셋 객체가 사라져도 표는 남는다.
 /// 이름이 겹치면 만들 때 알린다(앞의 것이 이긴다). 파일을 넘는 줄 ID의 겹침은 모두 굽는 단추가 본다(CheckAll).
@@ -35,6 +36,20 @@ public sealed class ScriptCatalog : IScriptLineLookup
 
     public ScriptCatalog(IEnumerable<DialogueScriptAsset> assets)
     {
+        Reset(assets);
+    }
+
+    /// <summary>
+    /// 목록을 처음부터 다시 세운다 — 대본 파일이 생기거나 없어졌을 때 쓴다(플레이어의 다시 훑기 — docs/PLAN_player.md §5.2).
+    /// 구워 둔 표는 모두 버린다 — 처음 필요할 때 다시 굽는다. 파일 하나의 내용만 바뀌었으면 Replace를 쓴다.
+    /// </summary>
+    public void Reset(IEnumerable<DialogueScriptAsset> assets)
+    {
+        _entries.Clear();
+        _byFile.Clear();
+        _byEpisode.Clear();
+        _byLine.Clear();
+
         if (assets == null)
             return;
 
@@ -80,6 +95,17 @@ public sealed class ScriptCatalog : IScriptLineLookup
             return false;
 
         return Baked(entry).TryFindLine(lineId, out _, out line);
+    }
+
+    /// <summary>줄 ID로 그 줄이 든 에피소드를 찾는다 — 그 파일을 아직 굽지 않았으면 지금 굽는다. 줄로 가기가 쓴다.</summary>
+    public bool TryFindEpisodeOfLine(string lineId, out EpisodeScript episode)
+    {
+        episode = null;
+
+        if (string.IsNullOrEmpty(lineId) || !_byLine.TryGetValue(lineId, out Entry entry))
+            return false;
+
+        return Baked(entry).TryFindLine(lineId, out episode, out _);
     }
 
     /// <summary>

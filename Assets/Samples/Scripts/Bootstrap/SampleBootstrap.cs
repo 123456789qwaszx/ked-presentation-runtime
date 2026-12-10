@@ -12,6 +12,8 @@ using KedUI = Ked.Samples.UI;
 /// 재생은 언제나 챕터 → 장면 → 에피소드다. 재생할 것은 스토리 폴더가 정한다 —
 /// 폴더(하위 폴더 포함)에 든 챕터 JSON(*.progression.json)을 모두 챕터 카드로 세우고, 타이틀의 [처음부터]가 그 카드 화면을 연다
 /// (docs/PLAN_story-example.md). ked-story-director가 낸 exported/를 그 폴더에 두면 된다.
+/// 프로젝트 폴더(씬의 칸이나 명령줄의 --project)를 받으면 유니티 에셋 대신 그 폴더의 game/을 디스크에서 읽는다 —
+/// 에디터의 재생과 빌드한 플레이어가 같은 길이다(SampleBootstrap.Project.cs · docs/PLAN_player.md).
 /// 장면 경계 저장 → 슬롯·갈라지기를 쓰고, 연출 기억 문자열을 진행 저장의 HostState 칸에 둔다.
 ///
 /// 연출 런타임의 조립은 부분 파일 SampleBootstrap.Presentation.cs(AssemblePresentation)가 직렬화 필드를 바로 읽어 한다.
@@ -58,6 +60,21 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private string _saveRoot;
 
     private ScenarioDefinition _scenarioDef;
+
+    // 알림 — 오류를 화면과 기록 파일로도 낸다. Awake의 첫 일로 붙인다.
+    private PlayerNotices _notices;
+
+    [Header("프로젝트 폴더 — 유니티 바깥의 폴더를 읽는다")]
+    [Tooltip("프로젝트 폴더. 적으면 그 안의 game/을 디스크에서 읽는다 — 진행 JSON(*.progression.json) · 대본(.yarn) · 모션(motions.json · *.motions.json) · 이모지(emojis.json). " +
+             "아래의 스토리 폴더 · 구워 둔 목록 · 작가 자산 칸은 쓰지 않는다. 에디터의 재생과 빌드한 플레이어가 같은 길로 읽는다.\n" +
+             "명령줄의 --project <폴더>가 있으면 그것이 이 칸을 이긴다.\n" +
+             "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다 — 빌드에서는 실행 파일이 있는 폴더에서.\n" +
+             "비우면 지금과 같다(Assets/Dialogue · 구워 둔 목록). docs/PLAN_player.md")]
+    [SerializeField] private string projectFolder = "";
+
+    [Tooltip("오류 · 예외를 화면에도 띄운다(F3으로 닫는다) — 빌드한 플레이어에는 콘솔이 없다. " +
+             "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/player.log)은 이 칸과 상관없이 적는다.")]
+    [SerializeField] private bool showProblemsOnScreen = true;
 
     [Header("스토리 — 폴더의 챕터를 카드로")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
@@ -134,8 +151,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     [Tooltip("대본 번들 곁의 emojis.json — 이모지의 구성(이름 · 오프셋 · 리그들). 비우면 에디터에서만 Assets/Dialogue/emojis.json을 읽는다.")]
     [SerializeField] private TextAsset emojisJson;
 
-    [Tooltip("에디터 재생 중에 모션 · 이모지 · 대본 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +
-             "끄면 다시 읽기만 한다 — 고친 것은 T나 R로 직접 다시 본다. 빌드에서는 쓰이지 않는다.")]
+    [Tooltip("재생 중에 모션 · 이모지 · 대본 파일이 바뀌어 다시 읽었을 때, 지금 줄을 알아서 다시 재생한다(T 키와 같은 일). " +
+             "끄면 다시 읽기만 한다 — 고친 것은 T나 R로 직접 다시 본다.\n" +
+             "다시 읽기는 에디터의 재생에서, 그리고 프로젝트 폴더를 읽는 길이면 빌드한 플레이어에서도 돈다.")]
     [SerializeField] private bool replayLineWhenAuthorAssetsChange = true;
 
     [Tooltip("이모지 로케이터의 자리(RootSpace) — 캐릭터 + 포즈별 표. 비우면 모두 기본 자리에 선다.")]
@@ -184,19 +202,30 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Awake()
     {
+        // 알림을 먼저 붙인다 — 이 뒤에 나는 오류는 화면에도 뜬다(콘솔이 없는 빌드에서 조용히 넘어가지 않게).
+        _notices = gameObject.AddComponent<PlayerNotices>();
+        _notices.ShowOnScreen = showProblemsOnScreen;
+
+        // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더(명령줄 · 씬의 칸)인가, 지금의 길인가(SampleBootstrap.Project.cs).
+        // 폴더를 받았는데 읽을 수 없으면 아무것도 세우지 않는다 — 견본으로 넘어가지 않는다.
+        if (!TryResolveProjectFolder())
+        {
+            StopWithoutAssembly();
+            return;
+        }
+
         // 진행 데이터를 먼저 확인한다 — 없으면 아무것도 세우지 않는다.
         if (!TryBootstrapProgressionData())
+        {
+            StopWithoutAssembly();
             return;
+        }
 
         _kedUI = CreateKedUI();
 
         if (_kedUI == null)
         {
-            // 입력 폴러는 조립이 연결해 주기 전에는 돌 수 없다(매 프레임 null) — 함께 멈춘다.
-            if (vnAdvanceInputPoller != null)
-                vnAdvanceInputPoller.enabled = false;
-
-            enabled = false;
+            StopWithoutAssembly();
             return;
         }
 
@@ -206,11 +235,16 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         InstallProgressionSaves();
 
         ConfigureKedUI();
+    }
 
-#if UNITY_EDITOR
-        // 저작 툴을 만지는 동안에도 재생이 돌게 한다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
-        KeepPlayingBehindOtherWindows();
-#endif
+    // 조립하지 않고 멈춘다. 입력 폴러는 조립이 연결해 주기 전에는 돌 수 없다(넘김 키를 누르면 null을 부른다) — 함께 멈춘다.
+    // 알림(PlayerNotices)은 따로 도는 부품이라 멈추지 않는다 — 왜 서지 못했는지가 화면에 남는다.
+    private void StopWithoutAssembly()
+    {
+        if (vnAdvanceInputPoller != null)
+            vnAdvanceInputPoller.enabled = false;
+
+        enabled = false;
     }
 
     private void OnDestroy()
@@ -219,10 +253,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _playbackClock.SetRate(PlaybackClock.NormalRate);
 
         _lineHost?.Dispose();
-
-#if UNITY_EDITOR
-        RestoreRunInBackground();
-#endif
     }
 
     #region 화면
@@ -291,8 +321,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         if (string.IsNullOrWhiteSpace(saveContentVersion))
         {
             Debug.LogError("[저장] Save Content Version을 지정해야 한다.");
-
-            enabled = false;
             return false;
         }
 
@@ -301,34 +329,65 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         if (_scenarioDef == null)
         {
-            Debug.LogError(
-                $"[스토리] 스토리 폴더 '{storyFolder}'에서 재생할 챕터를 찾지 못했다. " +
-                "폴더에 *.progression.json(ked-story-director의 exported/)을 넣거나 SampleBootstrap의 Story Folder를 고친다.");
+            Debug.LogError(ReadsProjectFolder
+                ? $"{ProjectTag} '{_gameFolder}'에서 재생할 챕터를 찾지 못했다. 그 폴더(하위 폴더 포함)에 *{ProgressionFileSuffix}이 있어야 한다."
+                : $"[스토리] 스토리 폴더 '{storyFolder}'에서 재생할 챕터를 찾지 못했다. " +
+                  "폴더에 *.progression.json(ked-story-director의 exported/)을 넣거나 SampleBootstrap의 Story Folder를 고친다.");
 
-            enabled = false;
             return false;
         }
 
-        _saveRoot = Path.Combine(Application.persistentDataPath, "saves-story");
+        // 저장은 읽는 곳마다 따로 둔다 — 프로젝트 폴더의 것과 견본의 것이 섞이지 않는다.
+        _saveRoot = ReadsProjectFolder
+            ? ProjectSaveRoot()
+            : Path.Combine(Application.persistentDataPath, "saves-story");
+
         return true;
     }
 
-    // 스토리 폴더의 챕터 JSON. 에디터에서는 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
+    // 챕터 JSON. 프로젝트 폴더를 읽는 길이면 디스크의 game/에서 읽는다(SampleBootstrap.Project.cs).
+    // 아니면 스토리 폴더다 — 에디터에서는 폴더를 매번 훑는다(넣고 빼면 다음 재생에 바로 보인다).
     // 빌드에는 AssetDatabase가 없다 — 구워 둔 목록(storyChapters)을 쓴다.
-    private IReadOnlyList<TextAsset> CollectStoryChapters()
+    private IReadOnlyList<ChapterSource> CollectStoryChapters()
     {
+        if (ReadsProjectFolder)
+        {
+            List<ChapterSource> chapters = ReadProjectChapters();
+
+            // 시작할 때의 내용을 적어 둔다 — 다시 훑기가 "내용이 정말 바뀌었나"를 이것과 견준다.
+            _chapterSignature = SignatureOf(chapters);
+            return chapters;
+        }
+
 #if UNITY_EDITOR
         if (TryFindStoryChaptersInFolder(out List<TextAsset> found))
-            return found;
+            return ToChapterSources(found);
 
         Debug.LogWarning($"[스토리] 스토리 폴더 '{storyFolder}'가 프로젝트에 없다 — 구워 둔 목록(Story Chapters)을 쓴다.");
 #endif
-        return storyChapters ?? Array.Empty<TextAsset>();
+        return ToChapterSources(storyChapters);
     }
 
-#if UNITY_EDITOR
+    // 에셋(TextAsset)의 이름과 글을 꺼낸다 — 싣는 쪽(ProgressionContentLoader)은 글만 받는다. 빈 칸은 뺀다.
+    private static List<ChapterSource> ToChapterSources(IReadOnlyList<TextAsset> assets)
+    {
+        List<ChapterSource> sources = new();
+
+        if (assets == null)
+            return sources;
+
+        foreach (TextAsset asset in assets)
+        {
+            if (asset != null)
+                sources.Add(new ChapterSource(asset.name, asset.text));
+        }
+
+        return sources;
+    }
+
     private const string ProgressionFileSuffix = ".progression.json";
 
+#if UNITY_EDITOR
     private bool TryFindStoryChaptersInFolder(out List<TextAsset> found)
     {
         found = new List<TextAsset>();
@@ -506,8 +565,14 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Start()
     {
-        if (_kedUI != null)
-            _kedUI.Flow.GoToTitle();
+        // 조립하지 못했으면(화면이 없다) 갈 곳이 없다.
+        if (_kedUI == null)
+            return;
+
+        _kedUI.Flow.GoToTitle();
+
+        // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
+        FollowStartRequest();
     }
 
     private void Update()
@@ -519,10 +584,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         CommandTweens.Tick(_playbackClock.DeltaTime);
         _emojiPlayback?.Tick(_playbackClock.DeltaTime);
 
-#if UNITY_EDITOR
-        // 저작 툴이 저장한 모션 · 이모지를 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
+        // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
         WatchAuthorAssets();
-#endif
     }
 
     [ContextMenu("Save/Log current snapshot")]

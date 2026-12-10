@@ -1,0 +1,23 @@
+title: Bars_Test
+---
+// 화면의 띠(screen_bars)를 손으로 보는 시험 대본 — 지어낸 글이다(docs/PLAN_screen-cover.md §8).
+<<at in shot_reset 0fr>>
+<<at in screen_bars>>
+안내: [beat=in/]띠가 처음부터 서 있다. 대사창과 조작 버튼은 띠 위에 보인다.
+안내: 줄이 넘어가도 띠는 남는다.
+<<at start screen_bars 0.5s 0.18 0.23>>
+안내: 띠가 0.5초에 걸쳐 넓어진다 — 위 0.18, 아래 0.23.
+<<at start screen_cover white 0.3s>>
+<<at start screen_cover_clear 0.5s>>
+안내: 흰 화면이 띠까지 덮었다가 걷힌다. 띠는 그대로다.
+<<at start screen_bars_clear 0.5s>>
+안내: 띠가 0.5초에 걸쳐 걷힌다.
+안내: 띠 없는 줄. 여기서 되감아 앞 줄들로 가 보면 띠가 그 줄의 모양으로 서 있어야 한다.
+<<at start screen_bars>>
+하루: 띠와 가운데 자막. 화자 이름이 글 앞에 붙고 한 번에 선다. #caption
+화자 없는 자막은 글만 선다. #caption
+하루: 띠와 판 없는 대사. 이름, 가는 선, 글이 왼쪽 아래에 서고 글은 타자로 나온다. #bare
+<<at start screen_bars_clear 0.3s>>
+하루: 띠 없이 판 없는 대사. 이 줄은 길어서 두 줄로 넘어가야 한다 — 둘째 줄이 첫 줄 아래에 가지런히 서는지 본다. 넘김 표시도 보여야 한다. #bare
+안내: 보통 대사로 돌아오면 대사창 그림과 이름표가 돌아오고 이름 색도 되돌아온다.
+===
