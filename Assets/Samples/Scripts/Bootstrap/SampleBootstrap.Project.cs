@@ -20,6 +20,9 @@ using UnityEngine;
 //
 //   읽은 글이 가는 곳은 지금의 길과 같다 — ProgressionContentLoader · ScriptCatalog · MotionLibrary · EmojiLibrary.
 //   오른쪽의 함수 넷이 맨 위에서 ReadsProjectFolder를 보고 이 파일로 갈린다.
+//
+//   다시 읽기(아래 "다시 읽기" 구역): 읽은 모션 · 이모지 · 대본 파일의 고친 시각을 0.5초마다 보고, 바뀐 것만 다시 읽어 넘긴다.
+//   살피기의 박자와 지금 줄 다시 틀기는 지금의 길과 함께 쓴다(WatchAuthorAssets — SampleBootstrap.Presentation.cs).
 public partial class SampleBootstrap
 {
     private const string ProjectTag = "[프로젝트]";
@@ -140,12 +143,14 @@ public partial class SampleBootstrap
         return chapters;
     }
 
-    // 대본 — game 아래의 *.yarn 모두.
+    // 대본 — game 아래의 *.yarn 모두. 찾은 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.
     private List<DialogueScriptAsset> ReadProjectScripts()
     {
         List<DialogueScriptAsset> scripts = new();
 
-        foreach (string path in FindGameFiles(ScriptFileSuffix))
+        _projectScriptPaths = FindGameFiles(ScriptFileSuffix);
+
+        foreach (string path in _projectScriptPaths)
         {
             DialogueScriptAsset script = ReadProjectScript(path);
 
@@ -189,22 +194,23 @@ public partial class SampleBootstrap
     // 모션 — game/motions.json(어휘 몸짓)에 game 아래의 *.motions.json을 자리 순으로 더한다.
     // 같은 이름이 두 파일에 있으면 MotionLibrary.With가 소리 내고 앞의 것을 둔다.
     // 파일이 하나도 없으면 0개로 돈다(모션을 안 쓰는 프로젝트). 돌려주는 값은 TryLoadMotions와 같다 — 다 읽었는가.
+    // 읽으려 한 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다. motions.json은 없어도 적는다(나중에 생기면 읽는다).
     private bool TryReadProjectMotions(out MotionLibrary motions)
     {
         motions = MotionLibrary.Empty;
 
-        List<string> paths = new();
-        string first = Path.Combine(_gameFolder, MotionLibrary.BundleFileName);
-
-        if (File.Exists(first))
-            paths.Add(first);
-
+        List<string> paths = new() { Path.Combine(_gameFolder, MotionLibrary.BundleFileName) };
         paths.AddRange(FindGameFiles(MoreMotionsFileSuffix));
+
+        _projectMotionPaths = paths;
 
         bool allRead = true;
 
         foreach (string path in paths)
         {
+            if (!File.Exists(path))
+                continue;
+
             string label = GameFileLabel(path);
             string json = ReadGameFile(path);
 
@@ -225,7 +231,7 @@ public partial class SampleBootstrap
     {
         emojis = EmojiLibrary.Empty;
 
-        string path = Path.Combine(_gameFolder, EmojiLibrary.BundleFileName);
+        string path = ProjectEmojisPath();
 
         if (!File.Exists(path))
             return true;
@@ -236,6 +242,95 @@ public partial class SampleBootstrap
             return false;
 
         return TryParseEmojis(json, GameFileLabel(path), out emojis);
+    }
+
+    private string ProjectEmojisPath() => Path.Combine(_gameFolder, EmojiLibrary.BundleFileName);
+
+    #endregion
+
+    #region 다시 읽기
+
+    // 다시 읽기가 살피는 파일 — 마지막으로 읽은 때에 찾은 자리.
+    private List<string> _projectMotionPaths = new();
+    private List<string> _projectScriptPaths = new();
+
+    // 파일의 자리 → 마지막으로 읽은 때의 고친 시각. 읽을 때마다 적는다(ReadGameFile).
+    private readonly Dictionary<string, DateTime> _gameFileWriteTimes = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// 읽은 뒤로 바뀐 모션 · 이모지 · 대본 파일을 다시 읽어 넘긴다 — 살피기(WatchAuthorAssets)가 0.5초마다 부른다.
+    /// 에디터의 재생과 빌드한 플레이어가 함께 쓴다. 하나라도 넘겼으면 true — 부른 쪽이 지금 줄을 다시 튼다.
+    /// 못 읽었거나 굽지 못했으면 옛것을 지킨다(까닭은 콘솔에) — 파일이 다시 바뀌면 다시 읽는다.
+    /// 재생 중에 새로 생긴 대본 · *.motions.json과 진행 JSON의 변화는 아직 보지 않는다(docs/PLAN_player.md §7.1의 6번).
+    /// </summary>
+    private bool ReloadChangedProjectFiles()
+    {
+        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
+        bool motionsChanged = false;
+
+        foreach (string path in _projectMotionPaths)
+        {
+            if (HasGameFileChanged(path))
+                motionsChanged = true;
+        }
+
+        bool emojisChanged = HasGameFileChanged(ProjectEmojisPath());
+
+        bool reloaded = false;
+
+        // 모션은 파일 하나가 바뀌어도 모두 다시 읽어 한 목록으로 합친다(시작할 때와 같은 함수 — TryLoadMotions).
+        if (motionsChanged && ReloadMotions())
+            reloaded = true;
+
+        if (emojisChanged && ReloadEmojis())
+            reloaded = true;
+
+        if (ReloadChangedProjectScripts())
+            reloaded = true;
+
+        return reloaded;
+    }
+
+    // 대본 — 바뀐 파일만 다시 읽어 그 파일만 다시 굽는다. 하나라도 바꿨으면 true.
+    private bool ReloadChangedProjectScripts()
+    {
+        bool replaced = false;
+
+        foreach (string path in _projectScriptPaths)
+        {
+            if (!HasGameFileChanged(path))
+                continue;
+
+            DialogueScriptAsset script = ReadProjectScript(path);
+
+            // 읽지 못한 까닭은 ReadProjectScript가 남겼다 — 옛 표를 그대로 쓴다.
+            if (script == null)
+                continue;
+
+            if (ReplaceDialogueScript(script))
+                replaced = true;
+
+            // 대본 목록은 에셋에서 글을 꺼내 쥔다 — 넘기고 난 에셋은 치운다(저장할 때마다 하나씩 쌓이지 않게).
+            Destroy(script);
+        }
+
+        return replaced;
+    }
+
+    // 파일이 마지막으로 읽은 뒤로 바뀌었는가 — 고친 시각을 견준다. 읽은 적 없는 파일이 생긴 것도 바뀐 것이다. 없는 파일은 false.
+    // 바뀐 것을 보면 그 시각을 적는다 — 같은 변화를 두 번 알리지 않는다.
+    private bool HasGameFileChanged(string path)
+    {
+        if (!File.Exists(path))
+            return false;
+
+        DateTime writeTime = File.GetLastWriteTimeUtc(path);
+
+        if (_gameFileWriteTimes.TryGetValue(path, out DateTime seen) && seen == writeTime)
+            return false;
+
+        _gameFileWriteTimes[path] = writeTime;
+        return true;
     }
 
     #endregion
@@ -258,15 +353,18 @@ public partial class SampleBootstrap
         return paths;
     }
 
-    // 파일의 글. 읽지 못하면(툴이 쓰는 도중 · 권한) 까닭을 남기고 null.
+    // 파일의 글. 읽을 때의 고친 시각을 적어 둔다 — 다시 읽기가 그 뒤의 변화를 안다(HasGameFileChanged).
+    // 읽지 못하면(툴이 쓰는 도중 · 권한) 까닭을 남기고 null. 그때는 적어 둔 시각을 지운다 — 다음 살피기가 다시 읽어 본다.
     private string ReadGameFile(string path)
     {
         try
         {
+            _gameFileWriteTimes[path] = File.GetLastWriteTimeUtc(path);
             return File.ReadAllText(path);
         }
         catch (Exception error)
         {
+            _gameFileWriteTimes.Remove(path);
             Debug.LogError($"{ProjectTag} {GameFileLabel(path)}을 읽지 못했다 — {error.Message}");
             return null;
         }

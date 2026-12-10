@@ -170,8 +170,8 @@ KedPlayer.exe --project <프로젝트 폴더> [--story <이야기>] [--line <줄
 | | 일 | 상태 | 정한 것 |
 |---|---|---|---|
 | 1 | 창 설정 | **끝**(12-10 — 소유자가 빌드해 확인) | 프로젝트 설정 넷: 창 모드(`fullscreenMode: 3`) · 크기 조절(`resizableWindow: 1`) · 창 뒤에서도 돈다(`runInBackground: 1`) · 처음 창 크기 1280 × 720(`defaultScreenWidth` · `Height` — 전에는 1024 × 768). 코드는 건드리지 않았다. "프로젝트 설정은 바꾸지 않는다"(`PLAN_author-asset-reload.md` 2단계, 11-29)는 이 계획(§7.1)이 뒤집었다 — 에디터 재생 동안만 켜던 코드(`KeepPlayingBehindOtherWindows` · `RestoreRunInBackground`)는 이제 하는 일이 없다. 다시 읽기를 옮기는 3번에서 함께 걷는다 |
-| 2 | 프로젝트 폴더를 읽는 길 하나 | 지었다(12-10) — 소유자 확인 전 | 아래 "2번에서 정한 것" |
-| 3 | 다시 읽기(에디터 · 빌드) | | |
+| 2 | 프로젝트 폴더를 읽는 길 하나 | **끝**(12-10 — 소유자가 빌드해 확인) | 아래 "2번에서 정한 것" |
+| 3 | 다시 읽기(에디터 · 빌드) | 지었다(12-10) — 소유자 확인 전 | 아래 "3번에서 정한 것" |
 | 4 | 알림(화면 · 기록 파일) | | |
 | 5 | 줄로 가기(`--story` · `--line` · 요청 파일) | | |
 | 6 | 진행 JSON · 새 장면 다시 훑기 | | |
@@ -188,6 +188,16 @@ KedPlayer.exe --project <프로젝트 폴더> [--story <이야기>] [--line <줄
 - 대본 에셋을 원문에서 짓는 일을 임포터에서 떼었다(`DialogueScriptAsset.FromSource` — 임포터와 디스크의 길이 함께 쓴다). 챕터를 싣는 쪽은 `TextAsset` 대신 이름과 글(`ChapterSource`)을 받는다 — 에셋의 길도 글로 바꿔 같은 함수로 들어간다.
 - 이 길의 다시 읽기는 아직 없다(3번) — 프로젝트 폴더를 읽는 동안에는 에디터의 살피기(`WatchAuthorAssets`)도 쉰다.
 - 보았으나 건드리지 않은 것: 챕터를 하나도 찾지 못해 멈출 때(`TryBootstrapProgressionData`)는 입력 폴러를 끄지 않는다(화면 캔버스가 없어 멈출 때는 끈다). 실제로 무슨 일이 나는지는 재현하지 않았다 — 4번(알림)에서 그 경로를 지날 때 본다.
+
+**3번에서 정한 것**(12-10 — Claude가 정해 지었다. 소유자가 보고 고칠 수 있다)
+
+- **살피기의 박자와 지금 줄 다시 틀기는 하나다**(`WatchAuthorAssets` → `ReplayCurrentLine` — `#if UNITY_EDITOR` 밖으로 꺼냈다). 무엇을 살피는지만 읽는 길에 따라 갈린다: 프로젝트 폴더의 길은 `ReloadChangedProjectFiles`(에디터 · 빌드 모두), 지금의 길(유니티 에셋)은 `ReloadChangedAssets`(에디터에서만 — 빌드에서는 언제나 false).
+- **프로젝트 폴더의 길은 파일을 읽을 때의 고친 시각을 적어 두고**(`ReadGameFile`), 0.5초마다 그 시각과 견준다(`HasGameFileChanged`). 바뀐 모션 · 이모지는 시작할 때와 같은 함수로 다시 읽고(`ReloadMotions` · `ReloadEmojis` — 전부터 있던 것), 바뀐 대본은 그 파일만 다시 굽는다(`ReplaceDialogueScript` → `ScriptCatalog.Replace` — 에디터의 길과 함께 쓴다).
+- **못 읽었으면 옛것을 지킨다.** 깨진 JSON · 굽지 못한 대본은 파일이 다시 바뀔 때까지 기다린다. 파일을 열지 못했으면(툴이 쓰는 도중) 다음 살피기(0.5초 뒤)가 다시 읽어 본다.
+- `game/motions.json` · `game/emojis.json`은 시작할 때 없었어도 나중에 생기면 읽는다.
+- **아직 보지 않는 것**(6번): 재생 중에 새로 생긴 대본 · `*.motions.json`, 지워진 파일, 진행 JSON의 변화.
+- **에디터 재생 동안만 `runInBackground`를 켜던 코드를 걷었다**(`KeepPlayingBehindOtherWindows` · `RestoreRunInBackground`) — 1번에서 프로젝트 설정을 켰다.
+- 칸 `Replay Line When Author Assets Change`는 빌드에서도 읽힌다(끄면 다시 읽기만 한다).
 
 알아 둘 것(1번): 유니티의 플레이어는 창의 상태(전체 화면인가 · 크기)를 PC에 기억한다(Windows 레지스트리 `HKCU\Software\DefaultCompany\ked-presentation-runtime`의 `Screenmanager …`). P0의 빌드를 전체 화면으로 켠 PC에서는 새 빌드도 전체 화면으로 뜰 수 있다 — Alt+Enter를 한 번 누르면 창이 되고 그 뒤로는 창으로 기억한다.
 

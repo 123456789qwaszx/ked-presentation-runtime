@@ -584,43 +584,28 @@ public partial class SampleBootstrap
 #endif
     }
 
-#if UNITY_EDITOR
-    // ── 작가 자산 다시 읽기 — 에디터 재생 중에만 (docs/PLAN_author-asset-reload.md) ─────────────
-    // 저작 툴(모션 툴)이 저장한 모션 · 이모지 · 대본을 재생을 멈추지 않고 본다.
+    // ── 작가 자산 다시 읽기 (docs/PLAN_author-asset-reload.md · docs/PLAN_player.md §5.2) ─────────────
+    // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생을 멈추지 않고 본다.
     //
-    //   Update → WatchAuthorAssets: 인스펙터에 꽂힌 파일의 고친 시각을 0.5초마다 본다
-    //     → 바뀌었으면 유니티에 그 파일을 다시 들이게 하고, 시작할 때와 같은 함수로 다시 읽는다
+    //   Update → WatchAuthorAssets: 0.5초마다 파일의 고친 시각을 본다
+    //     → 바뀐 것만 시작할 때와 같은 함수로 다시 읽는다(대본은 그 파일만 다시 굽는다)
     //     → 다 읽었으면 목록을 받아 쥔 곳에 넘긴다. 못 읽은 파일이 있으면 옛 목록을 지킨다
     //     → 넘겼으면 지금 줄을 다시 재생한다(ReplayCurrentLine — 인스펙터의 칸으로 끈다)
     //
+    // 어느 파일을 살피는지는 읽는 길에 달렸다:
+    //   프로젝트 폴더를 읽는 길 — game/의 파일을 디스크에서 바로 다시 읽는다. 에디터의 재생과 빌드한 플레이어 모두
+    //                             (ReloadChangedProjectFiles — SampleBootstrap.Project.cs).
+    //   지금의 길(유니티 에셋)   — 인스펙터에 꽂힌 파일 · 대본 폴더의 대본. 유니티에 다시 들이게 해야 하므로 에디터에서만
+    //                             (ReloadChangedAssets). 빌드된 게임은 시작할 때 한 번 읽는다.
+    //
     // 새 목록은 그 뒤에 오는 motion · shot_shake · emoji부터 쓰인다 — 이미 도는 것은 제 것으로 끝까지 돈다.
     // 그래서 지금 줄을 다시 재생해 고친 것을 보인다. 칸을 껐으면 T(지금 줄) · R(앞 줄)로 직접 다시 본다.
-    // 빌드된 게임은 시작할 때 한 번 읽는다 — 이 구역은 빌드에 없다.
     // 목록을 받아 쥐는 곳을 더하면 ReloadMotions · ReloadEmojis에도 더한다.
     //
-    // 저작 툴을 만지는 동안 유니티 창은 뒤에 있다. 그때에도 재생과 위의 살피기가 돌도록, 에디터 재생 동안만
-    // "Run In Background"를 켠다(KeepPlayingBehindOtherWindows) — 재생이 끝나면 프로젝트의 값으로 되돌린다.
-    // 빌드된 게임이 창 뒤에서 도는지는 프로젝트 설정이 정한다. 여기서 바꾸지 않는다.
+    // 저작 툴을 만지는 동안 이 창은 뒤에 있다. 그때에도 재생과 살피기가 도는 것은 프로젝트 설정(Run In Background)이 켜져 있어서다.
 
     private const float AuthorAssetWatchInterval = 0.5f;
 
-    // 재생을 시작할 때의 프로젝트 값 — 끝날 때 되돌린다. 켜지 않았으면 null.
-    private bool? _runInBackgroundBeforePlay;
-
-    private void KeepPlayingBehindOtherWindows()
-    {
-        _runInBackgroundBeforePlay = Application.runInBackground;
-        Application.runInBackground = true;
-    }
-
-    private void RestoreRunInBackground()
-    {
-        if (_runInBackgroundBeforePlay.HasValue)
-            Application.runInBackground = _runInBackgroundBeforePlay.Value;
-    }
-
-    // 경로 → 마지막으로 본 고친 시각.
-    private readonly Dictionary<string, DateTime> _authorAssetWriteTimes = new(StringComparer.Ordinal);
     private float _nextAuthorAssetWatchTime;
 
     private void WatchAuthorAssets()
@@ -629,41 +614,15 @@ public partial class SampleBootstrap
         if (_commandBridge == null)
             return;
 
-        // 프로젝트 폴더를 읽는 길은 꽂힌 에셋을 쓰지 않는다 — 살피지 않는다. 그 길의 다시 읽기는 아직 없다(docs/PLAN_player.md §7.1의 3번).
-        if (ReadsProjectFolder)
-            return;
-
         if (Time.unscaledTime < _nextAuthorAssetWatchTime)
             return;
 
         _nextAuthorAssetWatchTime = Time.unscaledTime + AuthorAssetWatchInterval;
 
-        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
-        bool motionsChanged = HasChangedOnDisk(motionsJson);
-
-        if (moreMotionsJson != null)
-        {
-            foreach (TextAsset more in moreMotionsJson)
-            {
-                if (HasChangedOnDisk(more))
-                    motionsChanged = true;
-            }
-        }
-
-        bool emojisChanged = HasChangedOnDisk(emojisJson);
-
         // 여럿이 바뀌었으면 모두 넘긴 뒤에 한 번만 다시 재생한다.
-        bool reloaded = false;
-
-        if (motionsChanged && ReloadMotions())
-            reloaded = true;
-
-        if (emojisChanged && ReloadEmojis())
-            reloaded = true;
-
-        // 대본(.yarn) — 바뀐 파일만 다시 굽는다(SampleBootstrap.Script.cs "대본 다시 굽기").
-        if (ReloadChangedDialogueScripts())
-            reloaded = true;
+        bool reloaded = ReadsProjectFolder
+            ? ReloadChangedProjectFiles()
+            : ReloadChangedAssets();
 
         if (reloaded && replayLineWhenAuthorAssetsChange)
             ReplayCurrentLine();
@@ -689,38 +648,6 @@ public partial class SampleBootstrap
         {
             Debug.LogException(error, this);
         }
-    }
-
-    // 꽂힌 파일이 지난번에 본 뒤로 디스크에서 바뀌었는가. 바뀌었으면 유니티에 다시 들이게 한다 — TextAsset의 글이 새 내용이 된다.
-    // 처음 보는 파일은 시각만 적어 둔다(시작할 때 읽은 것이 그 내용이다).
-    private bool HasChangedOnDisk(TextAsset asset)
-    {
-        if (asset == null)
-            return false;
-
-        return HasChangedOnDisk(UnityEditor.AssetDatabase.GetAssetPath(asset));
-    }
-
-    // 프로젝트 안의 자리로 — 대본 에셋처럼 TextAsset이 아닌 것도 같은 길로 본다.
-    private bool HasChangedOnDisk(string path)
-    {
-        if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
-            return false;
-
-        DateTime writeTime = System.IO.File.GetLastWriteTimeUtc(path);
-
-        if (!_authorAssetWriteTimes.TryGetValue(path, out DateTime seen))
-        {
-            _authorAssetWriteTimes[path] = writeTime;
-            return false;
-        }
-
-        if (writeTime == seen)
-            return false;
-
-        _authorAssetWriteTimes[path] = writeTime;
-        UnityEditor.AssetDatabase.ImportAsset(path);
-        return true;
     }
 
     // 다시 읽어 넘겼으면 true.
@@ -759,6 +686,79 @@ public partial class SampleBootstrap
             _equivalenceHarness.UseAuthorAssets(_motions, _emojis);
 
         Debug.Log($"[작가 자산] 이모지를 다시 읽었다 — {_emojis.Count}개. 이 뒤에 오는 emoji부터 새 것이다.", this);
+        return true;
+    }
+
+    // 지금의 길(유니티 에셋)에서 바뀐 것을 다시 읽는다 — 에디터에서만. 하나라도 넘겼으면 true.
+    // 빌드에는 다시 들일 에셋 데이터베이스가 없다 — 언제나 false다.
+    private bool ReloadChangedAssets()
+    {
+#if UNITY_EDITOR
+        // 파일마다 다 본다 — 하나가 바뀌었다고 나머지의 시각을 건너뛰지 않는다.
+        bool motionsChanged = HasChangedOnDisk(motionsJson);
+
+        if (moreMotionsJson != null)
+        {
+            foreach (TextAsset more in moreMotionsJson)
+            {
+                if (HasChangedOnDisk(more))
+                    motionsChanged = true;
+            }
+        }
+
+        bool emojisChanged = HasChangedOnDisk(emojisJson);
+
+        bool reloaded = false;
+
+        if (motionsChanged && ReloadMotions())
+            reloaded = true;
+
+        if (emojisChanged && ReloadEmojis())
+            reloaded = true;
+
+        // 대본(.yarn) — 바뀐 파일만 다시 굽는다(SampleBootstrap.Script.cs "대본 다시 굽기").
+        if (ReloadChangedDialogueScripts())
+            reloaded = true;
+
+        return reloaded;
+#else
+        return false;
+#endif
+    }
+
+#if UNITY_EDITOR
+    // 경로 → 마지막으로 본 고친 시각.
+    private readonly Dictionary<string, DateTime> _authorAssetWriteTimes = new(StringComparer.Ordinal);
+
+    // 꽂힌 파일이 지난번에 본 뒤로 디스크에서 바뀌었는가. 바뀌었으면 유니티에 다시 들이게 한다 — TextAsset의 글이 새 내용이 된다.
+    // 처음 보는 파일은 시각만 적어 둔다(시작할 때 읽은 것이 그 내용이다).
+    private bool HasChangedOnDisk(TextAsset asset)
+    {
+        if (asset == null)
+            return false;
+
+        return HasChangedOnDisk(UnityEditor.AssetDatabase.GetAssetPath(asset));
+    }
+
+    // 프로젝트 안의 자리로 — 대본 에셋처럼 TextAsset이 아닌 것도 같은 길로 본다.
+    private bool HasChangedOnDisk(string path)
+    {
+        if (string.IsNullOrEmpty(path) || !System.IO.File.Exists(path))
+            return false;
+
+        DateTime writeTime = System.IO.File.GetLastWriteTimeUtc(path);
+
+        if (!_authorAssetWriteTimes.TryGetValue(path, out DateTime seen))
+        {
+            _authorAssetWriteTimes[path] = writeTime;
+            return false;
+        }
+
+        if (writeTime == seen)
+            return false;
+
+        _authorAssetWriteTimes[path] = writeTime;
+        UnityEditor.AssetDatabase.ImportAsset(path);
         return true;
     }
 #endif

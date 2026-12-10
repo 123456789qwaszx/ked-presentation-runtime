@@ -8,7 +8,7 @@ using UnityEngine;
 //   프로젝트 폴더를 읽는 길이면 디스크의 game/에서 .yarn을 읽어 같은 대본 에셋으로 짓는다(SampleBootstrap.Project.cs).
 //   목록은 컴포넌트 메뉴(⋮)의 'Story/폴더의 챕터 · 대본을 목록에 굽기'가 채운다(SampleBootstrap.cs).
 //   파일은 처음 필요할 때 장면마다 굽는다(ScriptCatalog).
-//   에디터 재생 중에 파일이 바뀌면 그 파일만 다시 굽고 지금 줄을 다시 튼다 — 작가 자산 다시 읽기와 같은 길이다(아래 "대본 다시 굽기").
+//   재생 중에 파일이 바뀌면 그 파일만 다시 굽고 지금 줄을 다시 튼다 — 작가 자산 다시 읽기와 같은 길이다(아래 "대본 다시 굽기").
 public partial class SampleBootstrap
 {
     private const string ScriptTag = "[대본]";
@@ -55,6 +55,29 @@ public partial class SampleBootstrap
         return dialogueScripts ?? Array.Empty<DialogueScriptAsset>();
     }
 
+    // ── 대본 다시 굽기 ──────────────────────────────────────────────────────
+    // 저작 툴(story-tools · 디렉터)이 저장한 대본을 재생을 멈추지 않고 본다. 작가 자산 다시 읽기(WatchAuthorAssets)가 같은 시각에 부른다.
+    //   읽은 파일의 고친 시각을 본다 → 바뀐 파일을 다시 대본 에셋으로 만든다(에디터의 길은 유니티에 다시 들이게 해서,
+    //   프로젝트 폴더의 길은 디스크의 글에서) → 그 파일만 다시 굽는다(ReplaceDialogueScript)
+    //   → 굽지 못한 것이 있으면 옛 표를 지킨다(까닭을 콘솔에) → 바꿨으면 지금 줄을 다시 튼다(ReplayCurrentLine)
+    // 재생 중에 새로 만든 파일은 다음 재생에 보인다.
+
+    // 대본 목록의 파일 하나를 새 에셋으로 바꾼다 — 그 파일만 다시 굽는다. 바꿨으면 true.
+    private bool ReplaceDialogueScript(DialogueScriptAsset asset)
+    {
+        List<string> problems = new();
+
+        if (!_scripts.Replace(asset, problems))
+        {
+            // 툴이 쓰는 도중의 파일일 수 있다 — 파일이 다시 바뀌면 다시 굽는다.
+            Debug.LogError($"{ScriptTag} {asset.File} — 굽지 못해 옛 표를 그대로 쓴다:\n  " + string.Join("\n  ", problems), this);
+            return false;
+        }
+
+        Debug.Log($"{ScriptTag} {asset.File}를 다시 구웠다 — 에피소드 {asset.EpisodeNames.Count}개 · 줄 {asset.LineIds.Count}개.", this);
+        return true;
+    }
+
 #if UNITY_EDITOR
     // 대본 폴더(하위 폴더까지)의 대본 에셋 — 자리 순. '~'로 끝나는 폴더는 유니티가 들이지 않으므로 저절로 빠진다.
     private static bool TryFindDialogueScriptsInFolder(out List<DialogueScriptAsset> found, out List<string> paths)
@@ -81,16 +104,10 @@ public partial class SampleBootstrap
         return true;
     }
 
-    // ── 대본 다시 굽기 — 에디터 재생 중에만 ──────────────────────────────────
-    // 저작 툴(story-tools · 디렉터)이 저장한 대본을 재생을 멈추지 않고 본다. 작가 자산 다시 읽기(WatchAuthorAssets)가 같은 시각에 부른다.
-    //   재생을 시작할 때 훑은 파일의 고친 시각을 본다 → 바뀌었으면 유니티에 다시 들이게 하고 그 파일만 다시 굽는다
-    //   → 굽지 못한 것이 있으면 옛 표를 지킨다(까닭을 콘솔에) → 바꿨으면 지금 줄을 다시 튼다(ReplayCurrentLine)
-    // 재생 중에 새로 만든 파일은 다음 재생에 보인다.
-
-    // 재생을 시작할 때 훑은 대본 파일의 자리.
+    // 재생을 시작할 때 훑은 대본 파일의 자리(유니티 프로젝트 안의 에셋 경로).
     private List<string> _dialogueScriptPaths = new();
 
-    // 하나라도 다시 구워 바꿨으면 true.
+    // 지금의 길(유니티 에셋)의 대본 다시 굽기 — 하나라도 다시 구워 바꿨으면 true.
     private bool ReloadChangedDialogueScripts()
     {
         if (_scripts == null)
@@ -111,17 +128,8 @@ public partial class SampleBootstrap
                 continue;
             }
 
-            List<string> problems = new();
-
-            if (!_scripts.Replace(asset, problems))
-            {
-                // 툴이 쓰는 도중의 파일일 수 있다 — 파일이 다시 바뀌면 다시 굽는다.
-                Debug.LogError($"{ScriptTag} {asset.File} — 굽지 못해 옛 표를 그대로 쓴다:\n  " + string.Join("\n  ", problems), this);
-                continue;
-            }
-
-            Debug.Log($"{ScriptTag} {asset.File}를 다시 구웠다 — 에피소드 {asset.EpisodeNames.Count}개 · 줄 {asset.LineIds.Count}개.", this);
-            replaced = true;
+            if (ReplaceDialogueScript(asset))
+                replaced = true;
         }
 
         return replaced;
