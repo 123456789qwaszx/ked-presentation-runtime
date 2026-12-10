@@ -1,6 +1,7 @@
 // 장면: 모래 시장의 거리 (bazaar)
 // 마루와 다인이 저녁 장에 낼 수레를 기다린다
 
+// 에피소드: 흥정꾼 납시오
 title: dune_bazaar_01_bazaar_01
 ---
 <<at in shot_reset_all 0fr>>
@@ -69,6 +70,7 @@ title: dune_bazaar_01_bazaar_01
 마루: 흥이다~ #line:db01_012
 ===
 
+// 에피소드: 아무것도 하지 않기
 title: dune_bazaar_01_bazaar_02
 ---
 <<at start face dain 06>>

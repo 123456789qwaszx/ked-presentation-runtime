@@ -1,6 +1,7 @@
 // 장면: 상회의 천막 안 (camp)
 // 서리 대장이 수레 없이 돌아온다
 
+// 에피소드: 돌아온 대장
 title: dune_bazaar_01_camp_01
 ---
 <<at in screen_cover black 0fr>>
@@ -79,6 +80,7 @@ title: dune_bazaar_01_camp_01
 마루: 후후후… #line:db01_030
 ===
 
+// 에피소드: 즉흥 환영사
 title: dune_bazaar_01_camp_02
 ---
 <<at in screen_cover white 0.3s>>
@@ -166,6 +168,7 @@ title: dune_bazaar_01_camp_02
 여행자: 저, 그건 제가 설명할게요! #line:db01_039
 ===
 
+// 에피소드: 굴의 막대
 title: dune_bazaar_01_camp_03
 ---
 <<at in pause 0.25s>>

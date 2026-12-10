@@ -1,6 +1,7 @@
 // 장면: 굴 지름길 — 서리의 이야기 속 (tunnel)
 // 하나 남은 길목을 약탈자가 차지했다
 
+// 에피소드: 하나 남은 길목
 title: dune_bazaar_01_tunnel_01
 ---
 <<at in screen_cover white 0fr>>
@@ -55,7 +56,7 @@ title: dune_bazaar_01_tunnel_01
 서리: 그렇게 되는 셈이지. #line:db01_061
 ===
 
-// 들름 — 조건 없이 언제나 돈다
+// 분기 카드: 무너진 쪽의 틈 — 「하나 남은 길목」에서 들른다
 title: dune_bazaar_01_tunnel_aside
 ---
 서리: 무너진 쪽에는 사람 하나 겨우 빠질 틈만 남았더군. #line:db01_a01

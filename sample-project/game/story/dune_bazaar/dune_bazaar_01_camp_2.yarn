@@ -1,6 +1,7 @@
 // 장면: 상회의 천막 안 (camp_2)
 // 통행세 이야기와 마루의 고집
 
+// 에피소드: 은화 스무 닢
 title: dune_bazaar_01_camp_2_01
 ---
 <<at in shot_reset_all 0fr>>
@@ -77,6 +78,7 @@ title: dune_bazaar_01_camp_2_01
 서리: 다들 지쳤어. 방법은 내일 아침에 다시 생각하자. 저녁 장은 쉰다. #line:db01_075
 ===
 
+// 에피소드: 넌 못 간다
 title: dune_bazaar_01_camp_2_02
 ---
 <<at start fade_out traveler 0.3s>>
@@ -138,7 +140,7 @@ title: dune_bazaar_01_camp_2_02
 마루: 내일 저녁 장에는 우리 천막이 제일 먼저 불을 밝힐 거다. 이 마루 님이 약속하지… #line:db01_088
 ===
 
-// 들름 — 여행자의 말을 끝까지 들었을 때만 돈다(trust 1 이상)
+// 분기 카드: 여행자의 귀띔 — 「넌 못 간다」에서 들른다
 title: dune_bazaar_01_camp_2_tip
 ---
 <<if stat("trust") >= 1>>
