@@ -703,7 +703,7 @@ public partial class SampleBootstrap
         }
     }
 
-    // game 폴더 아래의 자리('/'로 잇는다 — story/realtest/a.yarn). 콘솔과 줄의 파일:행에 쓴다.
+    // game 폴더 아래의 자리('/'로 잇는다 — story/dune_bazaar/a.yarn). 콘솔과 줄의 파일:행에 쓴다.
     private string GameFileLabel(string path)
         => path.Substring(_gameFolder.Length).TrimStart('\\', '/').Replace('\\', '/');
 

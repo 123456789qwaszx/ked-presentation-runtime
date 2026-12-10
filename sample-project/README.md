@@ -1,7 +1,7 @@
-# sample-project — 시험용 프로젝트 폴더
+# sample-project — 견본 프로젝트
 
-플레이어(빌드한 실행 파일)와 유니티 에디터의 재생이 **유니티 바깥의 폴더**를 읽는 길을 확인하려고 둔 작은 프로젝트 폴더다
-(`docs/PLAN_player.md` §4 · §7.1).
+플레이어(빌드한 실행 파일)와 유니티 에디터의 재생이 읽는 **유니티 바깥의 프로젝트 폴더**의 견본이다 — 예제 「모래 시장」 하나를 싣는다
+(`docs/PLAN_player.md` §4 · §7.4).
 
 ```
 sample-project/
@@ -13,16 +13,12 @@ sample-project/
     staging/                         Story Tools의 연출 층 · compose.json
     runtime.target.json              Director가 진행 JSON을 보낼 곳(game/story/dune_bazaar)
   game/                              플레이어가 읽는 자리 — 툴이 쓴다
-    motions.json · emojis.json       어휘 몸짓 · 이모지
-    gestures.motions.json            몸짓 g01 ~ g16(예제가 쓴다)
+    motions.json · emojis.json       어휘 몸짓(g01 ~ g16) · 이모지
     story/dune_bazaar/               예제의 진행 JSON · 게임용 Yarn(대사 + 연출)
-    story/realtest/                  시험 대본 넷(원고 없음) · realtest.motions.json(몸짓 hop 하나)
   art-src/make_shapes.py             예제의 그림(도형)을 내는 스크립트
 ```
 
-- 내용은 `Assets/Dialogue`의 견본을 옮긴 것이다(2026-12-10). **두 벌이다 — 한쪽만 고치면 갈린다.**
-- `hop`은 `motions.json`에서 떼어 `story/realtest/realtest.motions.json`에 두었다 — `*.motions.json`을 모두 읽는지 보려는 것이다
-  (실영상 시험의 중간에 `motion s3 hop`이 있다).
+- 싣는 이야기는 「모래 시장」 하나다(2026-12-10 — 처음에 두었던 시험 대본 `realtest`는 걷었다. 원작 인물의 키를 쓰던 대본이라 그림이 없는 PC에서는 서지 않았다).
 - 그림 · 소리는 아직 플레이어 안에 구운 것을 쓴다(P4 · P5). 예제의 그림을 고치면 플레이어를 다시 짓는다.
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - `assets/`는 아직 없다(그림 · 소리는 P4 · P5부터 프로젝트 폴더에서 읽는다).
@@ -33,11 +29,10 @@ sample-project/
 플레이어가 이 폴더를 읽고 있을 때, 이 폴더 바로 아래에 `player-request.json`을 쓰면 그 줄로 간다(0.5초 안쪽).
 
 ```json
-{ "line": "line:Mirage_Tavern:6" }
+{ "line": "line:db01_044" }
 ```
 
-- 실영상 시험의 대본에는 `#line:` 태그가 없어 줄 ID가 `line:<에피소드 이름>:<차례 — 0부터>`다. 넘침 시험(`overflow_test.yarn`)에는 태그가 있다.
-- `{ "story": "realtest" }`는 그 이야기의 첫 챕터를 처음부터 튼다.
+- `{ "story": "dune_bazaar" }`는 그 이야기의 첫 챕터를 처음부터 튼다.
 - 켤 때는 `--line <줄 ID>` · `--story <이야기>`로 같은 일을 한다.
 
 ## 예제 — 모래 시장 (`game/story/dune_bazaar`)
@@ -49,7 +44,7 @@ sample-project/
 | 챕터 | `dune_bazaar_01` 「모래 시장 1편」 — 장면 넷(`bazaar` · `camp` · `tunnel` · `camp_2`), 에피소드 여덟, 대사 88줄 + 들름 4줄 |
 | 갈림 | `camp_02` 끝의 선택지 둘(첫째가 스탯 `trust` +1) → 둘 다 `camp_03`으로 |
 | 들름 | `tunnel_01` 가운데의 `dune_bazaar_01_tunnel_aside`(조건 없음) · `camp_2_02` 끝의 `dune_bazaar_01_camp_2_tip`(`trust >= 1`일 때만) |
-| 몸짓 | `game/gestures.motions.json`(g01 ~ g16) — `*.motions.json`은 모두 읽는다 |
+| 몸짓 | `game/motions.json`(g01 ~ g16) |
 | 그림 | 인물 일곱(`maru` · `dain` · `seori` · `guard_white` · `raider_f` · `raider_m` · `traveler`) · 배경 다섯 · 컷인 판 넷 — `art-src/make_shapes.py`가 `Assets/Samples/Content`에 낸다. 그림은 아직 플레이어 안에 굽는다(P4 전) — 초상 DB와 역할 앵커에 항목이 들어 있다 |
 
 - **이모지는 일부만 붙어 있다.** 견본의 이모지 정의는 셋(`star` · `question` · `twinkle`)뿐이라, 나머지 이모지 줄은 대본에 주석으로 남겼다(`// 이모지(정의가 생기면 되살린다): …` — 26곳). 정의가 생기면 주석을 푼다.
@@ -81,7 +76,7 @@ sample-project/
 - 원고의 짜임: 에피소드 여덟 · 선택지 간선 둘(`camp_02` → `camp_03`) · 스탯 `trust` · 조건 「trust 1 이상」 · 분기 카드 둘(`dune_bazaar_01_tunnel_aside` — 조건 없음, `dune_bazaar_01_camp_2_tip` — 조건 있음).
 - 들름(`<<detour>>`)은 대사 층에서 그 줄 바로 앞에 선다. 연출 층에서는 들름과 그 줄 사이에 그 줄의 명령이 있다.
 - 원고 · `exported/` · 지문(`exported/.delivered.json` · `staging/.composed.json`)은 툴이 적은 그대로 올린다(12-10에 Director와 Story Tools로 열어 저장한 것이다). 스탯의 표시 이름은 Director에 없어 키(`trust`)가 그대로 보인다.
-- 몸짓의 저작본(Character Rig)은 이 프로젝트에 없다 — `game/gestures.motions.json`은 게임 파일만 실었다.
+- 몸짓의 저작본(Character Rig)은 이 프로젝트에 없다 — `game/motions.json`은 게임 파일만 실었다.
 
 ## 읽히는 법
 
