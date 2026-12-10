@@ -17,6 +17,7 @@ sample-project/
 - `hop`은 `motions.json`에서 떼어 `story/realtest/realtest.motions.json`에 두었다 — `*.motions.json`을 모두 읽는지 보려는 것이다
   (실영상 시험의 중간에 `motion s3 hop`이 있다).
 - 그림 · 소리는 아직 플레이어 안에 구운 것을 쓴다(P4 · P5).
+- 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - 프로젝트 파일(`ked-project.json`) · `stories/` · `assets/`는 아직 없다(P2부터).
 
 ## 읽히는 법

@@ -61,6 +61,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private ScenarioDefinition _scenarioDef;
 
+    // 알림 — 오류를 화면과 기록 파일로도 낸다. Awake의 첫 일로 붙인다.
+    private PlayerNotices _notices;
+
     [Header("프로젝트 폴더 — 유니티 바깥의 폴더를 읽는다")]
     [Tooltip("프로젝트 폴더. 적으면 그 안의 game/을 디스크에서 읽는다 — 진행 JSON(*.progression.json) · 대본(.yarn) · 모션(motions.json · *.motions.json) · 이모지(emojis.json). " +
              "아래의 스토리 폴더 · 구워 둔 목록 · 작가 자산 칸은 쓰지 않는다. 에디터의 재생과 빌드한 플레이어가 같은 길로 읽는다.\n" +
@@ -68,6 +71,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
              "상대 경로는 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다 — 빌드에서는 실행 파일이 있는 폴더에서.\n" +
              "비우면 지금과 같다(Assets/Dialogue · 구워 둔 목록). docs/PLAN_player.md")]
     [SerializeField] private string projectFolder = "";
+
+    [Tooltip("오류 · 예외를 화면에도 띄운다(F3으로 닫는다) — 빌드한 플레이어에는 콘솔이 없다. " +
+             "끄면 화면에는 띄우지 않는다. 프로젝트 폴더를 읽을 때의 기록 파일(<프로젝트>/player.log)은 이 칸과 상관없이 적는다.")]
+    [SerializeField] private bool showProblemsOnScreen = true;
 
     [Header("스토리 — 폴더의 챕터를 카드로")]
     [Tooltip("스토리 폴더(프로젝트 경로, 예: Assets/Dialogue/Story). 에디터에서는 재생을 시작할 때마다 이 폴더(하위 폴더 포함)의 " +
@@ -195,6 +202,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Awake()
     {
+        // 알림을 먼저 붙인다 — 이 뒤에 나는 오류는 화면에도 뜬다(콘솔이 없는 빌드에서 조용히 넘어가지 않게).
+        _notices = gameObject.AddComponent<PlayerNotices>();
+        _notices.ShowOnScreen = showProblemsOnScreen;
+
         // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더(명령줄 · 씬의 칸)인가, 지금의 길인가(SampleBootstrap.Project.cs).
         // 폴더를 받았는데 읽을 수 없으면 아무것도 세우지 않는다 — 견본으로 넘어가지 않는다.
         if (!TryResolveProjectFolder())
@@ -205,7 +216,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 진행 데이터를 먼저 확인한다 — 없으면 아무것도 세우지 않는다.
         if (!TryBootstrapProgressionData())
+        {
+            StopWithoutAssembly();
             return;
+        }
 
         _kedUI = CreateKedUI();
 
@@ -223,7 +237,8 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         ConfigureKedUI();
     }
 
-    // 조립하지 않고 멈춘다. 입력 폴러는 조립이 연결해 주기 전에는 돌 수 없다(매 프레임 null) — 함께 멈춘다.
+    // 조립하지 않고 멈춘다. 입력 폴러는 조립이 연결해 주기 전에는 돌 수 없다(넘김 키를 누르면 null을 부른다) — 함께 멈춘다.
+    // 알림(PlayerNotices)은 따로 도는 부품이라 멈추지 않는다 — 왜 서지 못했는지가 화면에 남는다.
     private void StopWithoutAssembly()
     {
         if (vnAdvanceInputPoller != null)
@@ -306,8 +321,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         if (string.IsNullOrWhiteSpace(saveContentVersion))
         {
             Debug.LogError("[저장] Save Content Version을 지정해야 한다.");
-
-            enabled = false;
             return false;
         }
 
@@ -321,7 +334,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
                 : $"[스토리] 스토리 폴더 '{storyFolder}'에서 재생할 챕터를 찾지 못했다. " +
                   "폴더에 *.progression.json(ked-story-director의 exported/)을 넣거나 SampleBootstrap의 Story Folder를 고친다.");
 
-            enabled = false;
             return false;
         }
 

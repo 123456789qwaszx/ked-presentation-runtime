@@ -21,12 +21,13 @@ public sealed class DialogueScriptImporter : ScriptedImporter
         string file = DialogueScriptAsset.FileOf(ctx.assetPath);
         string source = File.ReadAllText(ctx.assetPath);
 
+        List<string> unbaked = new();
         List<string> notes = new();
         DialogueScriptAsset asset;
 
         try
         {
-            asset = DialogueScriptAsset.FromSource(file, source, notes);
+            asset = DialogueScriptAsset.FromSource(file, source, unbaked, notes);
         }
         catch (Exception ex)
         {
@@ -34,6 +35,9 @@ public sealed class DialogueScriptImporter : ScriptedImporter
             ctx.LogImportError($"{Tag} {file} — 굽다 예외: {ex}");
             asset = DialogueScriptAsset.Create(file, source, null, null);
         }
+
+        foreach (string problem in unbaked)
+            ctx.LogImportWarning($"{Tag} {problem}");
 
         foreach (string note in notes)
             ctx.LogImportWarning($"{Tag} {note}");

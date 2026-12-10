@@ -42,11 +42,13 @@ public sealed class DialogueScriptAsset : ScriptableObject
     /// <summary>
     /// 원문에서 대본 에셋을 짓는다 — 한 번 구워 보고 그 파일의 에피소드 이름 · 줄 ID를 모은다.
     /// 임포터(Assets 안의 .yarn)와 프로젝트 폴더를 읽는 길(디스크의 .yarn)이 함께 쓴다.
-    /// 알릴 것(굽지 못한 에피소드 · 파일의 문제 · 원문 경고 · 태그 없는 줄의 수)은 notes에 적는다 — 어떻게 알릴지는 부른 쪽이 정한다.
+    /// 알릴 것은 둘로 갈라 적는다 — 어떻게 알릴지는 부른 쪽이 정한다:
+    ///   unbaked — 굽지 못한 에피소드(그 에피소드는 재생되지 않는다)
+    ///   notes   — 알아 둘 것(파일의 문제 · 원문 경고 · 태그 없는 줄의 수)
     /// 다른 파일로 들르는 것은 여기서 보지 않는다 — 대본 목록(ScriptCatalog)이 본다.
     /// 굽다 난 예외는 삼키지 않는다 — 부른 쪽이 그 파일의 오류로 알린다.
     /// </summary>
-    public static DialogueScriptAsset FromSource(string file, string source, List<string> notes)
+    public static DialogueScriptAsset FromSource(string file, string source, List<string> unbaked, List<string> notes)
     {
         List<string> warnings = new();
 
@@ -66,7 +68,7 @@ public sealed class DialogueScriptAsset : ScriptableObject
                 ids.Add(line.Id);
 
             if (!episode.IsBaked)
-                notes.Add($"굽지 못한 에피소드 '{episode.Name}' ({file}):\n  " + string.Join("\n  ", episode.Refusals));
+                unbaked.Add($"굽지 못한 에피소드 '{episode.Name}' ({file}):\n  " + string.Join("\n  ", episode.Refusals));
         }
 
         notes.AddRange(book.Problems);

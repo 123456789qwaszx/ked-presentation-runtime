@@ -18,8 +18,7 @@ namespace Ked.Presentation.Tests
                 "title: ep01\n---\n가: 하나 #line:a01\n가: 둘 #line:a02\n===\n" +
                 "title: ep02\n---\n가: 셋 #line:b01\n===\n";
 
-            List<string> notes = new();
-            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, notes);
+            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, new List<string>(), new List<string>());
 
             try
             {
@@ -39,12 +38,14 @@ namespace Ked.Presentation.Tests
         {
             string yarn = "title: ep01\n---\n가: 하나\n===\n";
 
+            List<string> unbaked = new();
             List<string> notes = new();
-            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, notes);
+            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, unbaked, notes);
 
             try
             {
                 Assert.That(asset.LineIds, Is.EqualTo(new[] { EpisodeScriptReader.GeneratedLineId("ep01", 0) }));
+                Assert.That(unbaked, Is.Empty, string.Join("\n", unbaked));
                 Assert.That(notes.Exists(note => note.Contains("태그 없는 줄 1개")), Is.True, string.Join("\n", notes));
             }
             finally
@@ -54,18 +55,19 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
-        public void FromSource는_굽지_못한_에피소드를_알릴_것에_적는다()
+        public void FromSource는_굽지_못한_에피소드를_따로_적는다()
         {
             // 붙을 줄이 없는 <<at>>은 받지 않는다(EpisodeScriptReaderTests) — 그 에피소드는 굽지 못한다.
             string yarn = "title: ep01\n---\n가: 하나 #line:a01\n<<at start fade_out s1>>\n===\n";
 
-            List<string> notes = new();
-            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, notes);
+            List<string> unbaked = new();
+            DialogueScriptAsset asset = DialogueScriptAsset.FromSource("story/test.yarn", yarn, unbaked, new List<string>());
 
             try
             {
                 Assert.That(asset.EpisodeNames, Is.EqualTo(new[] { "ep01" }));
-                Assert.That(notes.Exists(note => note.Contains("굽지 못한 에피소드 'ep01'")), Is.True, string.Join("\n", notes));
+                Assert.That(unbaked, Has.Count.EqualTo(1));
+                Assert.That(unbaked[0], Does.Contain("굽지 못한 에피소드 'ep01'"));
             }
             finally
             {

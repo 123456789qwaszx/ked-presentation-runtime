@@ -78,6 +78,9 @@ public partial class SampleBootstrap
 
         _gameFolder = game;
 
+        // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
+        _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
+
         Debug.Log($"{ProjectTag} 프로젝트 폴더를 읽는다 — {project}");
         return true;
     }
@@ -162,7 +165,7 @@ public partial class SampleBootstrap
     }
 
     // 대본 파일 하나를 대본 에셋으로 — 임포터가 Assets 안의 .yarn에 하는 일과 같다(DialogueScriptAsset.FromSource).
-    // 굽지 못한 에피소드 · 원문 경고는 콘솔에 적는다. 읽지 못했으면 null.
+    // 굽지 못한 에피소드는 오류로(화면의 알림에도 뜬다 — 그 에피소드는 재생되지 않는다), 알아 둘 것은 경고로 적는다. 읽지 못했으면 null.
     private DialogueScriptAsset ReadProjectScript(string path)
     {
         string source = ReadGameFile(path);
@@ -171,18 +174,22 @@ public partial class SampleBootstrap
             return null;
 
         string file = GameFileLabel(path);
+        List<string> unbaked = new();
         List<string> notes = new();
         DialogueScriptAsset script;
 
         try
         {
-            script = DialogueScriptAsset.FromSource(file, source, notes);
+            script = DialogueScriptAsset.FromSource(file, source, unbaked, notes);
         }
         catch (Exception error)
         {
             Debug.LogError($"{ScriptTag} {file} — 굽다 예외: {error}");
             return null;
         }
+
+        foreach (string problem in unbaked)
+            Debug.LogError($"{ScriptTag} {problem}");
 
         foreach (string note in notes)
             Debug.LogWarning($"{ScriptTag} {note}");
