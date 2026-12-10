@@ -19,6 +19,7 @@ sample-project/
 - 그림 · 소리는 아직 플레이어 안에 구운 것을 쓴다(P4 · P5).
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - 프로젝트 파일(`ked-project.json`) · `stories/` · `assets/`는 아직 없다(P2부터).
+- 재생하는 동안 0.5초마다 `game/`을 다시 훑는다 — 파일을 고치거나, 넣거나, 빼면 따라온다. 진행 JSON은 내용이 바뀌었을 때만 다시 싣는다.
 
 ## 줄로 가기
 
@@ -37,4 +38,4 @@ sample-project/
 | | |
 |---|---|
 | 유니티 에디터 | 씬 `PresentationSample`의 `[VNAppBootstrap]` → **Project Folder** 칸에 `sample-project`를 적고 재생한다. 칸을 비우면 전과 같다(`Assets/Dialogue`) |
-| 빌드한 플레이어 | `<실행 파일> --project <이 폴더의 절대 경로>` |
+| 빌드한 플레이어 | `<실행 파일> --project <이 폴더의 절대 경로>` — PowerShell에서는 `.\<실행 파일>.exe --project "<절대 경로>"`. 플레이어를 지을 때는 씬의 Project Folder 칸을 비운다 |
