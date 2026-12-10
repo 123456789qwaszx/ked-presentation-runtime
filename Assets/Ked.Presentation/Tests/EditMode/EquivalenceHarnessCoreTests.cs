@@ -569,10 +569,17 @@ namespace Ked.Presentation.Tests
                 "===\n";
 
             List<string> warnings = new();
-            YarnCommandTextExtractor.Extract(branching, "b.yarn", warnings);
+            List<YarnNodeGroups> nodes = YarnCommandTextExtractor.ExtractNodes(branching, "b.yarn", warnings);
 
-            // 이 파일은 이 추출기로 접으면 안 된다는 신호다.
-            Assert.That(warnings.Count(w => w.Contains("분기/제어")), Is.EqualTo(2));
+            // 추출은 흐름 명령을 경고하지 않는다 — 굽기는 에피소드 전체를 감싼 if를 조건으로 받는다.
+            Assert.That(warnings.Count(w => w.Contains("분기/제어")), Is.EqualTo(0));
+
+            // 선형으로만 읽는 쪽(등가성 하네스)이 묻는다 — 이 파일은 조건 없이 접으면 안 된다는 신호다.
+            List<string> flow = YarnCommandTextExtractor.FlowControlWarnings(nodes);
+            Assert.That(flow.Count, Is.EqualTo(2));
+            Assert.That(flow[0], Does.StartWith("b.yarn:3 분기/제어 커맨드 'if'"));
+            Assert.That(flow[1], Does.StartWith("b.yarn:4 분기/제어 커맨드 'jump'"));
+
             Assert.That(warnings.Count(w => w.Contains("옵션")), Is.EqualTo(1));
         }
 

@@ -296,6 +296,9 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
             List<YarnNodeGroups> nodes = YarnCommandTextExtractor.ExtractNodes(
                 File.ReadAllText(path), Path.GetFileName(path), _extractWarnings);
 
+            // 하네스는 조건 없이 접는다 — 흐름 명령이 든 대본의 결과는 믿을 수 없다고 스스로 알린다.
+            _extractWarnings.AddRange(YarnCommandTextExtractor.FlowControlWarnings(nodes));
+
             foreach (YarnNodeGroups node in nodes)
             {
                 if (string.IsNullOrEmpty(node.NodeName))
