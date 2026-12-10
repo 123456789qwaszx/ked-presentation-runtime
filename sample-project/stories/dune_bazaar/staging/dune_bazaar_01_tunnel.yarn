@@ -26,7 +26,7 @@ title: dune_bazaar_01_tunnel_01
 <<at start place seori_c -20.65u -3.8u 0fr>>
 <<at start cutin_open card_l panel_rain -18.35u 1.25u 1>>
 <<at start fade_in seori_c 0fr>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji seori_c speechless>>
+<<at start emoji seori_c speechless>>
 서리: [beat=in/]굴은 언덕 밑을 가로지르는 옛 물길이야. 한낮에도 서늘해서 짐꾼들이 즐겨 다녔지. #line:db01_055
 <<at start slot dain_c card_r>>
 <<at start cast dain_c dain a 04>>
@@ -46,13 +46,13 @@ title: dune_bazaar_01_tunnel_01
 <<at start cutin_panel card_r panel_lightning>>
 <<at start motion dain_c g05_flinch>>
 <<at start face_swap dain_c 08 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji dain_c exclamation>>
+<<at start emoji dain_c exclamation>>
 다인: 길목을 통째로? #line:db01_059
 <<at start face_swap dain_c 12 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji dain_c speechless>>
+<<at start emoji dain_c speechless>>
 다인: 지나는 수레마다 돈을 걷겠다는 겁니까! #line:db01_060
 <<at start face_swap seori_c 12 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji seori_c sigh flip>>
+<<at start emoji seori_c sigh flip>>
 서리: 그렇게 되는 셈이지. #line:db01_061
 ===
 

@@ -35,12 +35,12 @@ title: dune_bazaar_01_camp_2_01
 <<at start motion seori g10_bob>>
 서리: [beat=in/]그래서 수레는 지금 굴 안쪽, 그 둘의 막대 너머에 서 있다. 물건은 건드리지 않겠다고 했어. #line:db01_062
 <<at start fade_in traveler 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji traveler exclamation>>
+<<at start emoji traveler exclamation>>
 흰 경비: 네? 그 말을 믿으세요? #line:db01_063
 흰 경비: 약탈자가 남의 수레를 곱게 지켜 줄 리가 없잖아요! 내일이면 바퀴까지 뜯어 팔 거라고요! #line:db01_064
 <<at start pause 0.15s>>
 <<at start fade_in guard 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji guard speechless>>
+<<at start emoji guard speechless>>
 여행자: 그래도 은화 스무 닢이면 찾을 수는 있는 거죠. #line:db01_065
 <<at start motion guard g10_bob>>
 <<at start face_swap guard 06 0.2s>>
@@ -54,19 +54,19 @@ title: dune_bazaar_01_camp_2_01
 <<at start motion seori g04_sway>>
 <<at start face_swap seori 06 0.17s>>
 <<at start face_swap guard 08 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji seori speechless>>
+<<at start emoji seori speechless>>
 서리: 돈을 내면 다음에도 내야 해. 저 길목은 계속 저들 것이 되지. #line:db01_068
-// 이모지(정의가 생기면 되살린다): <<at start emoji traveler resentful flip>>
+<<at start emoji traveler resentful flip>>
 흰 경비: 그럼 다른 상회들과 힘을 합치면 되잖아요! #line:db01_069
 흰 경비: 아니, 안 되겠네요! 다들 자기 수레가 잡히기 전까지는 남의 일이에요. 지난 폭풍 때 천막 기둥 하나 빌려주지 않던 사람들이라고요! #line:db01_070
 <<at start motion guard g10_bob>>
 <<at start face_swap guard 05 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji guard sigh flip>>
+<<at start emoji guard sigh flip>>
 여행자: 그렇다고 우리끼리 굴에 들어갈 수도 없고… #line:db01_071
 <<at start face_swap guard 07 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji guard speechless>>
+<<at start emoji guard speechless>>
 여행자: 시장 관리소에 알리는 건요? 길목을 막는 건 엄연히 규칙을 어기는 일인데. #line:db01_072
-// 이모지(정의가 생기면 되살린다): <<at start emoji traveler angry flip>>
+<<at start emoji traveler angry flip>>
 흰 경비: 관리소는 시장 울타리 밖의 일에는 나서지 않아요. 굴은 울타리 바깥이고… #line:db01_073
 <<at start shot_dolly 1 0.8s OutQuart>>
 <<at start dim bg_main 0 0.4s>>
@@ -106,13 +106,13 @@ title: dune_bazaar_01_camp_2_02
 서리: 안 돼. 넌 못 간다. #line:db01_079
 <<at start fade_out maru_b 0.15s>>
 <<at start fade_in maru_a 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji maru_a think flip>>
+<<at start emoji maru_a think flip>>
 마루: 어, 어째서… #line:db01_080
 <<at start face_swap maru_a 04 0.23s>>
 마루: 이 몸의 흥정 솜씨를 못 믿겠다는 거야?! #line:db01_081
 <<at start motion maru_a g10_bob>>
 <<at start face_swap maru_a 22 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji maru_a sweaty>>
+<<at start emoji maru_a sweaty>>
 마루: 지난번엔 대추 한 자루를 반값에 샀다고! #line:db01_082
 <<at start dim bg_main 0.8 0.4s>>
 <<at start motion seori g04_sway>>

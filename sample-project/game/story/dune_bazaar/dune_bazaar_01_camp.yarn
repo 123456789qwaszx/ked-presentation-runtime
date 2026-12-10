@@ -34,7 +34,7 @@ title: dune_bazaar_01_camp_01
 <<at in screen_cover_clear 0.5s>>
 <<at in fade_in dain 0.6s>>
 <<at in pause 0.3s>>
-// 이모지(정의가 생기면 되살린다): <<at in emoji dain exclamation flip>>
+<<at in emoji dain exclamation flip>>
 <<gap in 1.5s>>
 ???: [beat=in/]다녀왔다. #line:db01_023
 <<at in screen_cover black 0.35s>>
@@ -53,7 +53,7 @@ title: dune_bazaar_01_camp_01
 <<at in screen_cover_clear 0.3s>>
 <<at in shot_track 5.8u 0u 1.7s InOutQuad>>
 <<gap in 0.6s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji guard sigh flip>>
+<<at start emoji guard sigh flip>>
 여행자: [beat=in/]휴, 살았다… 천막 안은 바람이 안 불어서 좋네요. #line:db01_024
 <<at start shot_dolly 2 0.9s OutQuart>>
 <<at start shot_track 0u 0u 0.9s OutQuart>>
@@ -129,7 +129,7 @@ title: dune_bazaar_01_camp_02
 <<at start fade_in dain 0.5s>>
 <<at start pause 0.45s>>
 <<at start shot_dolly 1 0.75s OutQuart>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji dain awkward>>
+<<at start emoji dain awkward>>
 다인: 아까 연습한 대사에는 눈물 이야기가 없었습니다만. #line:db01_033
 <<at start fade_out maru_b 0.15s>>
 <<at start size maru_a x0.92 0fr>>
@@ -137,7 +137,7 @@ title: dune_bazaar_01_camp_02
 <<at start place maru_a 3.45u 1.15u 0fr>>
 <<at start face maru_a 12>>
 <<at start fade_in maru_a 0.2s>>
-// 이모지(정의가 생기면 되살린다): <<at end emoji maru_a exclamation>>
+<<at end emoji maru_a exclamation>>
 마루: 즉흥이라는 거다, 즉흥! 잔치의 주인공은 그 자리에서 대사를 만들어 내는 법이라고! #line:db01_034
 <<at start move_reset seori 0fr>>
 <<at start place seori 13.95u -1.05u 0fr>>
@@ -149,7 +149,7 @@ title: dune_bazaar_01_camp_02
 서리: 잔치를 준비해 준 건 고맙다. 그런데 좋은 소식만 들고 온 게 아니야. #line:db01_035
 <<at start motion seori g10_bob>>
 <<at start face_swap seori 10 0.23s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji seori music>>
+<<at start emoji seori music>>
 서리: 수레는 같이 오지 못했어. 굴에 두고 왔다. #line:db01_036
 <<at start motion maru_a g03_shake>>
 <<at start face_swap maru_a 23 0.2s>>
@@ -207,7 +207,7 @@ title: dune_bazaar_01_camp_03
 <<at in left seori 10.8u 1s OutQuint>>
 <<at in fade_in maru_a 0.4s>>
 <<gap in 0.65s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji maru_a awkward flip>>
+<<at start emoji maru_a awkward flip>>
 마루: [beat=in/]잠깐, 잠깐… #line:db01_045
 <<at start motion seori g10_bob>>
 <<at start motion maru_a g10_bob>>
@@ -222,7 +222,7 @@ title: dune_bazaar_01_camp_03
 <<at start right maru_a 3.8u 1s OutQuint>>
 <<at start face seori 14>>
 <<at start face maru_a 19>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji seori speechless>>
+<<at start emoji seori speechless>>
 서리: 상대는 둘이었고, 굴은 좁아. 수레를 끌고는 돌아 나올 수도 없지. 사람부터 빼내는 게 먼저였어. #line:db01_048
 <<at start motion seori g04_sway>>
 <<at start face_swap seori 06 0.13s>>
@@ -233,7 +233,7 @@ title: dune_bazaar_01_camp_03
 <<at start left seori 4.3u 0.6s OutCirc>>
 <<at start left maru_a 1.1u 0.6s OutCirc>>
 <<at start face maru_a 18>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji maru_a speechless>>
+<<at start emoji maru_a speechless>>
 마루: 그건… 그렇긴 한데… #line:db01_050
 <<at start motion maru_a g08_bow>>
 <<at start face_swap maru_a 06 0.2s>>
@@ -246,7 +246,7 @@ title: dune_bazaar_01_camp_03
 <<at start left seori 2.7u 0.9s OutQuint>>
 <<at start right maru_a 2.7u 0.9s OutQuint>>
 <<at start fade_in dain 0.5s>>
-// 이모지(정의가 생기면 되살린다): <<at start emoji dain awkward>>
+<<at start emoji dain awkward>>
 다인: 대장, 그 둘이 어떤 자들인지는 보셨습니까? #line:db01_052
 <<at start motion seori g10_bob>>
 <<at start face_swap seori 03 0.2s>>
