@@ -162,8 +162,21 @@ KedPlayer.exe --project <프로젝트 폴더> [--story <이야기>] [--line <줄
 ### 7.1 지금 (2026-12-10)
 
 - **P0 끝.** 소유자가 `dev`(`54964196`)를 Windows로 빌드해 잘 도는 것을 확인했다. 빌드는 30초쯤 걸린다 — 플레이어를 다시 짓는 값이 싸다.
-- 남긴 것: 프로젝트 설정은 아직 전체 화면 · 창 크기 고정 · 창 뒤에서 멈춤이다(`fullscreenMode: 1` · `resizableWindow: 0` · `runInBackground: 0`). 툴을 만지는 동안 플레이어가 뒤에서 돌아야 하므로 P1의 첫 일로 바꾼다.
+- 남긴 것: 프로젝트 설정이 전체 화면 · 창 크기 고정 · 창 뒤에서 멈춤이었다 — P1의 첫 일로 바꿨다(아래 표의 1).
 - 빌드 뒤 작업 사본에 바뀐 파일이 남았다 — `ProjectSettings.asset` · `GraphicsSettings.asset` · `Assets/Settings`의 둘 · TMP의 대체 글꼴 에셋. 빌드가 건드린 것인지 보고, 버릴지 커밋할지 소유자가 정한다.
+
+**P1 — 가지 `feat/player-reads-project`(`dev` `e6b8c1e9`에서).** 한 번에 하나, 소유자가 에디터와 빌드한 플레이어 둘 다에서 확인한 뒤 다음으로 간다.
+
+| | 일 | 상태 | 정한 것 |
+|---|---|---|---|
+| 1 | 창 설정 | 지었다(12-10) — 소유자 확인 전 | 프로젝트 설정 넷: 창 모드(`fullscreenMode: 3`) · 크기 조절(`resizableWindow: 1`) · 창 뒤에서도 돈다(`runInBackground: 1`) · 처음 창 크기 1280 × 720(`defaultScreenWidth` · `Height` — 전에는 1024 × 768). 코드는 건드리지 않았다. "프로젝트 설정은 바꾸지 않는다"(`PLAN_author-asset-reload.md` 2단계, 11-29)는 이 계획(§7.1)이 뒤집었다 — 에디터 재생 동안만 켜던 코드(`KeepPlayingBehindOtherWindows` · `RestoreRunInBackground`)는 이제 하는 일이 없다. 다시 읽기를 옮기는 3번에서 함께 걷는다 |
+| 2 | 프로젝트 폴더를 읽는 길 하나 | 설계 제안 — 소유자 확인 전 | |
+| 3 | 다시 읽기(에디터 · 빌드) | | |
+| 4 | 알림(화면 · 기록 파일) | | |
+| 5 | 줄로 가기(`--story` · `--line` · 요청 파일) | | |
+| 6 | 진행 JSON · 새 장면 다시 훑기 | | |
+
+알아 둘 것(1번): 유니티의 플레이어는 창의 상태(전체 화면인가 · 크기)를 PC에 기억한다(Windows 레지스트리 `HKCU\Software\DefaultCompany\ked-presentation-runtime`의 `Screenmanager …`). P0의 빌드를 전체 화면으로 켠 PC에서는 새 빌드도 전체 화면으로 뜰 수 있다 — Alt+Enter를 한 번 누르면 창이 되고 그 뒤로는 창으로 기억한다.
 
 ### 7.2 차례의 까닭
 
