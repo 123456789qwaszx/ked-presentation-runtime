@@ -82,6 +82,17 @@ public sealed class ScriptCatalog : IScriptLineLookup
         return Baked(entry).TryFindLine(lineId, out _, out line);
     }
 
+    /// <summary>줄 ID로 그 줄이 든 에피소드를 찾는다 — 그 파일을 아직 굽지 않았으면 지금 굽는다. 줄로 가기가 쓴다.</summary>
+    public bool TryFindEpisodeOfLine(string lineId, out EpisodeScript episode)
+    {
+        episode = null;
+
+        if (string.IsNullOrEmpty(lineId) || !_byLine.TryGetValue(lineId, out Entry entry))
+            return false;
+
+        return Baked(entry).TryFindLine(lineId, out episode, out _);
+    }
+
     /// <summary>
     /// 파일 하나를 새 에셋으로 바꾼다 — 재생 중 다시 굽기. 바로 굽는다.
     /// 굽지 못한 에피소드 · 파일의 문제가 있으면 옛 표를 지키고 false(까닭은 problems에). 목록에 없던 파일이면 더한다.

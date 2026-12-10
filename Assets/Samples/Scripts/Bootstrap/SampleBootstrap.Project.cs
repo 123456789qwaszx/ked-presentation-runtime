@@ -29,6 +29,7 @@ public partial class SampleBootstrap
 
     private const string ProjectArgument = "--project";
     private const string GameFolderName = "game";
+    private const string StoryFolderName = "story";
     private const string ScriptFileSuffix = ".yarn";
     private const string MoreMotionsFileSuffix = ".motions.json";
 
@@ -81,6 +82,9 @@ public partial class SampleBootstrap
         // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
         _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
 
+        // 켤 때 이미 있던 요청 파일은 따르지 않는다(SampleBootstrap.Request.cs).
+        IgnoreRequestFileAsOfNow();
+
         Debug.Log($"{ProjectTag} 프로젝트 폴더를 읽는다 — {project}");
         return true;
     }
@@ -131,19 +135,63 @@ public partial class SampleBootstrap
     #region 읽기
 
     // 챕터 — game 아래의 *.progression.json 모두. 이름은 game 아래의 자리다.
+    // 챕터마다 어느 이야기 폴더(game/story/<이야기>)의 것인지 적어 둔다 — 요청의 story가 그 이야기의 첫 챕터를 찾는다.
     private List<ChapterSource> ReadProjectChapters()
     {
         List<ChapterSource> chapters = new();
+
+        _storyOfChapterId.Clear();
 
         foreach (string path in FindGameFiles(ProgressionFileSuffix))
         {
             string json = ReadGameFile(path);
 
-            if (json != null)
-                chapters.Add(new ChapterSource(GameFileLabel(path), json));
+            if (json == null)
+                continue;
+
+            string label = GameFileLabel(path);
+            chapters.Add(new ChapterSource(label, json));
+
+            string story = StoryOf(label);
+            string chapterId = ReadChapterId(json);
+
+            if (story != null && !string.IsNullOrEmpty(chapterId))
+                _storyOfChapterId[chapterId] = story;
         }
 
         return chapters;
+    }
+
+    // 챕터 ID → 이야기 폴더의 이름.
+    private readonly Dictionary<string, string> _storyOfChapterId = new(StringComparer.Ordinal);
+
+    // game 아래의 자리에서 이야기 폴더의 이름을 뗀다 — story/<이야기>/… 이면 <이야기>, 그 밖의 자리면 null.
+    private static string StoryOf(string label)
+    {
+        string[] parts = label.Split('/');
+
+        return parts.Length >= 3 && string.Equals(parts[0], StoryFolderName, StringComparison.OrdinalIgnoreCase)
+            ? parts[1]
+            : null;
+    }
+
+    // 진행 JSON에서 ChapterId만 읽는다. 못 읽으면 null — 까닭은 챕터를 싣는 쪽(ProgressionContentLoader)이 알린다.
+    [Serializable]
+    private sealed class ChapterIdOnly
+    {
+        public string ChapterId;
+    }
+
+    private static string ReadChapterId(string json)
+    {
+        try
+        {
+            return JsonUtility.FromJson<ChapterIdOnly>(json)?.ChapterId;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     // 대본 — game 아래의 *.yarn 모두. 찾은 자리는 적어 둔다 — 다시 읽기가 그 파일들을 살핀다.

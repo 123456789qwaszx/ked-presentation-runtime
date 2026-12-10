@@ -102,6 +102,17 @@ public sealed class PlaybackMemory
     }
 
     /// <summary>
+    /// 줄로 가기 — 백로그를 비우고, 다음 단위는 루트부터 달려 그 줄(그 장면에서 처음 나오는 것)에 선다.
+    /// 저장에서 꺼낸 재개 지점이 아니라 줄 ID만 아는 쪽이 쓴다(툴의 요청 — docs/PLAN_player.md §5.3).
+    /// 가는 길은 이어하기와 같다 — 표적 줄까지는 줄 시크가 데려간다.
+    /// </summary>
+    public void StartAt(string lineId)
+    {
+        _backlog.Restore(null);
+        _unit.StageResume(new LineTarget { LineId = lineId, Occurrence = 1 });
+    }
+
+    /// <summary>
     /// 꺼내 두었던 기억으로 되돌린다.
     /// backlog: 단위 루트 앞까지의 백로그(빈 문자열이면 빈 백로그).
     /// resumePoint: 재개 지점. null이면 다음 단위는 루트에서 시작한다.

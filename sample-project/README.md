@@ -20,6 +20,18 @@ sample-project/
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - 프로젝트 파일(`ked-project.json`) · `stories/` · `assets/`는 아직 없다(P2부터).
 
+## 줄로 가기
+
+플레이어가 이 폴더를 읽고 있을 때, 이 폴더 바로 아래에 `player-request.json`을 쓰면 그 줄로 간다(0.5초 안쪽).
+
+```json
+{ "line": "line:Mirage_Tavern:6" }
+```
+
+- 실영상 시험의 대본에는 `#line:` 태그가 없어 줄 ID가 `line:<에피소드 이름>:<차례 — 0부터>`다. 넘침 시험(`overflow_test.yarn`)에는 태그가 있다.
+- `{ "story": "realtest" }`는 그 이야기의 첫 챕터를 처음부터 튼다.
+- 켤 때는 `--line <줄 ID>` · `--story <이야기>`로 같은 일을 한다.
+
 ## 읽히는 법
 
 | | |

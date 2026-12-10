@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Ked.Progression;
 
 namespace Ked.Samples.UI
@@ -13,6 +15,31 @@ namespace Ked.Samples.UI
 
         // 시작 · 타이틀 복귀.
         public void GoToTitle() => HandleGoToTitle();
+
+        // 줄로 가기 · 이야기 고르기(툴의 요청 · 명령줄 — SampleBootstrap.Request.cs).
+        // 열린 화면을 닫고 그 자리에서 새 회차로 연다 — 불러오기와 같은 차례다(LoadFromSlot).
+        // 재생 화면은 재생이 시작될 때 본체가 연다(GoToPresentationView). 인자의 뜻은 ProgressionLauncher.StartAtAsync.
+        public async void GoTo(
+            ChapterDefinition chapter,
+            string sceneRootEpisodeId,
+            IReadOnlyList<ScenePathStep> path,
+            string lineId)
+        {
+            if (_launcher == null)
+                return;
+
+            try
+            {
+                StopFastForward();
+                CloseAllPanels();
+
+                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId);
+            }
+            catch (Exception error)
+            {
+                UnityEngine.Debug.LogException(error);
+            }
+        }
 
         // IPresentationView — 재생이 시작될 때 본체가 부른다.
         public void GoToPresentationView() => OpenPlay();

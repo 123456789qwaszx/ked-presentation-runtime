@@ -559,8 +559,14 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Start()
     {
-        if (_kedUI != null)
-            _kedUI.Flow.GoToTitle();
+        // 조립하지 못했으면(화면이 없다) 갈 곳이 없다.
+        if (_kedUI == null)
+            return;
+
+        _kedUI.Flow.GoToTitle();
+
+        // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
+        FollowStartRequest();
     }
 
     private void Update()
