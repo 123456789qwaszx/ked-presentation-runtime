@@ -174,14 +174,16 @@ public static class ProjectPictures
 
         if (_assetsFolder == null)
         {
-            ReportNoFolderOnce("프로젝트 폴더를 읽지 않아 그림을 열 수 없다 — 씬의 Project Folder를 채운다.");
+            // 프로젝트를 읽지 않는 것은 에디터의 재생에서 씬의 칸을 비웠을 때(와 시험)뿐이다 — 빌드한 플레이어는 프로젝트 없이 서지 않는다.
+            // 그래서 경고로 한 번만 알린다(콘솔과 기록 파일에 남는다).
+            ReportNoFolderOnce("프로젝트 폴더를 읽지 않아 그림을 열 수 없다 — 씬의 Project Folder를 채운다.", asError: false);
             return null;
         }
 
         if (!_files.ContainsKey(relative))
         {
             if (!Directory.Exists(_assetsFolder))
-                ReportNoFolderOnce($"프로젝트에 {AssetsFolderName}/ 폴더가 없다 — 플레이어 0.2부터 그림은 프로젝트의 {AssetsFolderName}/에서 읽는다. ({_assetsFolder})");
+                ReportNoFolderOnce($"프로젝트에 {AssetsFolderName}/ 폴더가 없다 — 플레이어 0.2부터 그림은 프로젝트의 {AssetsFolderName}/에서 읽는다. ({_assetsFolder})", asError: true);
             else
                 ReportOnce(relative, $"{Tag} 그림이 없다 — {AssetsFolderName}/{relativePath}. 그 그림을 끈다.");
 
@@ -229,7 +231,7 @@ public static class ProjectPictures
         // 읽은 뒤 CPU 쪽의 사본은 버린다(markNonReadable) — 그림은 그리기만 한다.
         if (!texture.LoadImage(bytes, markNonReadable: true))
         {
-            UnityEngine.Object.Destroy(texture);
+            DestroyObject(texture);
             ReportOnce(relative, $"{Tag} PNG로 읽을 수 없다 — {AssetsFolderName}/{OriginalName(relative)}");
             return null;
         }
@@ -432,11 +434,8 @@ public static class ProjectPictures
 
     private static void DestroyPicture(Loaded loaded)
     {
-        if (loaded.Sprite != null)
-            UnityEngine.Object.Destroy(loaded.Sprite);
-
-        if (loaded.Texture != null)
-            UnityEngine.Object.Destroy(loaded.Texture);
+        DestroyObject(loaded.Sprite);
+        DestroyObject(loaded.Texture);
     }
 
     // 없는 그림은 오류로 알린다 — 화면의 알림(오류만 띄운다)과 player.log에 함께 남는다. 키마다 한 번.
@@ -446,13 +445,29 @@ public static class ProjectPictures
             Debug.LogError(message);
     }
 
-    private static void ReportNoFolderOnce(string message)
+    private static void ReportNoFolderOnce(string message, bool asError)
     {
         if (_reportedNoFolder)
             return;
 
         _reportedNoFolder = true;
-        Debug.LogError($"{Tag} {message}");
+
+        if (asError)
+            Debug.LogError($"{Tag} {message}");
+        else
+            Debug.LogWarning($"{Tag} {message}");
+    }
+
+    // 에디트 모드(EditMode 시험 · 익스포터)에서는 Object.Destroy가 동작하지 않고 오류만 남긴다 — 그때는 바로 지운다.
+    private static void DestroyObject(UnityEngine.Object target)
+    {
+        if (target == null)
+            return;
+
+        if (Application.isPlaying)
+            UnityEngine.Object.Destroy(target);
+        else
+            UnityEngine.Object.DestroyImmediate(target);
     }
 
     #endregion
