@@ -1151,7 +1151,7 @@
         {
           "name": "a",
           "images": [
-            "art/angry.png"
+            "../assets/emojis/angry.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -1321,7 +1321,7 @@
         {
           "name": "a",
           "images": [
-            "art/attention.png"
+            "../assets/emojis/attention.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -1467,7 +1467,7 @@
         {
           "name": "a",
           "images": [
-            "art/awkward.png"
+            "../assets/emojis/awkward.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -1592,7 +1592,7 @@
         {
           "name": "a",
           "images": [
-            "art/exclamation.png"
+            "../assets/emojis/exclamation.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -1776,7 +1776,7 @@
         {
           "name": "big",
           "images": [
-            "art/flower.png"
+            "../assets/emojis/flower.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -1786,7 +1786,7 @@
         {
           "name": "s1",
           "images": [
-            "art/flower.png"
+            "../assets/emojis/flower.png"
           ],
           "placeX": -56,
           "placeY": 30,
@@ -1796,7 +1796,7 @@
         {
           "name": "s2",
           "images": [
-            "art/flower.png"
+            "../assets/emojis/flower.png"
           ],
           "placeX": 41,
           "placeY": -43,
@@ -2112,7 +2112,7 @@
         {
           "name": "d1",
           "images": [
-            "art/flurry_1.png"
+            "../assets/emojis/flurry_1.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2121,7 +2121,7 @@
         {
           "name": "d2",
           "images": [
-            "art/flurry_2.png"
+            "../assets/emojis/flurry_2.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2130,7 +2130,7 @@
         {
           "name": "d3",
           "images": [
-            "art/flurry_3.png"
+            "../assets/emojis/flurry_3.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2436,7 +2436,7 @@
         {
           "name": "a",
           "images": [
-            "art/talk.png"
+            "../assets/emojis/talk.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2568,7 +2568,7 @@
         {
           "name": "a",
           "images": [
-            "art/idea.png"
+            "../assets/emojis/idea.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2714,7 +2714,7 @@
         {
           "name": "a",
           "images": [
-            "art/love.png"
+            "../assets/emojis/love.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -2931,7 +2931,7 @@
         {
           "name": "a",
           "images": [
-            "art/music.png"
+            "../assets/emojis/music.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -3121,7 +3121,7 @@
         {
           "name": "a",
           "images": [
-            "art/question.png"
+            "../assets/emojis/question.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -3295,7 +3295,7 @@
         {
           "name": "a",
           "images": [
-            "art/resentful.png"
+            "../assets/emojis/resentful.png"
           ],
           "placeX": -101,
           "placeY": 42,
@@ -3304,7 +3304,7 @@
         {
           "name": "b",
           "images": [
-            "art/resentful.png"
+            "../assets/emojis/resentful.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -3597,7 +3597,7 @@
         {
           "name": "a",
           "images": [
-            "art/shock.png"
+            "../assets/emojis/shock.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -3743,7 +3743,7 @@
         {
           "name": "bubble",
           "images": [
-            "art/shy.png"
+            "../assets/emojis/shy.png"
           ],
           "placeX": 0.405,
           "placeY": 5.501,
@@ -3853,7 +3853,7 @@
         {
           "name": "a",
           "images": [
-            "art/sigh.png"
+            "../assets/emojis/sigh.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -4020,7 +4020,7 @@
         {
           "name": "z1",
           "images": [
-            "art/sleepy.png"
+            "../assets/emojis/sleepy.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -4030,7 +4030,7 @@
         {
           "name": "z2",
           "images": [
-            "art/sleepy.png"
+            "../assets/emojis/sleepy.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -4862,10 +4862,10 @@
         {
           "name": "bubble",
           "images": [
-            "art/speechless_1.png",
-            "art/speechless_2.png",
-            "art/speechless_3.png",
-            "art/speechless_4.png"
+            "../assets/emojis/speechless_1.png",
+            "../assets/emojis/speechless_2.png",
+            "../assets/emojis/speechless_3.png",
+            "../assets/emojis/speechless_4.png"
           ],
           "placeX": -0.217,
           "placeY": 0.875,
@@ -4947,7 +4947,7 @@
         {
           "name": "big",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -4957,7 +4957,7 @@
         {
           "name": "s1",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": -41,
           "placeY": -31,
@@ -4967,7 +4967,7 @@
         {
           "name": "s2",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": 34,
           "placeY": 36,
@@ -5283,7 +5283,7 @@
         {
           "name": "a",
           "images": [
-            "art/sweaty.png"
+            "../assets/emojis/sweaty.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -5403,7 +5403,7 @@
         {
           "name": "ex",
           "images": [
-            "art/symbol.png"
+            "../assets/emojis/symbol.png"
           ],
           "placeX": 1.298,
           "placeY": 8.472,
@@ -5513,7 +5513,7 @@
         {
           "name": "cloud",
           "images": [
-            "art/think.png"
+            "../assets/emojis/think.png"
           ],
           "placeX": -12.436,
           "placeY": 3.45,
@@ -5638,8 +5638,8 @@
         {
           "name": "a",
           "images": [
-            "art/vexation_1.png",
-            "art/vexation_2.png"
+            "../assets/emojis/vexation_1.png",
+            "../assets/emojis/vexation_2.png"
           ],
           "placeX": 0,
           "placeY": 0,
@@ -5890,7 +5890,7 @@
         {
           "name": "left",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": -150,
           "placeY": -30,
@@ -5900,7 +5900,7 @@
         {
           "name": "center",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": 0,
           "placeY": 40,
@@ -5910,7 +5910,7 @@
         {
           "name": "right",
           "images": [
-            "art/star.png"
+            "../assets/emojis/star.png"
           ],
           "placeX": 150,
           "placeY": -30,

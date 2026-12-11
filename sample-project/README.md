@@ -18,7 +18,7 @@ sample-project/
     portraits/<인물>/character.json  인물의 설정 — 배율 · 자리(이모지의 자리도 여기에 적는다)
     emojis/<키>.png                  이모지 그림 28장(손으로 그린 것)
     cutin-panels/<키>.png            컷인 판 넷
-  motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards) · 그 그림의 사본(art/ — Character Rig가 assets/를 읽게 되면 걷는다)
+  motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards). 이모지의 그림은 assets/emojis/에서 읽는다
     cards.game.json                  저장하면 game/motions.json · emojis.json을 다시 쓴다(자리 파일)
   game/                              플레이어가 읽는 자리 — 툴이 쓴다
     motions.json · emojis.json       어휘 몸짓(g01 ~ g16) · 이모지 23종 — motions/cards에서 낸다
