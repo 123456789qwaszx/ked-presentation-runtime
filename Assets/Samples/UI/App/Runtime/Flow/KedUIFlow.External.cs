@@ -48,6 +48,26 @@ namespace Ked.Samples.UI
             }
         }
 
+        // 세워 보기(툴의 요청 · 명령줄 — SampleBootstrap.Request.cs). 줄로 가기와 같은 차례로 열되, 저장하지 않는 미리 보기 회차다
+        // (ProgressionLauncher.StartPreviewAsync). 챕터는 메모리에서 지은 장면 하나다.
+        public async void Stand(ChapterDefinition chapter)
+        {
+            if (_launcher == null)
+                return;
+
+            try
+            {
+                StopFastForward();
+                CloseAllPanels();
+
+                await _launcher.StartPreviewAsync(chapter);
+            }
+            catch (Exception error)
+            {
+                UnityEngine.Debug.LogException(error);
+            }
+        }
+
         // IPresentationView — 재생이 시작될 때 본체가 부른다.
         public void GoToPresentationView() => OpenPlay();
 

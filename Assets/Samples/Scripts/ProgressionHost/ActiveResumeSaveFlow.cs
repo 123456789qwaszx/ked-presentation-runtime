@@ -24,6 +24,10 @@ public sealed class ActiveResumeSaveFlow
         if (!_progressionLauncher.IsRunning)
             return;
 
+        // 세워 보기는 회차가 아니다 — 이어하기 지점을 덮지 않는다.
+        if (_progressionLauncher.IsPreview)
+            return;
+
         if (!_memory.TryCaptureResumePoint(out string resumePoint, out _))
             return;
 

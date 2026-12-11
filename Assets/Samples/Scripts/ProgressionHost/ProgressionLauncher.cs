@@ -44,6 +44,10 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
     public bool IsRunning => _driver.IsRunning;
 
+    // 지금 회차가 미리 보기인가 — 세워 보기(StartPreviewAsync)가 연 회차다. 저장하는 쪽(ProgressionSaveBridge · ActiveResumeSaveFlow ·
+    // ManualSaveFlow)이 보고 아무것도 쓰지 않는다. 다른 길로 회차를 열면 내려간다.
+    public bool IsPreview { get; private set; }
+
     // 진행 JSON을 다시 읽었을 때 새 시나리오로 바꿔 든다(플레이어의 다시 훑기 — docs/PLAN_player.md §5.2).
     // 돌고 있는 챕터는 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(StartAtAsync)거나 타이틀로 보낸다.
     public void UseScenario(ScenarioDefinition scenarioDef) => _scenarioDef = scenarioDef;
@@ -143,6 +147,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
             _saveCoordinator.BeginNewPlaythrough();
 
+            IsPreview = false;
             CurrentChapter = chapterDef;
 
             // 저장된 스탯이 없다 — 모두 초기값으로 서고, 자리는 그 장면의 루트다.
@@ -167,6 +172,38 @@ public sealed class ProgressionLauncher : IPlaybackHost
         }
     }
 
+    // 저장하지 않는 미리 보기 회차를 연다 — 세워 보기(플레이어의 요청 — docs/PLAN_player.md §5.3).
+    // 챕터는 부르는 쪽이 메모리에서 지은 장면 하나다(시나리오에 없다). 재생 중이면 먼저 멈춘다.
+    // 회차를 새로 세우지 않고(BeginNewPlaythrough를 부르지 않는다) 저장하는 쪽은 IsPreview를 보고 쓰지 않는다 —
+    // 이어하기 저장 · 슬롯은 세워 보기 앞의 그대로다. 되감기 · 지금 줄 다시 틀기는 여느 회차처럼 돈다(이 챕터를 다시 연다).
+    public async Task StartPreviewAsync(ChapterDefinition chapterDef)
+    {
+        if (_isTransitioning)
+            return;
+
+        _isTransitioning = true;
+
+        try
+        {
+            await _driver.StopAsync();
+
+            IsPreview = true;
+            CurrentChapter = chapterDef;
+
+            _memory.Forget();
+            _episodes.OpenConditions(null);
+
+            _driver.Start(
+                chapterDef,
+                chapterDef.CreateEntryState(),
+                restorePath: null);
+        }
+        finally
+        {
+            _isTransitioning = false;
+        }
+    }
+
     // 이야기를 닫는다(타이틀로) — 읽어 쥐고 있던 그림 · 소리도 이때 놓는다(ProjectPictures · ProjectSounds — 다음 이야기는 필요한 것만 다시 읽는다).
     // 아직 흐르던 배경 음악은 소리를 놓으며 그친다.
     public async Task ExitAsync()
@@ -179,6 +216,8 @@ public sealed class ProgressionLauncher : IPlaybackHost
         try
         {
             await _driver.StopAsync();
+
+            IsPreview = false;
 
             ProjectPictures.ReleaseAll();
             ProjectSounds.ReleaseAll();
@@ -197,6 +236,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
     
     private void LaunchNewGame(ChapterDefinition chapterDef)
     {
+        IsPreview = false;
         CurrentChapter = chapterDef;
 
         ChapterState chapterState =
@@ -243,6 +283,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             return;
         }
 
+        IsPreview = false;
         CurrentChapter = chapterDef;
 
         // 평소의 회차 — 줄로 가기가 열어 둔 조건이 있었으면 닫는다.

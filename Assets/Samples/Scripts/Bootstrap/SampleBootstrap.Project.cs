@@ -572,6 +572,9 @@ public partial class SampleBootstrap
             _scripts.Reset(scripts);
             DestroyScriptAssets(scripts);
 
+            // 세워 둔 것이 있으면 그 대본을 다시 싣는다 — 지금 줄을 다시 틀 때 그 에피소드를 찾는다(SampleBootstrap.Request.cs).
+            KeepStandScript();
+
             Debug.Log(
                 $"{ScriptTag} 대본 파일이 생기거나 없어졌다 — 목록을 다시 세웠다" +
                 $"(대본 {_scripts.FileCount}개 · 에피소드 {_scripts.EpisodeCount}개).", this);
@@ -644,7 +647,7 @@ public partial class SampleBootstrap
         return true;
     }
 
-    // 진행을 바꿔 든 뒤 — 재생 중이었으면 보던 줄로 돌아간다: 새 진행으로 그 장면을 다시 연다(줄로 가기와 같은 길 — 새 회차).
+    // 진행을 바꿔 든 뒤 — 세워 보기 중이면 그대로 둔다. 재생 중이었으면 보던 줄로 돌아간다: 새 진행으로 그 장면을 다시 연다(줄로 가기와 같은 길 — 새 회차).
     // 재생 중이 아니었으면 타이틀로 간다 — 열려 있던 챕터 카드는 옛 목록이다.
     // 재생 중인데 보던 줄이 새 진행에 없으면(그 챕터가 없어졌다) 재생을 끝내고 타이틀로 간다.
     private void ReturnAfterProgressionChange()
@@ -654,6 +657,10 @@ public partial class SampleBootstrap
             _kedUI.Flow.GoToTitle();
             return;
         }
+
+        // 세워 보기는 진행 JSON과 상관없는 장면이다 — 그대로 세워 둔다(세워 보기의 줄은 새 진행에 없다).
+        if (_progressionLauncher.IsPreview)
+            return;
 
         int shown = _rollbackHistory.Points.Count;
 

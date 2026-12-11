@@ -21,7 +21,8 @@ public sealed class ManualSaveFlow
     private readonly ProgressionLauncher _progressionLauncher;
     private readonly PlaybackMemory _memory;
 
-    public bool CanSave => _progressionLauncher.IsRunning;
+    // 세워 보기(미리 보기 회차)는 저장하지 않는다 — 장면이 대본에 없다.
+    public bool CanSave => _progressionLauncher.IsRunning && !_progressionLauncher.IsPreview;
 
     public ManualSaveFlow(
         SaveCoordinator saveCoordinator,
@@ -133,6 +134,7 @@ public sealed class ManualSaveFlow
 
     // 백로그 한 줄이 이미 확정된 장면의 것이면 그 지점에서 갈라질 수 있다.
     public bool CanForkFrom(in DialogueLogEntry entry) =>
+        !_progressionLauncher.IsPreview &&
         _fork.CanForkFrom(_saveCoordinator.Capture(), entry.lineSequence);
 
     // 확정된 과거 장면으로 되돌아간다.
@@ -170,7 +172,7 @@ public sealed class ManualSaveFlow
     {
         save = null;
 
-        if (!_progressionLauncher.IsRunning)
+        if (!CanSave)
             return false;
 
         if (!_memory.TryCaptureResumePoint(

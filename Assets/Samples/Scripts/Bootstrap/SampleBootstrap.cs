@@ -425,9 +425,11 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 진행 런타임은 아래 계약만 안다. 연출 쪽에서 쓰는 것은 재생 단위(Unit)와 연출 기억(Memory) 둘이다.
         // Progression은 IScenePersistence까지만 안다.
         // Bridge가 연출 기억을 문자열로 꺼내 싣고 SaveCoordinator는 저장 정책만 수행한다.
+        // 세워 보기(미리 보기 회차)는 저장하지 않는다 — 런처가 선 뒤에 읽는 람다다(스탯 읽기와 같다).
         ProgressionSaveBridge savePersistence = new(
             _saveCoordinator,
-            _runtime.Memory);
+            _runtime.Memory,
+            () => _progressionLauncher != null && _progressionLauncher.IsPreview);
 
         SceneRunner sceneRunner = new SceneRunner(
             _runtime.Unit,
