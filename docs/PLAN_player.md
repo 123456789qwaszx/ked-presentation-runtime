@@ -126,7 +126,7 @@
 {
   "format": "ked-project/1",
   "name": "견본 작품",
-  "player": "0.2"
+  "player": "0.3"
 }
 ```
 
@@ -262,7 +262,7 @@ KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야
 3. 그 폴더를 zip으로 묶는다 → `Builds/Player/ked-player-v<판>-win-x64.zip`(풀면 곧바로 `KedPlayer.exe`가 보인다).
 4. 저장소 뿌리의 `release.json`(바탕)에 판 번호 · zip의 이름과 지문을 채운다 → `Builds/Player/release.json`.
 
-- **판 번호는 Player Settings의 Version**(`bundleVersion` — 지금 `0.2.0`)이다. 릴리스의 태그는 `v<판>`.
+- **판 번호는 Player Settings의 Version**(`bundleVersion` — 지금 `0.3.0`)이다. 릴리스의 태그는 `v<판>`.
 - 릴리스의 약속은 툴과 같다(`release.json` — `ked-release/1`. `tool`은 `ked-presentation-runtime`, `run`은 `KedPlayer.exe`). 런처는 플레이어를 넷째 카드로 받는다. `pins`는 적지 않는다 — 플레이어는 코어의 사본이 아니라 코어 자신이다(툴과 견줄 줄을 둘지는 써 본 뒤에).
 - GitHub Actions에서 유니티를 빌드하려면 라이선스 설정이 필요하다 — 처음에는 소유자의 PC에서 묶고 릴리스에 손으로 붙인다(zip · `release.json` 둘. 릴리스 노트는 `docs/releases/v<판>.md`).
 - **공개 플레이어에 굽는 것은 저장소에 올라 있는 것뿐이다.** `Resources` 폴더의 것은 쓰든 안 쓰든 모두 빌드에 들어간다 — 소유자의 작업 사본에는 Git에 없는 그림 · 대본이 `Assets` 안에 있다(`.git/info/exclude`로 가린 다른 게임의 에셋 — 12-11에 확인). **그 사본에서 묶으면 그것이 공개 묶음에 실린다.** 메뉴는 묶기 전에 `git ls-files --others -- Assets`로 Git에 없는 파일을 세어, 있으면 목록을 보이고 멈춘다(「그래도 묶는다」는 목록을 본 사람이 고른다). **릴리스는 깨끗한 사본에서 묶는다** — `git worktree add ../ked-player-build <가지>`로 따로 받은 폴더를 유니티로 연다(처음 한 번은 들이는 데 몇 분 걸린다).
@@ -683,7 +683,7 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 
 ### 7.7 P5의 차례 — 소리를 프로젝트에서 읽는다 (2026-12-11 — 총괄의 지시서 `claude/지시서-플레이어-P5-1211.md`를 옮겼다)
 
-**지금(12-11)**: S1 ~ S3을 지었다 — 아래 "지은 것". **확인 가를 기다린다**(견본의 소리로 본다). 푸시하지 않았다.
+**지금(12-11)**: S1 ~ S5를 지었다(S5는 판을 낼 준비까지) — 아래 "지은 것". **확인 가를 기다린다**(견본의 소리로 본다). 푸시하지 않았다.
 
 **정한 것(소유자 12-11 — 세션의 제안을 그대로 받았다)**
 
@@ -699,6 +699,8 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 | S1 | `ResourcesAudioClipResolver` → `ProjectSounds`(같은 GUID — `Stage/Audio`). `WavReader`가 WAV를 바로 풀고 `AudioClip.Create`로 짓는다. 부르는 곳 둘(`AudioCommandFactory` · `LineVoiceController.Replay`)이 `ProjectSounds.Resolve`를 지난다. 켤 때 `UseFolder`(`SampleBootstrap.Project.cs`) · 이야기를 닫을 때 `ReleaseAll`(`ProgressionLauncher.ExitAsync`) · 끌 때 `Close` | 컴파일(오류 0). EditMode 시험 `ProjectSoundsTests`(열셋 — 유니티에서 돌리지 않았다) |
 | S2 | 0.5초 살피기에 `ProjectSounds.Rescan` — 한 박자 그대로인 변화만 · 바뀐 것만 다시 읽는다 · 옛 소리는 이야기를 닫을 때까지 쥔다(흐르는 중일 수 있다) | 컴파일 · 시험 |
 | S3 | 견본의 소리를 지었다(D17) — `sample-project/art-src/make_sounds.py`(파이썬 기본 도구만 · 씨앗이 정해져 같은 바이트) → `assets/audio/`: `bazaar_theme`(24초 · 되풀이 — 뜯는 줄 · 드론 · 북) · `sfx_whoosh`(장면이 바뀔 때) · `sfx_surprise`(놀랄 때) · `sfx_chime`(선택지 앞). 모노 · 22050 Hz · 16비트 — 넷 합쳐 1.1MB. 연출 층에 `st add`로 일곱 줄(`bgm` 첫 줄 · 장면 셋의 첫 줄에 `sfx_whoosh` · `db01_034` · `db01_037`에 `sfx_surprise` · `db01_039`의 끝에 `sfx_chime`) → `st compose`로 게임 yarn 넷 | 스크립트를 두 번 돌려 바이트가 같다(이 세션의 리눅스와 소유자 PC에서 같은 지문). `st`가 일곱 줄을 모두 받았다. 귀로는 듣지 않았다 |
+| S4 | **Story Tools**(`7338c94`): 소리 칸(`bgm` · `sfx` · `voice` — 후보 목록이 이미 있었다)에 `assets/audio/`의 WAV를 키(`audio/<이름>`)로 더한다. **런처**(`2647b41`): 「새 프로젝트…」가 `assets\audio\`도 세운다(종류 폴더 여섯). Character Rig · Director는 고칠 것이 없다 | 두 툴의 빌드(경고 · 오류 0)와 전체 시험(Story Tools 66 · 612 · 297 · 115 · 런처 145 · 10) |
+| S5 | 판을 낼 준비 — 플레이어 `bundleVersion` `0.3.0` · 견본의 `player` `"0.3"` · 릴리스 노트 `docs/releases/v0.3.0.md` · 견본 README 「0.2의 프로젝트를 0.3으로」. 런처 v0.2.2 · Story Tools v0.2.3의 릴리스 노트(끝 번호를 올렸다). 릴리스 · 태그 · 푸시는 하지 않았다 | — |
 
 **지금의 바닥(12-11 — P4 뒤의 코드를 읽어 확인했다)**
 
