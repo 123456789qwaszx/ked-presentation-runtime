@@ -832,6 +832,10 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 
 - 이 세션은 유니티를 돌리지 못한다. 바뀐 어셈블리 셋(`Ked.Presentation.Core` · `Ked.Presentation.Stage` · `Ked.Presentation.Playback`)은 빌드한 플레이어의 DLL을 참조해 **컴파일만** 봤다(오류 0). 코어의 순수 시험은 NUnit 사본(.NET)으로 돌렸다(617 통과 — 새 시험 포함). `ProjectCharactersTests`는 유니티(`ScriptableObject`)를 써서 컴파일만 봤다.
 - **확인 가(소유자 12-11 — 유니티 · Windows · 견본의 사본 `C:\Users\river\Documents\ked-n3-check`)**: 잘 된다. Story Assets로 maru 옷 b의 배율만 바꾸면 옷 b로 선 `maru_b`만 바뀐다 · 사본의 대본에 넣은 `pose maru_a b`(`db01_009`의 명령 묶음)에서 `maru_a`가 왼쪽으로 간 자리 그대로 옷 b의 크기로 서고 `pose maru_a a`에서 돌아온다 · Story Tools가 사본의 대본을 연다. EditMode 시험의 결과는 따로 말하지 않았다.
+- **낸 판(소유자 12-11)**: **플레이어 v0.5.0** — 태그 `v0.5.0` → `e82f6f9e`(`dev`의 커밋 — 런타임 `main`은 릴리스 가지가 아니다). 깨끗한 사본 `ked-player-build`에서 묶었다. 짝: Story Tools v0.2.6 · Story Assets v0.4.0.
+- **확인 나(소유자 12-11 — 런처로 받은 세 판)**: 대본으로 옷을 바꾸면 그 옷의 값으로 서고, Story Assets에서 옷의 배율을 고치면 켜 둔 플레이어에 반영된다. Story Assets가 플레이어 0.5를 알아본다(「옷마다」의 주황 알림이 없다).
+- **알려진 문제 — 세워 보기에서 인물이 보이지 않는다**(확인 나에서 드러났다 — M2b의 빈틈): 세워 보기의 대본(`Playback/Stand/StandScript`)이 배경은 `bg_fade_in`으로 보이게 하지만 인물에는 `fade_in`이 없다 — 슬롯의 초상은 투명하게 태어난다(리그 덤프의 `CharacterPortraitSprite_Root` 초기 alpha 0). 고치기는 `Figure`에 `fade_in <슬롯> 0fr` 한 줄(시험 `StandRequestTests`에 그 줄을 본다). **소유자(12-11): 가벼운 문제라 이번에는 고치지 않는다** — 다음 판에 함께.
+- **런처의 짝 알림**: Story Tools v0.2.6(코어 `f2b579d9`)과 Character Rig v0.2.2(코어 `7847bf63`)의 핀이 달라 런처가 "짝이 다르다"를 띄운다. 두 커밋 사이의 코어 변경은 Character Rig가 부르지 않는 곳(배경 · 컷인 · 팝업 · 추출기 · 앵커 · 이모지는 주석)뿐이라 동작에는 탈이 없다 — 알림을 지우려면 Character Rig가 코어를 다시 들여 낸다(소유자 12-11: 넘어간다).
 
 ## 8. 정할 것
 
