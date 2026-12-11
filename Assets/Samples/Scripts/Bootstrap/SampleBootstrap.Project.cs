@@ -25,6 +25,7 @@ using UnityEngine;
 //     emojis.json          이모지(game 바로 아래의 것 하나)               → TryLoadEmojis
 //   그림은 <프로젝트>/assets 에서 읽는다 — 켤 때 자리를 알려 주고(ProjectPictures.UseFolder) 이름만 훑는다.
 //     그림 하나하나는 처음 쓰일 때 읽는다(ProjectPictures — 배경 · 이모지 · 컷인 판 · 팝업 · 초상).
+//   소리는 <프로젝트>/assets/audio 에서 읽는다(WAV — ProjectSounds). 그림과 같이 이름만 훑고 처음 쓰일 때 읽는다.
 //   인물의 설정은 assets/portraits/<인물>/character.json 이다(배율 · 자리 · 이모지의 자리 — ProjectCharacters).
 //     켤 때 읽어 표 둘을 채운다(아래 "인물의 설정" 구역).
 //
@@ -34,7 +35,7 @@ using UnityEngine;
 //   다시 읽기(아래 "다시 읽기" 구역): 0.5초마다 game/을 다시 훑는다(WatchProjectFolder).
 //     바뀐 모션 · 이모지 · 대본은 다시 읽어 넘기고 지금 줄을 다시 튼다. 새로 생긴 파일 · 없어진 파일도 본다.
 //     진행 JSON이 바뀌면 진행을 다시 싣고 보던 줄로 돌아간다. 툴의 요청 파일도 같은 박자에 본다(SampleBootstrap.Request.cs).
-//     assets/의 그림도 같은 박자에 본다 — 바뀐 그림은 그것 하나만 다시 읽고 지금 줄을 다시 튼다(ProjectPictures.Rescan).
+//     assets/의 그림 · 소리도 같은 박자에 본다 — 바뀐 것은 그것 하나만 다시 읽고 지금 줄을 다시 튼다(ProjectPictures · ProjectSounds.Rescan).
 //   살피기의 박자와 지금 줄 다시 틀기는 지금의 길과 함께 쓴다(WatchAuthorAssets — SampleBootstrap.Presentation.cs).
 public partial class SampleBootstrap
 {
@@ -198,6 +199,9 @@ public partial class SampleBootstrap
 
         // 그림은 <프로젝트>/assets 에서 읽는다 — 여기서는 이름만 훑는다(폴더가 없어도 선다 — 그림이 없는 것이다).
         ProjectPictures.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
+
+        // 소리도 같다 — assets/audio 의 이름만 훑는다(ProjectSounds).
+        ProjectSounds.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
 
         // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
         _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
@@ -508,6 +512,10 @@ public partial class SampleBootstrap
 
         // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
         if (ProjectPictures.Rescan())
+            reloaded = true;
+
+        // 소리 — 바뀐 소리는 그것 하나만 다시 읽는다. 흐르는 배경 음악은 다음에 부를 때부터 새 소리다.
+        if (ProjectSounds.Rescan())
             reloaded = true;
 
         // 인물의 설정 — character.json이 바뀌었으면 표 둘을 다시 채운다.

@@ -167,7 +167,8 @@ public sealed class ProgressionLauncher : IPlaybackHost
         }
     }
 
-    // 이야기를 닫는다(타이틀로) — 읽어 쥐고 있던 그림도 이때 놓는다(ProjectPictures — 다음 이야기는 필요한 것만 다시 읽는다).
+    // 이야기를 닫는다(타이틀로) — 읽어 쥐고 있던 그림 · 소리도 이때 놓는다(ProjectPictures · ProjectSounds — 다음 이야기는 필요한 것만 다시 읽는다).
+    // 아직 흐르던 배경 음악은 소리를 놓으며 그친다.
     public async Task ExitAsync()
     {
         if (_isTransitioning)
@@ -180,6 +181,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             await _driver.StopAsync();
 
             ProjectPictures.ReleaseAll();
+            ProjectSounds.ReleaseAll();
         }
         finally
         {

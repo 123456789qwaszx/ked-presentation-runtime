@@ -68,11 +68,11 @@ public sealed class LineVoiceController
         if (string.IsNullOrWhiteSpace(voiceKey))
             return false;
 
-        if (!ResourcesAudioClipResolver.TryResolve(voiceKey, out AudioClip clip))
-        {
-            Debug.LogWarning($"[백로그] 보이스 '{voiceKey}'를 Resources에서 찾지 못했다.");
+        // 프로젝트의 assets/에서 읽는다(ProjectSounds) — 없으면 ProjectSounds가 알린다.
+        AudioClip clip = ProjectSounds.Resolve(voiceKey);
+
+        if (clip == null)
             return false;
-        }
 
         _voice.Play(clip);
         _replayClip = clip;

@@ -1,13 +1,9 @@
 using System;
-using System.Collections.Generic;
 using UnityEngine;
 
 public sealed class AudioCommandFactory : INodeCommandFactory
 {
     private readonly AudioSystem _audio;
-
-    // 없는 음원 키는 소리 없이 넘어가되, 조용히 삼키지는 않는다 — 키마다 한 번 경고한다(규율 1, 침묵 금지).
-    private readonly HashSet<string> _warnedMissingKeys = new();
 
     public AudioCommandFactory(AudioSystem audio)
     {
@@ -35,19 +31,8 @@ public sealed class AudioCommandFactory : INodeCommandFactory
         return command != null;
     }
 
-    private AudioClip ResolveClip(AudioClip directClip, string clipKey)
-    {
-        if (directClip != null)
-            return directClip;
-
-        if (ResourcesAudioClipResolver.TryResolve(clipKey, out AudioClip resolved))
-            return resolved;
-
-        string key = string.IsNullOrWhiteSpace(clipKey) ? "(빈 키)" : clipKey;
-
-        if (_warnedMissingKeys.Add(key))
-            Debug.LogWarning($"[오디오] 음원 키 '{key}'에 해당하는 클립이 Resources에 없다 — 소리 없이 넘어간다. 키는 Resources 아래 경로다(예: audio/파일이름).");
-
-        return null;
-    }
+    // 소리는 프로젝트의 assets/에서 읽는다(ProjectSounds — 키는 audio/<이름>). 없으면 ProjectSounds가 키마다 한 번 알리고 null —
+    // 커맨드는 소리 없이 넘어간다(BgmPlayer · SfxPool · VoicePlayer가 null을 받지 않는다).
+    private static AudioClip ResolveClip(AudioClip directClip, string clipKey)
+        => directClip != null ? directClip : ProjectSounds.Resolve(clipKey);
 }

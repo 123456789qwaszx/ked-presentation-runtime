@@ -248,6 +248,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 읽은 그림을 모두 놓는다(SampleBootstrap.Project.cs — ProjectPictures).
         ProjectPictures.Close();
+        ProjectSounds.Close();
 
         // 인물의 설정을 든 표 둘 — 켤 때 지은 그릇이다(SampleBootstrap.Project.cs).
         Destroy(_roleTuning);
