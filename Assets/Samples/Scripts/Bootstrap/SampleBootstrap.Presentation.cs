@@ -176,7 +176,7 @@ public partial class SampleBootstrap
         // Character Rig
         CharRigSlotResolver charRigSlotResolver = new(_stageRigs);
         CharacterRigBuilder characterRigBuilder = new();
-        PortraitResolver portraitResolver = new(portraitGeneratedDb);
+        PortraitResolver portraitResolver = new();   // 초상은 프로젝트의 assets/portraits에서(ProjectPictures)
 
         // 어둡게(dim · stage_dim) — 커맨드는 의도만 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
         _rigDim = new RigDimSystem(_stageRigs, _presentationStage.characterRigs);

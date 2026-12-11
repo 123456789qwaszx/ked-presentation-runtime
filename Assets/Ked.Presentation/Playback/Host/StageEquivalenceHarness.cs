@@ -277,7 +277,7 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
         {
             Debug.LogWarning(
                 "[StageEquivalenceHarness] portrait-dimensions.json이 비어 있다 — " +
-                "PortraitGeneratedDB를 읽지 못했을 수 있다. export-report.json의 경고를 확인할 것.");
+                "sample-project/assets/portraits를 읽지 못했을 수 있다. export-report.json의 경고를 확인할 것.");
         }
 
         return dto;

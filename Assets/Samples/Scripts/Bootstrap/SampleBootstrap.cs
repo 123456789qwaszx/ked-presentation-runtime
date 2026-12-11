@@ -98,8 +98,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     [Header("Presentation")]
     [SerializeField] private RoleAnchorTuningDBSO roleTuningDb;
 
-    [FormerlySerializedAs("portraitGeneratedDbSo")]
-    [SerializeField] private PortraitGeneratedDBSO portraitGeneratedDb;
     [SerializeField] private CharacterFocusTuningDBSO characterFocusTuningDb;
     [SerializeField] private CharacterVisualFocusPresetDBSO characterVisualFocusPresetDb;
 

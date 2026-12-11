@@ -248,17 +248,15 @@ MonoBehaviour.entries[] : { character(캐릭터), variant(포즈 — 비면 그 
 
 ## 4. `portrait-dimensions.json`
 
-`Assets/Samples/Settings/PortraitGeneratedDB.asset` → (캐릭터 · 변형 · 표정) → 초상 스프라이트 픽셀 치수.
+`sample-project/assets/portraits/<인물>/<옷>/<표정>.png` → (캐릭터 · 변형 · 표정) → 초상 그림 픽셀 치수.
 
-프리셋과 달리 직렬화 그대로 낼 수 없어 따로 있다: DB가 들고 있는 건 `Sprite` **참조**이고,
-`EditorJsonUtility`는 그걸 `instanceID`로만 적는다 — 덤프만으로는 해석되지 않는 값이다.
-그래서 익스포터가 스프라이트를 실제로 열어 `sprite.rect`를 읽는다.
+초상은 프로젝트의 그림 폴더에서 읽는다(재생 저장소 `docs/PLAN_player.md` P4). 익스포터는 견본 프로젝트의 PNG 머리에서 크기만 읽는다.
 
 | 필드 | 뜻 |
 |---|---|
-| `sourceAsset` | 원천 에셋 경로 (재현 정보) |
+| `sourceAsset` | 읽은 폴더 (재현 정보) |
 | `entries[].character` · `.variant` · `.emotion` | **정규화하지 않은 원본 키** |
-| `entries[].width` · `.height` | `sprite.rect`의 픽셀 크기 = 그림 노드의 크기(캔버스 기준 px, 역할 앵커 배율 전). 경로에 `/Portraits/`가 든 텍스처는 `PortraitTextureImporter`가 임포트 상한을 4096으로 올린다. 그래도 원본보다 작게 임포트된 그림은 익스포터가 경고한다 — 화면에 작게 나오기 때문이다 |
+| `entries[].width` · `.height` | PNG의 픽셀 크기 = 그림 노드의 크기(캔버스 기준 px, 역할 앵커 배율 전). 플레이어는 그림을 줄이지 않고 읽는다 |
 
 ### 키를 정규화하지 않고 내는 이유
 
@@ -296,7 +294,7 @@ MonoBehaviour.entries[] : { character(캐릭터), variant(포즈 — 비면 그 
 `character` 것을 그대로 쓰고, 사이징도 초상과 같은 **원본 픽셀 크기 그대로**다(`SourcePixels`, 2026-11-09 —
 재생 저장소 `docs/PLAN_background-source-pixels.md`). 캔버스 기준 1px = 원본 1px이고, 화면보다 큰 배경은 화면 밖까지 걸친다.
 
-다른 것은 크기의 **출처** 하나다 — 초상은 (캐릭터·변형·표정)으로 초상 DB를 찾지만, 배경은 `bg_sprite`의 키 하나로
+다른 것은 크기의 **출처** 하나다 — 초상은 (캐릭터·변형·표정)으로 초상 폴더를 찾지만, 배경은 `bg_sprite`의 키 하나로
 프로젝트의 `assets/backgrounds/{키}.png`를 연다(`ProjectPictures`). 익스포터는 견본 프로젝트의 그 폴더에서 PNG의 머리만 읽는다.
 
 | 필드 | 뜻 |

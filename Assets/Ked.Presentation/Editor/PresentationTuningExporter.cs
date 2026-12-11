@@ -53,9 +53,6 @@ public static class PresentationTuningExporter
         ("surface-layout",  "Assets/Samples/Settings/DialogueSurfaceLayoutPresetDB.asset"),
     };
 
-    /// <summary>초상 치수의 원천. 스프라이트 참조라 EditorJsonUtility로는 해석할 수 없어 따로 낸다.</summary>
-    private const string PortraitDbPath = "Assets/Samples/Settings/PortraitGeneratedDB.asset";
-
     // 이번 범위에 없어서 내보내지 않는 것들. 존재는 기록한다 —
     // 조용히 빠뜨린 것과 알고서 뺀 것은 다르다.
     private static readonly string[] KnownButOutOfScope =
@@ -453,81 +450,53 @@ public static class PresentationTuningExporter
 
     // ── 초상 치수 ────────────────────────────────────────────────────
     //
-    // 다른 프리셋과 달리 직렬화 그대로 낼 수 없다 — PortraitGeneratedDB의 값은
-    // Sprite 참조이고, 그건 instanceID로만 직렬화되어 덤프만으로는 해석이 안 된다.
-    // 그래서 여기서 스프라이트를 실제로 열어 rect 크기를 읽어 낸다.
+    // 초상은 프로젝트의 assets/portraits/<인물>/<옷>/<표정>.png 다(PortraitResolver · ProjectPictures).
+    // 견본 프로젝트(sample-project/assets/portraits)의 PNG 머리에서 크기만 읽는다 — 그림을 풀지 않는다.
+    // 플레이어가 그리는 데에는 이 파일을 쓰지 않는다.
     //
-    // 키는 정규화하지 않고 원본 그대로 낸다(원칙: 값은 지금 값 그대로).
-    // 정규화 규칙(문자 소문자화·변형 접미사·표정 2자리)은 코어가 PortraitResolver와
-    // 같은 식으로 조회 시점에 적용한다 — 여기서 미리 접으면 규칙이 두 곳에 살게 된다.
+    // 키는 폴더 이름 그대로 낸다(원칙: 값은 지금 값 그대로). 정규화 규칙(문자 소문자화 · 표정 2자리)은
+    // 코어가 PortraitResolver와 같은 식으로 조회 시점에 적용한다 — 여기서 미리 접으면 규칙이 두 곳에 살게 된다.
 
     private static void ExportPortraitDimensions(string outDir, List<string> warnings)
     {
-        PortraitDimensionsDto dto = new() { sourceAsset = PortraitDbPath };
+        string folder = Path.Combine(SampleAssetsFolder(), ProjectPictures.PortraitsFolder);
+        PortraitDimensionsDto dto = new() { sourceAsset = SampleAssetsPath + "/" + ProjectPictures.PortraitsFolder };
 
-        PortraitGeneratedDBSO db = AssetDatabase.LoadAssetAtPath<PortraitGeneratedDBSO>(PortraitDbPath);
+        string[] files = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*" + ProjectPictures.PictureExtension, SearchOption.AllDirectories)
+            : Array.Empty<string>();
 
-        if (db == null)
+        if (files.Length == 0)
+            warnings.Add($"초상 치수: {dto.sourceAsset} 에 그림이 없다. 빈 덤프를 냈다 — 초상 사이징 폴드가 전부 Unhandled가 된다.");
+
+        Array.Sort(files, StringComparer.Ordinal);
+
+        foreach (string file in files)
         {
-            warnings.Add($"초상 치수: {PortraitDbPath} 를 찾지 못했다. 빈 덤프를 냈다 — 초상 사이징 폴드가 전부 Unhandled가 된다.");
-            WritePortraitDimensions(outDir, dto);
-            return;
-        }
+            string relative = file.Substring(folder.Length).TrimStart('\\', '/').Replace('\\', '/');
+            string[] parts = relative.Split('/');
 
-        int missingSprites = 0;
-
-        foreach (PortraitGeneratedDBSO.Entry entry in db.entries)
-        {
-            if (entry.sprite == null)
+            // 규칙은 <인물>/<옷>/<표정>.png 하나다 — 플레이어도 규칙 밖의 파일을 넘어간다.
+            if (parts.Length != 3)
             {
-                missingSprites++;
+                warnings.Add($"초상 치수: 초상의 규칙 밖이라 건너뛰었다 ({relative}).");
                 continue;
             }
 
-            Rect rect = entry.sprite.rect;
-
-            if (rect.width <= 0f || rect.height <= 0f)
+            if (!TryReadPngSize(file, out int width, out int height))
             {
-                warnings.Add(
-                    $"초상 치수: 스프라이트 rect가 유효하지 않다 " +
-                    $"({entry.characterId}|{entry.variantKey}|{entry.emotionKey} = {rect.size}). 건너뛰었다.");
-
+                warnings.Add($"초상 치수: '{relative}'를 PNG로 읽을 수 없다. 건너뛰었다.");
                 continue;
-            }
-
-            // 초상은 원본 픽셀 크기 그대로 그린다 — 임포터 상한에 걸려 줄어든 그림은 화면에 작게 나온다. 조용히 두지 않는다.
-            string assetPath = AssetDatabase.GetAssetPath(entry.sprite);
-
-            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
-            {
-                importer.GetSourceTextureWidthAndHeight(out int sourceWidth, out int sourceHeight);
-
-                if (sourceWidth > 0 && sourceHeight > 0
-                    && (sourceWidth != (int)rect.width || sourceHeight != (int)rect.height))
-                {
-                    warnings.Add(
-                        $"초상 치수: '{entry.characterId}|{entry.variantKey}|{entry.emotionKey}'가 " +
-                        $"원본 {sourceWidth}x{sourceHeight}보다 작게 임포트됐다({rect.width}x{rect.height}) — " +
-                        $"maxTextureSize({importer.maxTextureSize})에 걸렸다. 초상은 원본 픽셀 크기로 그리므로 화면에 작게 나온다. " +
-                        "다시 임포트하면 PortraitTextureImporter가 상한을 올린다.");
-                }
             }
 
             dto.entries.Add(new PortraitDimensionDto
             {
-                character = entry.characterId,
-                variant = entry.variantKey,
-                emotion = entry.emotionKey,
-                width = rect.width,
-                height = rect.height,
+                character = parts[0],
+                variant = parts[1],
+                emotion = Path.GetFileNameWithoutExtension(parts[2]),
+                width = width,
+                height = height,
             });
-        }
-
-        if (missingSprites > 0)
-        {
-            warnings.Add(
-                $"초상 치수: 스프라이트가 비어 있는 엔트리 {missingSprites}건을 건너뛰었다. " +
-                "그 (캐릭터·변형·표정)은 재생에서도 초상이 나오지 않는다 — PortraitDb 재생성 필요.");
         }
 
         WritePortraitDimensions(outDir, dto);
@@ -754,7 +723,7 @@ public static class PresentationTuningExporter
         public string variant;
         public string emotion;
 
-        // 스프라이트 rect의 픽셀 크기 = 그림 노드의 크기(캔버스 기준 px). 초상은 원본 픽셀 크기 그대로 그린다.
+        // PNG의 픽셀 크기 = 그림 노드의 크기(캔버스 기준 px). 초상은 원본 픽셀 크기 그대로 그린다.
         public float width;
         public float height;
     }
