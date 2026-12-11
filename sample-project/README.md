@@ -12,19 +12,23 @@ sample-project/
     dune_bazaar.vnproject.json · story/   Story Director의 원고
     exported/                        Director가 저장할 때마다 다시 쓴다(진행 JSON · 대사 층 yarn/)
     staging/                         Story Tools의 연출 층
-  motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards) · 그 그림(art/)
+  assets/                            그림 — 플레이어가 읽는다(사람이 넣는다 · docs/PLAN_player.md §5.2)
+    backgrounds/<키>.png             배경 다섯
+    portraits/<인물>/<옷>/<표정>.png  인물 일곱
+    emojis/<키>.png                  이모지 그림 28장(손으로 그린 것)
+    cutin-panels/<키>.png            컷인 판 넷
+  motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards) · 그 그림의 사본(art/ — Character Rig가 assets/를 읽게 되면 걷는다)
     cards.game.json                  저장하면 game/motions.json · emojis.json을 다시 쓴다(자리 파일)
   game/                              플레이어가 읽는 자리 — 툴이 쓴다
     motions.json · emojis.json       어휘 몸짓(g01 ~ g16) · 이모지 23종 — motions/cards에서 낸다
     story/dune_bazaar/               예제의 진행 JSON · 게임용 Yarn(대사 + 연출)
-  art-src/make_shapes.py             예제의 그림(도형)을 내는 스크립트
+  art-src/make_shapes.py             예제의 그림(도형)을 assets/에 내는 스크립트 — 인물 · 배경 · 컷인 판의 정본
 ```
 
 - 싣는 이야기는 「모래 시장」 하나다(2026-12-10 — 처음에 두었던 시험 대본 `realtest`는 걷었다. 원작 인물의 키를 쓰던 대본이라 그림이 없는 PC에서는 서지 않았다).
-- 그림 · 소리는 아직 플레이어 안에 구운 것을 쓴다(P4 · P5). 예제의 그림을 고치면 플레이어를 다시 짓는다.
+- 그림은 `assets/`에서 읽는다(플레이어 0.2부터). 그림 파일을 바꿔 저장하면 켜 둔 플레이어가 0.5초 안에 다시 읽고 지금 줄을 다시 튼다. 이 견본은 소리를 쓰지 않는다.
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
-- `assets/`는 아직 없다(그림 · 소리는 P4 · P5부터 프로젝트 폴더에서 읽는다).
-- 재생하는 동안 0.5초마다 `game/`을 다시 훑는다 — 파일을 고치거나, 넣거나, 빼면 따라온다. 진행 JSON은 내용이 바뀌었을 때만 다시 싣는다.
+- 재생하는 동안 0.5초마다 `game/`과 `assets/`를 다시 훑는다 — 파일을 고치거나, 넣거나, 빼면 따라온다. 진행 JSON은 내용이 바뀌었을 때만 다시 싣는다.
 
 ## 줄로 가기
 
@@ -47,9 +51,9 @@ sample-project/
 | 갈림 | `camp_02` 끝의 선택지 둘(첫째가 스탯 `trust` +1) → 둘 다 `camp_03`으로 |
 | 들름 | `tunnel_01` 가운데의 `dune_bazaar_01_tunnel_aside`(조건 없음) · `camp_2_02` 끝의 `dune_bazaar_01_camp_2_tip`(`trust >= 1`일 때만) |
 | 몸짓 | `game/motions.json`(g01 ~ g16) |
-| 그림 | 인물 일곱(`maru` · `dain` · `seori` · `guard_white` · `raider_f` · `raider_m` · `traveler`) · 배경 다섯 · 컷인 판 넷 — `art-src/make_shapes.py`가 `Assets/Samples/Content`에 낸다. 그림은 아직 플레이어 안에 굽는다(P4 전) — 초상 DB와 역할 앵커에 항목이 들어 있다 |
+| 그림 | 인물 일곱(`maru` · `dain` · `seori` · `guard_white` · `raider_f` · `raider_m` · `traveler`) · 배경 다섯 · 컷인 판 넷 — `art-src/make_shapes.py`가 `assets/`에 낸다 |
 
-- **이모지는 23종이다**(2026-12-11). 연출 카드의 감정 아이콘 22종(`angry` · `attention` · `awkward` · `exclamation` · `flower` · `flurry` · `talk` · `idea` · `love` · `music` · `question` · `resentful` · `shock` · `shy` · `sigh` · `sleepy` · `speechless` · `star` · `sweaty` · `symbol` · `think` · `vexation`)과 `twinkle`. 정의는 `motions/cards.motion-authoring.json`(Character Rig로 연다 — 움직임은 원본에서 잰 카드의 것, 그림은 직접 그린 `Assets/Samples/Content/Art/Emoji`의 것)이고, 저장하면 `game/emojis.json`이 다시 쓰인다. 그림은 아직 플레이어 안에 굽는다(`Assets/Samples/Content/Resources/Emojis/<이름>.png` — 정의의 그림 파일 이름과 같아야 한다. P4 전). 주석으로 남겨 두었던 이모지 줄 26곳은 되살렸다(`st add`).
+- **이모지는 23종이다**(2026-12-11). 연출 카드의 감정 아이콘 22종(`angry` · `attention` · `awkward` · `exclamation` · `flower` · `flurry` · `talk` · `idea` · `love` · `music` · `question` · `resentful` · `shock` · `shy` · `sigh` · `sleepy` · `speechless` · `star` · `sweaty` · `symbol` · `think` · `vexation`)과 `twinkle`. 정의는 `motions/cards.motion-authoring.json`(Character Rig로 연다 — 움직임은 원본에서 잰 카드의 것, 그림은 직접 그린 `Assets/Samples/Content/Art/Emoji`의 것)이고, 저장하면 `game/emojis.json`이 다시 쓰인다. 그림은 `assets/emojis/<이름>.png`다 — 정의의 그림 파일 이름과 같아야 한다. 주석으로 남겨 두었던 이모지 줄 26곳은 되살렸다(`st add`).
 - 화면 번쩍임은 견본에 있는 프리셋으로 바꿔 적었다(`hit` · `soft`).
 - 줄 ID는 `line:db01_001` ~ `line:db01_088`(차례대로), 들름은 `line:db01_a01` · `a02` · `b01` · `b02`.
 
