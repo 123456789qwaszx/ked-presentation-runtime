@@ -25,6 +25,8 @@ using UnityEngine;
 //     emojis.json          이모지(game 바로 아래의 것 하나)               → TryLoadEmojis
 //   그림은 <프로젝트>/assets 에서 읽는다 — 켤 때 자리를 알려 주고(ProjectPictures.UseFolder) 이름만 훑는다.
 //     그림 하나하나는 처음 쓰일 때 읽는다(ProjectPictures — 배경 · 이모지 · 컷인 판 · 팝업 · 초상).
+//   인물의 설정은 assets/portraits/<인물>/character.json 이다(배율 · 자리 · 이모지의 자리 — ProjectCharacters).
+//     켤 때 읽어 표 둘을 채운다(아래 "인물의 설정" 구역).
 //
 //   읽은 글이 가는 곳은 지금의 길과 같다 — ProgressionContentLoader · ScriptCatalog · MotionLibrary · EmojiLibrary.
 //   오른쪽의 함수 넷이 맨 위에서 ReadsProjectFolder를 보고 이 파일로 갈린다.
@@ -507,6 +509,10 @@ public partial class SampleBootstrap
         // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
         if (ProjectPictures.Rescan())
             reloaded = true;
+
+        // 인물의 설정 — character.json이 바뀌었으면 표 둘을 다시 채운다.
+        if (ReloadChangedCharacters())
+            reloaded = true;
         bool progressionChanged = ReloadChangedProgression();
 
         if (TryFollowRequestFile())
@@ -703,6 +709,69 @@ public partial class SampleBootstrap
             return false;
 
         _gameFileWriteTimes[path] = writeTime;
+        return true;
+    }
+
+    #endregion
+
+    #region 인물의 설정
+
+    // 인물의 설정이 드는 표 둘 — 에셋이 아니라 켤 때 짓는 그릇이다. 값은 프로젝트의 character.json에만 있다.
+    //   배율 · 자리 → 앵커 커맨드(CharacterRigCommandFactory) · 이모지의 자리 → 이모지 로케이터(EmojiLocatorSystem).
+    private RoleAnchorTuningDBSO _roleTuning;
+    private EmojiLocatorTuningDBSO _emojiLocatorTuning;
+
+    // 마지막으로 읽은 때의 표식(ProjectCharacters.StampOf)과, 바뀌었으나 아직 받지 않은 표식.
+    private string _characterStamp = "";
+    private string _pendingCharacterStamp;
+
+    // <프로젝트>/assets/portraits — 프로젝트를 읽지 않으면 null(표는 비고 모두 기본값이다).
+    private string ProjectPortraitsFolder => ReadsProjectFolder
+        ? Path.Combine(Path.GetDirectoryName(_gameFolder), ProjectPictures.AssetsFolderName, ProjectPictures.PortraitsFolder)
+        : null;
+
+    // 표 둘을 짓고 채운다 — 조립할 때 한 번(SampleBootstrap.Presentation.cs).
+    private void CreateCharacterTables()
+    {
+        _roleTuning = ScriptableObject.CreateInstance<RoleAnchorTuningDBSO>();
+        _emojiLocatorTuning = ScriptableObject.CreateInstance<EmojiLocatorTuningDBSO>();
+
+        ReadProjectCharacters();
+    }
+
+    // character.json을 모두 읽어 표 둘을 다시 채운다. 깨진 파일은 화면과 기록 파일에 알린다 — 그 인물은 기본값으로 선다.
+    private void ReadProjectCharacters()
+    {
+        string folder = ProjectPortraitsFolder;
+
+        foreach (string problem in ProjectCharacters.Fill(folder, _roleTuning, _emojiLocatorTuning))
+            Debug.LogError($"{ProjectTag} {problem}");
+
+        _characterStamp = ProjectCharacters.StampOf(folder);
+    }
+
+    // character.json이 바뀌었으면(생기거나 지워진 것도) 다시 읽는다 — 한 박자 동안 그대로일 때(저장하는 중인 파일을 읽지 않는다).
+    // 다시 읽었으면 true(지금 줄을 다시 튼다 — 앵커와 이모지의 자리는 세울 때 표를 읽는다).
+    private bool ReloadChangedCharacters()
+    {
+        string now = ProjectCharacters.StampOf(ProjectPortraitsFolder);
+
+        if (now == _characterStamp)
+        {
+            _pendingCharacterStamp = null;
+            return false;
+        }
+
+        if (now != _pendingCharacterStamp)
+        {
+            _pendingCharacterStamp = now;
+            return false;
+        }
+
+        _pendingCharacterStamp = null;
+        ReadProjectCharacters();
+
+        Debug.Log($"{ProjectTag} 인물의 설정(character.json)이 바뀌었다 — 다시 읽었다.", this);
         return true;
     }
 

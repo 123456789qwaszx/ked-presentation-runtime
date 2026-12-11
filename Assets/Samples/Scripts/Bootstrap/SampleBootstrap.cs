@@ -96,8 +96,6 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     [SerializeField] private DialogueSpeakerPresentationPolicyDBSO speakerPolicyDb;
 
     [Header("Presentation")]
-    [SerializeField] private RoleAnchorTuningDBSO roleTuningDb;
-
     [SerializeField] private CharacterFocusTuningDBSO characterFocusTuningDb;
     [SerializeField] private CharacterVisualFocusPresetDBSO characterVisualFocusPresetDb;
 
@@ -147,10 +145,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
              "다시 읽기는 에디터의 재생에서, 그리고 프로젝트 폴더를 읽는 길이면 빌드한 플레이어에서도 돈다.")]
     [SerializeField] private bool replayLineWhenAuthorAssetsChange = true;
 
-    [Tooltip("이모지 로케이터의 자리(RootSpace) — 캐릭터 + 포즈별 표. 비우면 모두 기본 자리에 선다.")]
-    [SerializeField] private EmojiLocatorTuningDBSO emojiLocatorTuningDb;
-
-    [Tooltip("표에 없는 캐릭터의 로케이터 자리 — 인물의 발(슬롯의 아래 가운데)에서 잰 px, y 위. 머리 높이쯤으로 둔다.")]
+    [Tooltip("이모지의 자리를 적지 않은 인물(character.json)의 로케이터 자리 — 인물의 발(슬롯의 아래 가운데)에서 잰 px, y 위. 머리 높이쯤으로 둔다.")]
     [SerializeField] private Vector2 emojiDefaultRootSpace = new(0f, 800f);
 
     [Header("등가성 하네스")]
@@ -253,6 +248,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 읽은 그림을 모두 놓는다(SampleBootstrap.Project.cs — ProjectPictures).
         ProjectPictures.Close();
+
+        // 인물의 설정을 든 표 둘 — 켤 때 지은 그릇이다(SampleBootstrap.Project.cs).
+        Destroy(_roleTuning);
+        Destroy(_emojiLocatorTuning);
     }
 
     #region 화면

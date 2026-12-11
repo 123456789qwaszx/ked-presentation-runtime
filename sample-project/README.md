@@ -15,6 +15,7 @@ sample-project/
   assets/                            그림 — 플레이어가 읽는다(사람이 넣는다 · docs/PLAN_player.md §5.2)
     backgrounds/<키>.png             배경 다섯
     portraits/<인물>/<옷>/<표정>.png  인물 일곱
+    portraits/<인물>/character.json  인물의 설정 — 배율 · 자리(이모지의 자리도 여기에 적는다)
     emojis/<키>.png                  이모지 그림 28장(손으로 그린 것)
     cutin-panels/<키>.png            컷인 판 넷
   motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards) · 그 그림의 사본(art/ — Character Rig가 assets/를 읽게 되면 걷는다)
@@ -27,6 +28,7 @@ sample-project/
 
 - 싣는 이야기는 「모래 시장」 하나다(2026-12-10 — 처음에 두었던 시험 대본 `realtest`는 걷었다. 원작 인물의 키를 쓰던 대본이라 그림이 없는 PC에서는 서지 않았다).
 - 그림은 `assets/`에서 읽는다(플레이어 0.2부터). 그림 파일을 바꿔 저장하면 켜 둔 플레이어가 0.5초 안에 다시 읽고 지금 줄을 다시 튼다. 이 견본은 소리를 쓰지 않는다.
+- 인물의 크기와 서는 자리는 `assets/portraits/<인물>/character.json`에 적는다(플레이어 0.2부터 — 꼴은 `docs/PLAN_player.md` §5.2). 없으면 배율 1 · 자리 0으로 선다. 고쳐 저장하면 켜 둔 플레이어가 따라온다.
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - 재생하는 동안 0.5초마다 `game/`과 `assets/`를 다시 훑는다 — 파일을 고치거나, 넣거나, 빼면 따라온다. 진행 JSON은 내용이 바뀌었을 때만 다시 싣는다.
 

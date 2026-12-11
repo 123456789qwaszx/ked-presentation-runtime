@@ -48,8 +48,6 @@ public static class PresentationTuningExporter
         ("screen-vignette", "Assets/Ked.Presentation/Stage/Presets/ScreenVignettePresetDB.asset"),
         ("depth",           "Assets/Ked.Presentation/Stage/Presets/CharacterDepthTuning.asset"),
         ("focus-tuning",    "Assets/Ked.Presentation/Stage/Presets/CharacterFocusTuningDB.asset"),
-        ("role-anchor",     "Assets/Ked.Presentation/Stage/Presets/RoleAnchorTuningDB.asset"),
-        ("emoji-locator",   "Assets/Ked.Presentation/Stage/Presets/EmojiLocatorTuningDB.asset"),
         ("surface-layout",  "Assets/Samples/Settings/DialogueSurfaceLayoutPresetDB.asset"),
     };
 
@@ -435,6 +433,35 @@ public static class PresentationTuningExporter
             }
 
             File.WriteAllText(Path.Combine(outDir, "presets", $"{group}.json"), json);
+        }
+
+        ExportCharacterPresets(outDir, warnings);
+    }
+
+    // 인물의 배율 · 자리(role-anchor)와 이모지의 자리(emoji-locator) — 에셋이 아니라 견본 프로젝트의 character.json에서 짓는다
+    // (sample-project/assets/portraits/<인물>/character.json — ProjectCharacters). 내는 파일의 꼴은 에셋을 냈을 때와 같다.
+    private static void ExportCharacterPresets(string outDir, List<string> warnings)
+    {
+        RoleAnchorTuningDBSO anchors = ScriptableObject.CreateInstance<RoleAnchorTuningDBSO>();
+        EmojiLocatorTuningDBSO emojiLocators = ScriptableObject.CreateInstance<EmojiLocatorTuningDBSO>();
+
+        try
+        {
+            anchors.name = "RoleAnchorTuningDB";
+            emojiLocators.name = "EmojiLocatorTuningDB";
+
+            string portraits = Path.Combine(SampleAssetsFolder(), ProjectPictures.PortraitsFolder);
+
+            foreach (string problem in ProjectCharacters.Fill(portraits, anchors, emojiLocators))
+                warnings.Add($"인물의 설정: {problem}");
+
+            File.WriteAllText(Path.Combine(outDir, "presets", "role-anchor.json"), EditorJsonUtility.ToJson(anchors, true));
+            File.WriteAllText(Path.Combine(outDir, "presets", "emoji-locator.json"), EditorJsonUtility.ToJson(emojiLocators, true));
+        }
+        finally
+        {
+            Object.DestroyImmediate(anchors);
+            Object.DestroyImmediate(emojiLocators);
         }
     }
 

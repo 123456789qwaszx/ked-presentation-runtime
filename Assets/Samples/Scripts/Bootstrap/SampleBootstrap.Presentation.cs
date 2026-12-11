@@ -178,6 +178,9 @@ public partial class SampleBootstrap
         CharacterRigBuilder characterRigBuilder = new();
         PortraitResolver portraitResolver = new();   // 초상은 프로젝트의 assets/portraits에서(ProjectPictures)
 
+        // 인물의 설정(배율 · 자리 · 이모지의 자리) — 프로젝트의 character.json으로 표 둘을 채운다(SampleBootstrap.Project.cs).
+        CreateCharacterTables();
+
         // 어둡게(dim · stage_dim) — 커맨드는 의도만 넘기고, 이 시스템이 리그마다 밝기를 쓴다.
         _rigDim = new RigDimSystem(_stageRigs, _presentationStage.characterRigs);
 
@@ -186,7 +189,7 @@ public partial class SampleBootstrap
             charRigSlotResolver,
             characterRigBuilder,
             portraitResolver,
-            roleTuningDb,
+            _roleTuning,
             characterVisualFocusPresetDb,
             characterDepthTuning,
             _presentationResponseRig,
@@ -197,7 +200,7 @@ public partial class SampleBootstrap
         TryLoadEmojis(out _emojis);
 
         EmojiRigBuilder emojiRigBuilder = new();
-        EmojiLocatorSystem emojiLocators = new(_presentationStage, emojiLocatorTuningDb, emojiDefaultRootSpace);
+        EmojiLocatorSystem emojiLocators = new(_presentationStage, _emojiLocatorTuning, emojiDefaultRootSpace);
         _emojiPlayback = new EmojiPlaybackSystem(emojiRigBuilder, emojiLocators);
 
         EmojiRigCommandFactory emojiFactory = new(

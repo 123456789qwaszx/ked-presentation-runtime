@@ -10,6 +10,7 @@ using UnityEngine;
 // 초상의 형제인 이모지에 전해지지 않으므로 이 표가 그것을 대신한다.
 //
 // 찾는 순서: 캐릭터 + 포즈 → 캐릭터(포즈 칸이 빈 항목) → 없다(부르는 쪽이 기본값을 쓴다).
+// 값은 프로젝트의 assets/portraits/<인물>/character.json에 있다("emoji" · "outfits") — 플레이어가 켤 때 이 그릇을 지어 채운다(ProjectCharacters).
 // 포즈마다 잴 필요가 없다 — 선 포즈가 여럿이면 캐릭터 항목 하나로 덮고, 머리가 내려가는 포즈만 따로 적는다.
 // ─────────────────────────────────────────────────────────────────────
 [CreateAssetMenu(menuName = "CPS/Emoji/Tuning/Emoji Locator Tuning DB", fileName = "EmojiLocatorTuningDB")]
@@ -38,6 +39,13 @@ public sealed class EmojiLocatorTuningDBSO : ScriptableObject
     }
 
     private Dictionary<string, CharacterEntries> _map;
+
+    /// <summary>표를 통째로 바꾼다 — 인물의 설정을 읽을 때마다(ProjectCharacters.Fill).</summary>
+    public void UseEntries(List<Entry> source)
+    {
+        entries = source ?? new List<Entry>();
+        _map = null;
+    }
 
     /// <summary>
     /// 캐릭터와 포즈의 자리를 찾는다. 포즈 항목 → 캐릭터 항목 순서다. 둘 다 없으면 false — 부르는 쪽이 기본값을 쓴다

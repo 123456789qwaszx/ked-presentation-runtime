@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
+// 인물마다의 배율 · 서는 자리 — 앵커 커맨드(SetAnchorCommandCharR)가 읽는다. 표에 없는 인물은 기본값(자리 0 · 배율 1)이다.
+// 값은 프로젝트의 assets/portraits/<인물>/character.json에 있다 — 플레이어가 켤 때 이 그릇을 지어 채운다(ProjectCharacters).
 [CreateAssetMenu(menuName = "CPS/CharRig/Tuning/Role Anchor Tuning DB", fileName = "RoleAnchorTuningDB")]
 public sealed class RoleAnchorTuningDBSO : ScriptableObject
 {
@@ -21,6 +23,13 @@ public sealed class RoleAnchorTuningDBSO : ScriptableObject
     public List<Entry> entries = new();
 
     private Dictionary<string, Entry> _map;
+
+    /// <summary>표를 통째로 바꾼다 — 인물의 설정을 읽을 때마다(ProjectCharacters.Fill).</summary>
+    public void UseEntries(List<Entry> source)
+    {
+        entries = source ?? new List<Entry>();
+        _map = null;
+    }
 
     public bool TryGet(string key, out Entry entry)
     {
