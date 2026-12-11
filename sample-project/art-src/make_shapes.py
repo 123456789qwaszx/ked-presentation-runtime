@@ -1,19 +1,18 @@
-"""견본 예제 「모래 시장」의 그림을 간단한 도형으로 만든다.
+"""견본 예제 「모래 시장」의 그림을 간단한 도형으로 만든다 — 견본의 그림은 이 스크립트가 정본이다.
 
   python3 sample-project/art-src/make_shapes.py        (저장소 뿌리에서)
 
-내는 곳은 유니티 프로젝트의 견본 폴더다 — 그림은 아직 플레이어 안에 굽는다(docs/PLAN_player.md P4 전).
-  Assets/Samples/Content/Portraits/<인물>/<옷>/<표정>.png     인물 — 몸 도형 + 표정 기호
-  Assets/Samples/Content/Resources/Backgrounds/<키>.png        배경
-  Assets/Samples/Content/Resources/CutInPanels/<키>.png        컷인 판
-.meta는 같은 폴더의 견본 그림 것을 본떠 낸다(GUID는 경로에서 만든다 — 다시 내도 같다).
-그림을 낸 뒤 유니티에서 초상 DB를 다시 굽는다.
+내는 곳은 견본 프로젝트의 assets/다 — 플레이어는 그림을 프로젝트에서 읽는다(docs/PLAN_player.md §5 · P4).
+  sample-project/assets/portraits/<인물>/<옷>/<표정>.png     인물 — 몸 도형 + 표정 기호
+  sample-project/assets/backgrounds/<키>.png                 배경
+  sample-project/assets/cutin-panels/<키>.png                컷인 판
+이모지 그림(assets/emojis/)은 손으로 그린 것이라 이 스크립트가 내지 않는다.
+다시 내면 켜 둔 플레이어가 0.5초 안에 다시 읽는다.
 """
-import hashlib, math, os, re
+import math, os
 from PIL import Image, ImageDraw
 
-ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-CONTENT = os.path.join(ROOT, 'Assets', 'Samples', 'Content')
+ASSETS = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'))
 SS = 2  # 크게 그려 줄인다(가장자리를 부드럽게)
 
 # 인물: 키 → (폭, 높이, 몸 색, 몸 모양, 옷마다 표정 번호)
@@ -27,25 +26,6 @@ CHARACTERS = {
     'traveler':    (944,  1845, (240, 150, 190), 'round',   {'a': range(2, 9)}),
 }
 INK = (40, 36, 48, 255)
-
-
-def guid(path):
-    return hashlib.md5(path.replace('\\', '/').encode('utf-8')).hexdigest()
-
-
-def write_meta(path, template):
-    rel = os.path.relpath(path, ROOT)
-    text = open(template, encoding='utf-8', newline='').read()
-    text = re.sub(r'(?m)^guid: \w+', 'guid: ' + guid(rel), text, count=1)
-    text = re.sub(r'spriteID: \w+', 'spriteID: ' + guid(rel + '#sprite'), text)
-    open(path + '.meta', 'w', encoding='utf-8', newline='').write(text)
-
-
-def ensure_folder(path, template):
-    if not os.path.isdir(path):
-        os.makedirs(path)
-    if not os.path.exists(path + '.meta'):
-        write_meta(path, template)
 
 
 def shade(color, k):
@@ -209,33 +189,25 @@ def draw_panel(key):
 
 
 def main():
-    portraits = os.path.join(CONTENT, 'Portraits')
-    portrait_meta = os.path.join(portraits, 'harin', 'a', '01.png.meta')
-    folder_meta = os.path.join(portraits, 'harin.meta')
     count = 0
     for key, (_, _, _, _, outfits) in CHARACTERS.items():
-        ensure_folder(os.path.join(portraits, key), folder_meta)
         for outfit, faces in outfits.items():
-            folder = os.path.join(portraits, key, outfit)
-            ensure_folder(folder, folder_meta)
+            folder = os.path.join(ASSETS, 'portraits', key, outfit)
+            os.makedirs(folder, exist_ok=True)
             for n in faces:
-                path = os.path.join(folder, f'{n:02d}.png')
-                draw_character(key, outfit, n).save(path, optimize=True)
-                write_meta(path, portrait_meta)
+                draw_character(key, outfit, n).save(os.path.join(folder, f'{n:02d}.png'), optimize=True)
                 count += 1
-    backgrounds = os.path.join(CONTENT, 'Resources', 'Backgrounds')
+    backgrounds = os.path.join(ASSETS, 'backgrounds')
+    os.makedirs(backgrounds, exist_ok=True)
     for key in ['dune_day', 'dune_dusk', 'bazaar_street_day', 'tent_inside_day', 'tunnel_inside']:
-        path = os.path.join(backgrounds, key + '.png')
-        draw_background(key).save(path, optimize=True)
-        write_meta(path, os.path.join(backgrounds, 'class_day.png.meta'))
+        draw_background(key).save(os.path.join(backgrounds, key + '.png'), optimize=True)
         count += 1
-    panels = os.path.join(CONTENT, 'Resources', 'CutInPanels')
+    panels = os.path.join(ASSETS, 'cutin-panels')
+    os.makedirs(panels, exist_ok=True)
     for key in ['panel_sparkle', 'panel_rain', 'panel_question', 'panel_lightning']:
-        path = os.path.join(panels, key + '.png')
-        draw_panel(key).save(path, optimize=True)
-        write_meta(path, os.path.join(panels, 'pink_stars.png.meta'))
+        draw_panel(key).save(os.path.join(panels, key + '.png'), optimize=True)
         count += 1
-    print(f'그림 {count}장을 냈다 — 유니티에서 초상 DB를 다시 굽는다.')
+    print(f'그림 {count}장을 냈다 — {ASSETS}')
 
 
 if __name__ == '__main__':
