@@ -15,12 +15,15 @@ using UnityEngine;
 ///   "scale": 0.585366,                       배율
 ///   "offset": [0, 223.9024],                 서는 자리의 어긋남(px)
 ///   "emoji": [0, 800],                       이모지가 뜨는 자리 — 발에서 잰 px, y는 위
-///   "outfits": { "b": { "emoji": [0, 760] } } 옷마다 다른 이모지의 자리
+///   "outfits": { "b": { "scale": 0.62, "offset": [0, 200], "emoji": [0, 760] } }
+///                                            옷마다의 배율 · 자리 · 이모지의 자리(플레이어 0.5부터 배율 · 자리 — N3)
 ///   "expressions": { "01": "웃음" }          툴만 쓰는 칸 — 표정의 이름(Story Assets). 읽지 않는다
 /// }
 /// </code>
 ///
 ///   적지 않은 칸은 기본값이다 — 배율 1 · 자리 0 · 이모지는 무대의 기본 자리. 모르는 칸은 넘어간다.
+///   옷에 적지 않은 칸은 **칸마다** 인물의 값을 따른다(옷에 배율만 적으면 자리는 인물의 자리). 옷 항목이 없으면 인물의 값이다.
+///   옷의 항목은 여기서 완성된 값으로 지어 표에 넣는다 — 표(RoleAnchorTuningDBSO)는 섞지 않고 찾기만 한다.
 ///   "expressions"는 재료 툴(Story Assets)이 표정 번호에 붙이는 이름이다 — 플레이어는 읽지 않는다(대본은 표정을 번호로 부른다).
 ///   플레이어가 읽는 칸을 더할 때 이 이름을 다른 뜻으로 쓰지 않는다(docs/PLAN_player.md §5.2).
 ///   파일이 없으면 기본값으로 선다(알리지 않는다). 깨졌으면 까닭을 돌려준다 — 그 인물은 기본값으로 선다.
@@ -102,12 +105,13 @@ public static class ProjectCharacters
         if (format != Format)
             throw new FormatException($"\"format\"이 \"{Format}\"가 아니다(\"{format}\")");
 
-        float scale = json["scale"] == null ? 1f : json["scale"].Value<float>();
-
-        if (!(scale > 0f))
-            throw new FormatException("\"scale\"은 0보다 커야 한다");
-
+        float scale = ReadScale(json, 1f, "scale");
         Vector2 offset = ReadPoint(json, "offset", Vector2.zero);
+
+        List<RoleAnchorTuningDBSO.Entry> anchors = new()
+        {
+            new RoleAnchorTuningDBSO.Entry { key = character, variant = "", offset = offset, visualScale = scale },
+        };
 
         List<EmojiLocatorTuningDBSO.Entry> locators = new();
 
@@ -117,20 +121,46 @@ public static class ProjectCharacters
         if (json["outfits"] != null)
         {
             if (json["outfits"] is not JObject outfits)
-                throw new FormatException("\"outfits\"는 { \"옷\": { \"emoji\": [x, y] } } 꼴이어야 한다");
+                throw new FormatException("\"outfits\"는 { \"옷\": { \"scale\": 1, \"offset\": [x, y], \"emoji\": [x, y] } } 꼴이어야 한다");
 
             foreach (JProperty outfit in outfits.Properties())
             {
                 if (outfit.Value is not JObject values)
-                    throw new FormatException($"\"outfits\"의 \"{outfit.Name}\"은 {{ \"emoji\": [x, y] }} 꼴이어야 한다");
+                    throw new FormatException($"\"outfits\"의 \"{outfit.Name}\"은 {{ \"scale\": 1, \"offset\": [x, y], \"emoji\": [x, y] }} 꼴이어야 한다");
+
+                // 옷에 배율이나 자리를 적었을 때만 그 옷의 항목을 짓는다 — 적지 않은 칸은 인물의 값.
+                if (values["scale"] != null || values["offset"] != null)
+                {
+                    anchors.Add(new RoleAnchorTuningDBSO.Entry
+                    {
+                        key = character,
+                        variant = outfit.Name,
+                        offset = ReadPoint(values, "offset", offset),
+                        visualScale = ReadScale(values, scale, $"outfits.{outfit.Name}.scale"),
+                    });
+                }
 
                 if (values["emoji"] != null)
                     locators.Add(Locator(character, outfit.Name, ReadPoint(values, "emoji", default)));
             }
         }
 
-        anchorEntries.Add(new RoleAnchorTuningDBSO.Entry { key = character, offset = offset, visualScale = scale });
+        anchorEntries.AddRange(anchors);
         locatorEntries.AddRange(locators);
+    }
+
+    // "scale" — 0보다 크다. 없으면 fallback. where는 알림에 적을 칸의 이름.
+    private static float ReadScale(JObject json, float fallback, string where)
+    {
+        if (json["scale"] == null)
+            return fallback;
+
+        float scale = json["scale"].Value<float>();
+
+        if (!(scale > 0f))
+            throw new FormatException($"\"{where}\"은 0보다 커야 한다");
+
+        return scale;
     }
 
     private static EmojiLocatorTuningDBSO.Entry Locator(string character, string outfit, Vector2 position)

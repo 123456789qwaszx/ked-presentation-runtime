@@ -23,7 +23,7 @@ public sealed partial class StageCommandBridge
         ["actor"] = c => EnqueuePresentationActorAliasSpec(c.Arg(0), c.Arg(1)),
         ["slot"] = c => EnqueueSetupCharRigSpec(c.Arg(0), c.Arg(1, "stage00"), c.Arg(2, "mid")),
         ["cast"] = c => EnqueueCastCharacterSpec(c.Arg(0), c.Arg(1), c.Arg(2, "a"), c.Arg(3, "1")),
-        ["pose"] = c => EnqueueSetPortraitPoseSpec(c.Arg(0), c.Arg(1)),
+        ["pose"] = c => EnqueuePoseSpecs(c.Arg(0), c.Arg(1)),
         ["face"] = c => EnqueueSetPortraitFaceSpec(c.Arg(0), c.Arg(1)),
         ["face_swap"] = c => EnqueueSetEmotionPortraitWipeSpec(c.Arg(0), c.Arg(1), c.Arg(2, "13fr")),
         ["mirror"] = c => EnqueueMirrorSetSpec(c.Arg(0), c.Arg(1, "")),

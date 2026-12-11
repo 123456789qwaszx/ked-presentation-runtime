@@ -61,6 +61,16 @@ public sealed partial class StageCommandBridge
             duration = 0f,
         });
 
+    // 대본의 pose — 옷을 갈아입고 그 옷의 앵커(배율 · 서는 자리)로 다시 선다. 되돌리기는 없다:
+    // 대본이 옮긴 자리 · 크기 · 움직임은 다른 노드라 그대로 남는다(docs/PLAN_player.md §7.9 — N3).
+    // 옷 항목이 없는 인물은 같은 앵커를 다시 놓을 뿐이다. 리듀서의 pose도 같은 것을 접는다(StageReducer.ApplyPose).
+    // cast의 팬아웃은 이것이 아니라 EnqueueSetPortraitPoseSpec을 부른다 — cast는 끝에 되돌리는 앵커를 따로 건다.
+    private void EnqueuePoseSpecs(string roleKey, string variantKey)
+    {
+        EnqueueSetPortraitPoseSpec(roleKey, variantKey);
+        EnqueueSetAnchorSpecs(roleKey, resetSlotPos: false, resetCharPos: false);
+    }
+
     private void EnqueueSetPortraitPoseSpec(string roleKey, string variantKey)
         => Collect(new SetPortraitPoseCommandSpecCharR
         {

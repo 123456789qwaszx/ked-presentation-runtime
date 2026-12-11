@@ -84,10 +84,13 @@ public sealed class SetAnchorCommandCharR : CommandBase
         string tuningKey =
             CharacterRigResolver.ResolveCharacterKey(_stage, _spec.roleKey);
 
+        // 옷은 배역 목록이 든다(pose가 적는다) — 옷마다 배율 · 자리가 다를 수 있다(docs/PLAN_player.md §7.9 — N3).
+        string variantKey = ResolveVariantKey();
+
         // ── 코어: 목표 계산(스펙 + 튜닝) ──
         NodeTarget[] targets = NodeTargets.SetAnchor(
             _rect.name,
-            ResolveRoleAnchorTuning(tuningKey),
+            ResolveRoleAnchorTuning(tuningKey, variantKey),
             NamesOf(_resetPositionRects),
             NamesOf(_resetEulerRects),
             NamesOf(_resetScaleRects));
@@ -148,10 +151,21 @@ public sealed class SetAnchorCommandCharR : CommandBase
         }
     }
 
-    private NodeTargets.RoleAnchorTuning ResolveRoleAnchorTuning(string tuningKey)
+    // 슬롯의 지금 옷 — 배역이 없는 슬롯이면 빈 값(표가 기본 옷으로 찾는다). 배역이 없다는 경고는 인물 키를 찾을 때 이미 냈다.
+    private string ResolveVariantKey()
+    {
+        string slotKey = CharacterRigResolver.ResolveSlotKey(_stage, _spec.roleKey);
+
+        if (!_stage.castRegistry.TryPeekCharacter(slotKey, out _))
+            return "";
+
+        return _stage.castRegistry.TryGetVariant(slotKey, out string variantKey) ? variantKey : "";
+    }
+
+    private NodeTargets.RoleAnchorTuning ResolveRoleAnchorTuning(string tuningKey, string variantKey)
     {
         // 하한 클램프는 목표 계산이 한다 — 규약이 사는 자리를 하나로 둔다.
-        if (_roleTuningDb.TryGet(tuningKey, out var entry))
+        if (_roleTuningDb.TryGet(tuningKey, variantKey, out var entry))
             return new NodeTargets.RoleAnchorTuning(entry.offset.ToCore(), entry.visualScale);
 
         return NodeTargets.RoleAnchorTuning.Default;
