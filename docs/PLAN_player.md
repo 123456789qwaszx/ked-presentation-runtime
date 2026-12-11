@@ -797,7 +797,7 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 - **닿는 곳**: 무대 — `RoleAnchorTuningDBSO`의 항목에 `variant`(이모지의 표와 같은 꼴) · `ProjectCharacters`가 `outfits.<옷>.scale · offset`을 읽는다 · `SetAnchorCommandCharR`가 옷을 배역 목록(`castRegistry` — `pose`가 이미 적는다)에서 읽는다(그래서 `cast`의 명세는 그대로). **대본 중간의 `pose`**는 지금 그림만 바꾸고 앵커는 그대로다 — 옷마다 키가 다르면 `pose` 뒤에 앵커만 다시 놓아야 한다(자리 · 움직임은 되돌리지 않고). 코어 — `RoleAnchorEntryDto`에 `variant` · `ApplyRoleAnchor`가 (인물, 옷)으로 찾는다(상태가 이미 옷을 든다 — `state.SetVariant`) · `ApplyPose`도 앵커를 다시 접는다 · 등가성 하네스 · `StageReducerTests` · `PlacementBundleTargetTests` · 튜닝을 내보내는 메뉴(`PresentationTuningExporter`). **Story Tools의 코어 사본**은 다시 들여야 같은 답을 낸다(그 저장소의 일). Story Assets는 값 칸을 옷마다 · 「화면 높이에 맞추기」를 옷마다.
 - **크기**: 런타임 · 코어 파일 열 남짓(시험 포함) · Story Tools 다시 들이기 한 번 · Story Assets 칸 하나. `format`은 그대로다(칸을 더할 뿐 — 옛 플레이어는 그 옷을 인물의 값으로 세운다).
 - **제안: 미룬다** — 견본에 옷마다 키가 다른 인물이 없고(일곱 모두 같다), `pose`의 뜻이 바뀌며, Story Tools 다시 들이기까지 따라온다. 옷마다 키가 다른 인물이 실제로 생길 때 한 단계로 짓는다(나중에 더해도 꼴이 깨지지 않는다).
-- **결정**: (소유자의 답을 여기에 적는다)
+- **결정(소유자 12-11 — R3)**: **짓는다** — N3에서 한 단계로(지시서 프로젝트 문서 `claude/지시서-N3-의상별-기본-세팅-1211.md`). 소유자가 인물마다 · 옷마다 기본 세팅을 갖추기를 바랐다. 지은 모습은 §7.9.
 
 ## 8. 정할 것
 
