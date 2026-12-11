@@ -32,9 +32,6 @@ RecordPanel.RecordTabText_0,저장,Save
 RecordPanel.RecordTabText_1,불러오기,Load
 RecordPanel.RecordTabText_2,팁,Tips
 RecordPanel.RecordTabText_3,캐릭터,Characters
-CharactersPage.CharacterVoiceLabel_0,음성,Voice
-CharactersPage.CharacterVoiceLabel_1,음성,Voice
-CharactersPage.CharacterVoiceLabel_2,음성,Voice
 CharactersPage.CharactersHint,여기서 켜고 끈 음성은 설정 › 음량 › 캐릭터별 음성과 같은 값입니다.,Voice switches here are the same as Settings › Sound › By character.
 SettingsPanel.SettingsTitle,설정,Settings
 SettingsPanel.SettingsTabText_0,음량,Sound
