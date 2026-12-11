@@ -61,7 +61,7 @@ sample-project/
 - `{ "story": "dune_bazaar" }`는 그 이야기의 첫 챕터를 처음부터 튼다.
 - 켤 때는 `--line <줄 ID>` · `--story <이야기>`로 같은 일을 한다.
 
-## 세워 보기 (플레이어 0.4부터)
+## 세워 보기 (플레이어 0.5부터)
 
 대본의 줄 없이 인물을 배경 앞에 세운다 — 인물의 배율 · 자리(`assets/portraits/<인물>/character.json`)를 맞출 때 쓴다. Story Assets의 「플레이어에 세워 보기」가 이 요청을 쓴다.
 

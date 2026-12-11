@@ -147,7 +147,7 @@ KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야
 KedPlayer.exe --project <프로젝트 폴더> --stand <인물>[:<옷>[:<표정>]] [--background <배경>] [--beside <인물>[:<옷>[:<표정>]]]
 ```
 
-- 둘째 꼴은 **세워 보기**다(§5.3의 `stand`와 같은 뜻 — 0.4부터). `--stand`가 있으면 `--line` · `--story`는 보지 않는다. `--background` · `--beside`만 있고 `--stand`가 없으면 알리고 타이틀에 머문다.
+- 둘째 꼴은 **세워 보기**다(§5.3의 `stand`와 같은 뜻 — 0.4부터 · 낸 판으로는 0.5부터). `--stand`가 있으면 `--line` · `--story`는 보지 않는다. `--background` · `--beside`만 있고 `--stand`가 없으면 알리고 타이틀에 머문다.
 
 - **`--project`가 없으면 실행 파일 곁의 견본 프로젝트(`sample-project/`)를 튼다**(12-11 — P3의 R2 · Q-P3-1). 릴리스의 묶음에 함께 든다(§5.4). 견본도 여느 프로젝트와 같은 길로 읽는다 — 잠금을 쥐고 `player.log`를 적는다. 곁에 견본이 없으면 "프로젝트를 주지 않았다"고 알리고 서지 않는다. **플레이어는 유니티 에셋의 이야기를 읽지 않는다** — 씬에 구워 두던 목록은 걷었다.
 - 폴더를 줬는데 그 안에 `game/`이 없으면 세우지 않고 화면에 까닭을 띄운다 — 견본으로 넘어가지 않는다.
@@ -262,7 +262,7 @@ KedPlayer.exe --project <프로젝트 폴더> --stand <인물>[:<옷>[:<표정>]
 - **줄로 가기는 미리 보기다 — 그 줄에 닿는 데 필요한 조건만 맞은 것으로 치고 연다**(12-10 — §7.4의 0). 그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 그 에피소드와 거기까지 들르는 에피소드의 조건을 묻지 않는다. **스탯은 지어내지 않는다** — 초기값 그대로다. 그래서 그 줄에는 언제나 서지만, 그 뒤의 다른 조건 · 선택지의 잠김은 초기값의 스탯으로 판정된다(스탯과 화면이 어긋날 수 있다 — 플레이의 재현이 아니다). 무엇을 열었는지는 `player.log`에 남는다. 열어 둔 것은 그 회차 동안 남고(되감기가 장면을 다시 쌓아도 같은 줄에 선다), 다른 길로 회차를 열면(새로 시작 · 이어하기 · 불러오기) 닫힌다. 상태를 정해 놓고 봐야 할 일이 생기면 요청 파일에 칸을 더한다(예: `stats`) — 아직 없다.
 - `player.log` · `player-request.json`은 프로젝트의 Git에 올리지 않는다 — 프로젝트의 틀을 만들 때(P2) `.gitignore`에 넣는다.
 
-**세워 보기 — `stand`** (0.4부터 — M2b. 재료를 맞추는 툴 Story Assets가 인물의 배율 · 자리를 고치며 무대를 본다)
+**세워 보기 — `stand`** (0.4부터 · 낸 판으로는 0.5부터 — M2b. 재료를 맞추는 툴 Story Assets가 인물의 배율 · 자리를 고치며 무대를 본다)
 
 ```json
 {
@@ -780,7 +780,7 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 |---|---|---|
 | B1 | **세워 보기** — 요청 파일의 `stand` · 명령줄 `--stand` · `--background` · `--beside`(§5.1 · §5.3). 요청을 읽고 가르는 일은 유니티를 모르는 셋(`Playback/Stand/` — `PlayerRequestFile` · `StandRequest` · `StandScript`), 세우는 일은 `SampleBootstrap.Request.cs`의 "세워 보기" 구역. 저장하지 않는 미리 보기 회차(`ProgressionLauncher.StartPreviewAsync` · `IsPreview`) — 장면 경계 · 이어하기 지점 · 메뉴의 저장 · 백로그의 갈라지기가 보고 쓰지 않는다 | `3492e969` · `26f4c42a` |
 | B3 | `expressions`를 "툴만 쓰는 칸"으로 — `ProjectCharacters`의 주석 · §5.2의 표 | `fef03b0b` |
-| B4 | 판을 낼 준비 — `bundleVersion` `0.4.0` · 릴리스 노트 `docs/releases/v0.4.0.md` · 견본 README 「세워 보기」. 견본의 `player`는 `"0.3"` 그대로다(견본의 내용이 바뀌지 않았다). 묶기 · 태그 · 릴리스는 소유자가 말할 때 깨끗한 사본에서(§5.4) | 이 절과 함께 |
+| B4 | 판을 낼 준비 — `bundleVersion` `0.4.0` · 릴리스 노트 `docs/releases/v0.4.0.md` · 견본 README 「세워 보기」. **0.4는 내지 않았다 — N3와 합쳐 0.5.0으로 낸다(소유자 12-11 — §7.9)**. 견본의 `player`는 `"0.3"` 그대로다(견본의 내용이 바뀌지 않았다). 묶기 · 태그 · 릴리스는 소유자가 말할 때 깨끗한 사본에서(§5.4) | 이 절과 함께 |
 
 **짓는 길(제안대로)**: 지시서의 제안 — `cast` · `bg_spawn`으로 된 짧은 대본을 메모리에서 지어 이야기처럼 튼다 — 그대로 갔다. 대본 목록에 한 파일(`(세워 보기)`)로 싣고, 그 에피소드 하나만 든 챕터를 진행 JSON과 같은 길(`ProgressionContentLoader`)로 지어 튼다. 다른 길(재생 단위를 직접 여는 호스트)은 `PresentationRuntime`이 호스트를 하나만 받아 더 컸다.
 
@@ -826,12 +826,12 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
   `cast`의 팬아웃은 그대로다(pose → face → 되돌리는 SetAnchor). 리듀서는 `StageReducer.ApplyRoleAnchorOnly`(`pose`)로 같은 것을 접는다. 이모지 로케이터는 프레임마다 앵커를 되돌려 쓰므로 따라온다(`EmojiLocatorSystem.Refresh`).
 - **튜닝 내보내기**(`PresentationTuningExporter`)는 고칠 것이 없다 — 표를 그대로 덤프하므로 옷 항목이 `variant`와 함께 나간다. 견본에는 옷 항목이 없다(`ExportedTuning`은 그대로).
 - **시험**: `StageReducerTests`(옷의 항목 · cast · 대본 중간 pose · 옷 항목이 없는 pose · 옷만 적힌 인물) · `ProjectCharactersTests`(옷의 값 · 칸마다 따르기 · 이모지만 적은 옷 · 빈 옷 · 0 배율 · 같은 옷 둘). `PlacementBundleTargetTests`는 목표 계산(`NodeTargets.SetAnchor`)이 그대로라 고칠 것이 없다.
-- **판**: `bundleVersion` `0.5.0` · 릴리스 노트 `docs/releases/v0.5.0.md`. 견본의 `player`는 그대로(견본의 내용이 바뀌지 않았다). 묶기 · 태그 · 릴리스는 소유자가 말할 때 깨끗한 사본에서(§5.4).
+- **판**: `bundleVersion` `0.5.0` · 릴리스 노트 `docs/releases/v0.5.0.md`. **아직 내지 않은 0.4(세워 보기 — §7.8)를 따로 내지 않고 이 판에 합쳤다(소유자 12-11)** — 노트도 하나로 합쳤다(`v0.4.0.md`는 걷었다). 세워 보기를 아는 첫 빌드는 0.4지만 낸 판은 0.5부터다. 견본의 `player`는 그대로(견본의 내용이 바뀌지 않았다). 묶기 · 태그 · 릴리스는 소유자가 말할 때 깨끗한 사본에서(§5.4).
 
 **세션이 한 확인 · 하지 못한 확인**
 
 - 이 세션은 유니티를 돌리지 못한다. 바뀐 어셈블리 셋(`Ked.Presentation.Core` · `Ked.Presentation.Stage` · `Ked.Presentation.Playback`)은 빌드한 플레이어의 DLL을 참조해 **컴파일만** 봤다(오류 0). 코어의 순수 시험은 NUnit 사본(.NET)으로 돌렸다(617 통과 — 새 시험 포함). `ProjectCharactersTests`는 유니티(`ScriptableObject`)를 써서 컴파일만 봤다.
-- **확인 가**(소유자 — 유니티): EditMode 전체 · 견본 **사본**에서 한 인물의 옷 b 배율을 다르게 적고 옷 a와 b로 세워 보기 · 대본 중간 `pose`로 옷을 바꾸면 그 옷의 값으로 서고 옮긴 자리는 남는지 · 옷의 값을 지우면 인물의 값으로 돌아오는지.
+- **확인 가(소유자 12-11 — 유니티 · Windows · 견본의 사본 `C:\Users\river\Documents\ked-n3-check`)**: 잘 된다. Story Assets로 maru 옷 b의 배율만 바꾸면 옷 b로 선 `maru_b`만 바뀐다 · 사본의 대본에 넣은 `pose maru_a b`(`db01_009`의 명령 묶음)에서 `maru_a`가 왼쪽으로 간 자리 그대로 옷 b의 크기로 서고 `pose maru_a a`에서 돌아온다 · Story Tools가 사본의 대본을 연다. EditMode 시험의 결과는 따로 말하지 않았다.
 
 ## 8. 정할 것
 
