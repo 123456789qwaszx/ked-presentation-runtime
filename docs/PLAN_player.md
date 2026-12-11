@@ -683,7 +683,7 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 
 ### 7.7 P5의 차례 — 소리를 프로젝트에서 읽는다 (2026-12-11 — 총괄의 지시서 `claude/지시서-플레이어-P5-1211.md`를 옮겼다)
 
-**지금(12-11)**: S1 · S2를 지었다 — 아래 "지은 것". 푸시하지 않았다.
+**지금(12-11)**: S1 ~ S3을 지었다 — 아래 "지은 것". **확인 가를 기다린다**(견본의 소리로 본다). 푸시하지 않았다.
 
 **정한 것(소유자 12-11 — 세션의 제안을 그대로 받았다)**
 
@@ -698,6 +698,7 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 |---|---|---|
 | S1 | `ResourcesAudioClipResolver` → `ProjectSounds`(같은 GUID — `Stage/Audio`). `WavReader`가 WAV를 바로 풀고 `AudioClip.Create`로 짓는다. 부르는 곳 둘(`AudioCommandFactory` · `LineVoiceController.Replay`)이 `ProjectSounds.Resolve`를 지난다. 켤 때 `UseFolder`(`SampleBootstrap.Project.cs`) · 이야기를 닫을 때 `ReleaseAll`(`ProgressionLauncher.ExitAsync`) · 끌 때 `Close` | 컴파일(오류 0). EditMode 시험 `ProjectSoundsTests`(열셋 — 유니티에서 돌리지 않았다) |
 | S2 | 0.5초 살피기에 `ProjectSounds.Rescan` — 한 박자 그대로인 변화만 · 바뀐 것만 다시 읽는다 · 옛 소리는 이야기를 닫을 때까지 쥔다(흐르는 중일 수 있다) | 컴파일 · 시험 |
+| S3 | 견본의 소리를 지었다(D17) — `sample-project/art-src/make_sounds.py`(파이썬 기본 도구만 · 씨앗이 정해져 같은 바이트) → `assets/audio/`: `bazaar_theme`(24초 · 되풀이 — 뜯는 줄 · 드론 · 북) · `sfx_whoosh`(장면이 바뀔 때) · `sfx_surprise`(놀랄 때) · `sfx_chime`(선택지 앞). 모노 · 22050 Hz · 16비트 — 넷 합쳐 1.1MB. 연출 층에 `st add`로 일곱 줄(`bgm` 첫 줄 · 장면 셋의 첫 줄에 `sfx_whoosh` · `db01_034` · `db01_037`에 `sfx_surprise` · `db01_039`의 끝에 `sfx_chime`) → `st compose`로 게임 yarn 넷 | 스크립트를 두 번 돌려 바이트가 같다(이 세션의 리눅스와 소유자 PC에서 같은 지문). `st`가 일곱 줄을 모두 받았다. 귀로는 듣지 않았다 |
 
 **지금의 바닥(12-11 — P4 뒤의 코드를 읽어 확인했다)**
 

@@ -18,16 +18,18 @@ sample-project/
     portraits/<인물>/character.json  인물의 설정 — 배율 · 자리(이모지의 자리도 여기에 적는다)
     emojis/<키>.png                  이모지 그림 28장(손으로 그린 것)
     cutin-panels/<키>.png            컷인 판 넷
+    audio/<이름>.wav                 소리 넷 — 배경 음악 하나 · 효과음 셋(플레이어 0.3부터 읽는다)
   motions/                           Character Rig의 저작본 — 어휘 몸짓 · 이모지(cards). 이모지의 그림은 assets/emojis/에서 읽는다
     cards.game.json                  저장하면 game/motions.json · emojis.json을 다시 쓴다(자리 파일)
   game/                              플레이어가 읽는 자리 — 툴이 쓴다
     motions.json · emojis.json       어휘 몸짓(g01 ~ g16) · 이모지 23종 — motions/cards에서 낸다
     story/dune_bazaar/               예제의 진행 JSON · 게임용 Yarn(대사 + 연출)
   art-src/make_shapes.py             예제의 그림(도형)을 assets/에 내는 스크립트 — 인물 · 배경 · 컷인 판의 정본
+  art-src/make_sounds.py             예제의 소리를 assets/audio/에 내는 스크립트 — 소리의 정본(파이썬 기본 도구만 · 같은 바이트가 나온다)
 ```
 
 - 싣는 이야기는 「모래 시장」 하나다(2026-12-10 — 처음에 두었던 시험 대본 `realtest`는 걷었다. 원작 인물의 키를 쓰던 대본이라 그림이 없는 PC에서는 서지 않았다).
-- 그림은 `assets/`에서 읽는다(플레이어 0.2부터). 그림 파일을 바꿔 저장하면 켜 둔 플레이어가 0.5초 안에 다시 읽고 지금 줄을 다시 튼다. 이 견본은 소리를 쓰지 않는다.
+- 그림은 `assets/`에서 읽는다(플레이어 0.2부터). 그림 파일을 바꿔 저장하면 켜 둔 플레이어가 0.5초 안에 다시 읽고 지금 줄을 다시 튼다. 소리는 `assets/audio/`의 WAV다(플레이어 0.3부터) — 대본에는 `audio/<이름>`으로 적는다. 「모래 시장」은 시장의 배경 음악(`audio/bazaar_theme`)을 첫 줄에서 틀고, 장면이 바뀔 때(`audio/sfx_whoosh`) · 놀랄 때(`audio/sfx_surprise`) · 선택지가 뜨기 전에(`audio/sfx_chime`) 효과음을 낸다. 소리를 바꿔 저장해도 켜 둔 플레이어가 따라온다.
 - 인물의 크기와 서는 자리는 `assets/portraits/<인물>/character.json`에 적는다(플레이어 0.2부터 — 꼴은 `docs/PLAN_player.md` §5.2). 없으면 배율 1 · 자리 0으로 선다. 고쳐 저장하면 켜 둔 플레이어가 따라온다.
 - 재생하면 이 폴더에 `player.log`(플레이어의 기록 — 정보 · 경고 · 오류)가 생긴다. 켤 때마다 새로 쓴다. Git에는 올리지 않는다(`*.log`).
 - 재생하는 동안 0.5초마다 `game/`과 `assets/`를 다시 훑는다 — 파일을 고치거나, 넣거나, 빼면 따라온다. 진행 JSON은 내용이 바뀌었을 때만 다시 싣는다.
