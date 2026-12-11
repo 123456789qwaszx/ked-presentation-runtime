@@ -107,7 +107,7 @@ namespace Ked.Presentation.Tests
         /// <summary>
         /// 초상은 원본 픽셀 크기 그대로라 그려지는 폭이 곧 여기 적은 width다.
         /// tyrant는 변형·표정마다 폭이 다르다: **크기가 캐릭터당 하나라는 가정을 깨는 자리**다.
-        /// harin만 높이가 부모 rect(1080)와 다르다 — 높이 맞춤이 아니라는 것을 가르는 자리다.
+        /// hana만 높이가 부모 rect(1080)와 다르다 — 높이 맞춤이 아니라는 것을 가르는 자리다.
         /// </summary>
         private static PortraitDimensionsFileDto NewPortraitDimensions()
         {
@@ -119,7 +119,7 @@ namespace Ked.Presentation.Tests
                     new() { character = "tyrant", variant = "a", emotion = "02", width = 540f, height = 1080f },
                     new() { character = "tyrant", variant = "b", emotion = "01", width = 810f, height = 1080f },
                     new() { character = "parkeunseol", variant = "a", emotion = "01", width = 432f, height = 1080f },
-                    new() { character = "harin", variant = "a", emotion = "01", width = 1745f, height = 2170f },
+                    new() { character = "hana", variant = "a", emotion = "01", width = 1745f, height = 2170f },
                 },
             };
         }
@@ -300,7 +300,7 @@ namespace Ked.Presentation.Tests
         {
             // 높이 맞춤을 걷었다(2026-11-09) — 부모 높이(1080)와 다른 그림도 늘이거나 줄이지 않는다.
             // 화면에 서는 크기는 역할 앵커 visualScale이 정한다(CharacterPortrait_VisualOffset).
-            StageState state = Fold(Cmd("slot", "c1"), Cmd("cast", "c1", "harin"));
+            StageState state = Fold(Cmd("slot", "c1"), Cmd("cast", "c1", "hana"));
 
             Vec2 sizeDelta = state.Nodes.GetState("c1/CharacterPortraitSprite_Image").SizeDelta;
             Vec2 rect = state.Nodes.GetRectSize("c1/CharacterPortraitSprite_Image");
@@ -623,12 +623,12 @@ namespace Ked.Presentation.Tests
             {
                 entries = new List<RoleAnchorEntryDto>
                 {
-                    new() { key = "Harin", offset = F2(1f, 2f), visualScale = 0.5f },
-                    new() { key = " harin ", offset = F2(3f, 4f), visualScale = 0.25f },
+                    new() { key = "Hana", offset = F2(1f, 2f), visualScale = 0.5f },
+                    new() { key = " hana ", offset = F2(3f, 4f), visualScale = 0.25f },
                 },
             };
 
-            Assert.That(anchors.TryGet("HARIN", out NodeTargets.RoleAnchorTuning tuning), Is.True);
+            Assert.That(anchors.TryGet("HANA", out NodeTargets.RoleAnchorTuning tuning), Is.True);
             Assert.That(tuning.Offset, Is.EqualTo(new Vec2(3f, 4f)));
             Assert.That(tuning.VisualScale, Is.EqualTo(0.25f).Within(Eps));
         }
@@ -1176,7 +1176,7 @@ namespace Ked.Presentation.Tests
                 Cmd("slot", "c1"),
                 Cmd("slot", "c2", "win"),
                 Cmd("slot", "c3", "side"),
-                Cmd("cutin_open", "win", "pink_stars"),
+                Cmd("cutin_open", "win", "panel_stars"),
                 Cmd("cutin_close", "win"));
 
             Assert.That(state.Unhandled, Is.Empty);

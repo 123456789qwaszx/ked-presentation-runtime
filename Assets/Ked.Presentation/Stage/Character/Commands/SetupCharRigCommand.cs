@@ -87,7 +87,7 @@ public sealed class SetupCharRigCommand : CommandBase
         string rigKey = spec.roleKey;
         string rolePrefix = spec.ResolvedRolePrefix;
 
-        // 배경 = 캐스팅하지 않은 슬롯. 배역이 남으면 `fade_in harin`이 배경을 페이드한다.
+        // 배경 = 캐스팅하지 않은 슬롯. 배역이 남으면 `fade_in hana`이 배경을 페이드한다.
         // 코어 StageReducer.Background도 같은 자리에서 배역을 푼다.
         if (spec.asBackground && _stage.castRegistry.TryPeekCharacter(rigKey, out string castCharacter))
         {

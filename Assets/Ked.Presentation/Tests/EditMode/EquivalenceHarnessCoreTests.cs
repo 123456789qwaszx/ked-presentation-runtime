@@ -275,7 +275,7 @@ namespace Ked.Presentation.Tests
                 "---\n" +
                 "<<at b face s1 02>>\n" +
                 "<<at a face s1 03>>\n" +
-                "하린: [beat=a/]여기.\n" +
+                "하나: [beat=a/]여기.\n" +
                 "===\n";
 
             List<string> warnings = new();
@@ -335,7 +335,7 @@ namespace Ked.Presentation.Tests
                 "---\n" +
                 "<<at in fade_in s1>>\n" +
                 "<<at a face s1 02>>\n" +
-                "하린: [beat=in/]여[beat=a/]기.\n" +
+                "하나: [beat=in/]여[beat=a/]기.\n" +
                 "<<at in fade_out s1>>\n" +
                 "<<at z face s1 03>>\n" +
                 "[beat=in/]화자 없는 글[beat=z/]\n" +
@@ -385,7 +385,7 @@ namespace Ked.Presentation.Tests
                 "---\n" +
                 "<<gap start>>\n" +
                 "<<gap x 1s>>\n" +
-                "하린: 여기.\n" +
+                "하나: 여기.\n" +
                 "===\n";
 
             List<string> warnings = new();
@@ -427,7 +427,7 @@ namespace Ked.Presentation.Tests
                 "<<at a pause 1s>>\n" +
                 "<<at a face s1 03>>\n" +
                 "<<at end screen_cover white 0.2s>>\n" +
-                "하린: [beat=in/]여[beat=a/]기.\n" +
+                "하나: [beat=in/]여[beat=a/]기.\n" +
                 "===\n";
 
             List<string> warnings = new();
@@ -460,7 +460,7 @@ namespace Ked.Presentation.Tests
                 "title: Bare\n" +
                 "---\n" +
                 "<<at a>>\n" +
-                "하린: [beat=a/]여기.\n" +
+                "하나: [beat=a/]여기.\n" +
                 "===\n";
 
             List<string> warnings = new();

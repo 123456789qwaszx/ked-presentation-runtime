@@ -65,7 +65,7 @@ public sealed class CastRegistry
     /// <summary>
     /// 슬롯에 캐릭터를 묶는다. claimCharacterKey가 꺼져 있으면 "캐릭터 키 → 슬롯"은 건드리지 않는다 —
     /// 그 슬롯은 슬롯 키로만 불린다. 대사창 초상이 그렇다: 같은 캐릭터가 무대에도 서 있을 때
-    /// `face harin 3`은 무대의 인물로 가야 한다(docs/PLAN_portrait-capture.md §1.6).
+    /// `face hana 3`은 무대의 인물로 가야 한다(docs/PLAN_portrait-capture.md §1.6).
     /// </summary>
     public void CastCharRig(string slotKey, string characterKey, bool claimCharacterKey = true)
     {

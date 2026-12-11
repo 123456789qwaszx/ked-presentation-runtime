@@ -13,7 +13,7 @@ using UnityEngine;
 ///
 /// 표정 · 몸짓 · 이모지는 그 슬롯 키에 보통 명령으로 쓴다: <<face portrait 2>> · <<motion portrait g01_hop>>.
 /// 자리 · 크기 명령은 써도 보이는 것이 없다 — 구도는 프리셋(PortraitFramePresetDBSO)이 정한다.
-/// 캐스팅은 슬롯만 묶는다(slotOnly) — 같은 캐릭터가 무대에 서 있어도 `face harin 3`은 무대의 인물로 간다.
+/// 캐스팅은 슬롯만 묶는다(slotOnly) — 같은 캐릭터가 무대에 서 있어도 `face hana 3`은 무대의 인물로 간다.
 /// portrait를 다시 쓰면 초상 리그를 새로 세운다(인물을 바꾼다).
 /// 폴드 밖이다(outsideFold) — 코어는 초상 인물을 모른다. 컷인 판 · 팝업 그림과 같은 줄이다.
 /// </summary>

@@ -69,43 +69,43 @@ namespace Ked.Presentation.Tests
         public void 포즈_항목이_있으면_그것을_없으면_캐릭터_항목을_쓴다()
         {
             EmojiLocatorTuningDBSO table = NewTable(
-                ("harin", "", new Vector2(0f, 900f)),
-                ("harin", "sit", new Vector2(20f, 600f)));
+                ("hana", "", new Vector2(0f, 900f)),
+                ("hana", "sit", new Vector2(20f, 600f)));
 
-            Assert.That(table.TryResolve("harin", "sit", out Vector2 sit), Is.True);
+            Assert.That(table.TryResolve("hana", "sit", out Vector2 sit), Is.True);
             Assert.That(sit, Is.EqualTo(new Vector2(20f, 600f)));
 
             // 표에 없는 포즈 · 포즈가 없는 것 — 캐릭터 항목.
-            Assert.That(table.TryResolve("harin", "school", out Vector2 school), Is.True);
+            Assert.That(table.TryResolve("hana", "school", out Vector2 school), Is.True);
             Assert.That(school, Is.EqualTo(new Vector2(0f, 900f)));
 
-            Assert.That(table.TryResolve("harin", "", out Vector2 none), Is.True);
+            Assert.That(table.TryResolve("hana", "", out Vector2 none), Is.True);
             Assert.That(none, Is.EqualTo(new Vector2(0f, 900f)));
         }
 
         [Test]
         public void 포즈_항목만_있는_캐릭터는_다른_포즈에서_없는_것이다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "sit", new Vector2(20f, 600f)));
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "sit", new Vector2(20f, 600f)));
 
-            Assert.That(table.TryResolve("harin", "sit", out _), Is.True);
-            Assert.That(table.TryResolve("harin", "school", out _), Is.False);
-            Assert.That(table.TryResolve("harin", "", out _), Is.False);
+            Assert.That(table.TryResolve("hana", "sit", out _), Is.True);
+            Assert.That(table.TryResolve("hana", "school", out _), Is.False);
+            Assert.That(table.TryResolve("hana", "", out _), Is.False);
         }
 
         [Test]
         public void 키는_대소문자와_앞뒤_공백을_가리지_않는다()
         {
-            EmojiLocatorTuningDBSO table = NewTable((" Harin ", "Sit", new Vector2(20f, 600f)));
+            EmojiLocatorTuningDBSO table = NewTable((" Hana ", "Sit", new Vector2(20f, 600f)));
 
-            Assert.That(table.TryResolve("HARIN", " sit", out Vector2 found), Is.True);
+            Assert.That(table.TryResolve("HANA", " sit", out Vector2 found), Is.True);
             Assert.That(found, Is.EqualTo(new Vector2(20f, 600f)));
         }
 
         [Test]
         public void 없는_캐릭터와_빈_키는_없는_것이다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(0f, 900f)));
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(0f, 900f)));
 
             Assert.That(table.TryResolve("shigure", "", out _), Is.False);
             Assert.That(table.TryResolve("", "", out _), Is.False);
@@ -118,23 +118,23 @@ namespace Ked.Presentation.Tests
         public void 슬롯에_선_캐릭터와_포즈로_자리를_푼다()
         {
             EmojiLocatorTuningDBSO table = NewTable(
-                ("harin", "", new Vector2(0f, 900f)),
-                ("harin", "sit", new Vector2(20f, 600f)));
+                ("hana", "", new Vector2(0f, 900f)),
+                ("hana", "sit", new Vector2(20f, 600f)));
 
-            EmojiLocatorSystem standing = new(StageWith("s1", "Harin"), table, Default);
+            EmojiLocatorSystem standing = new(StageWith("s1", "Hana"), table, Default);
             Assert.That(standing.Resolve("s1"), Is.EqualTo(new Vector2(0f, 900f)));
 
-            EmojiLocatorSystem sitting = new(StageWith("s1", "Harin", "sit"), table, Default);
+            EmojiLocatorSystem sitting = new(StageWith("s1", "Hana", "sit"), table, Default);
             Assert.That(sitting.Resolve("s1"), Is.EqualTo(new Vector2(20f, 600f)));
         }
 
         [Test]
         public void 표가_없거나_표에_없는_캐릭터이거나_캐스팅_전이면_기본_자리다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(0f, 900f)));
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(0f, 900f)));
 
             // 표가 없는 호스트.
-            Assert.That(new EmojiLocatorSystem(StageWith("s1", "harin"), null, Default).Resolve("s1"), Is.EqualTo(Default));
+            Assert.That(new EmojiLocatorSystem(StageWith("s1", "hana"), null, Default).Resolve("s1"), Is.EqualTo(Default));
 
             // 표에 없는 캐릭터.
             Assert.That(new EmojiLocatorSystem(StageWith("s1", "shigure"), table, Default).Resolve("s1"), Is.EqualTo(Default));
@@ -147,10 +147,10 @@ namespace Ked.Presentation.Tests
         public void 놓으면_자리가_들어가고_포즈가_바뀌면_따라_옮겨진다()
         {
             EmojiLocatorTuningDBSO table = NewTable(
-                ("harin", "", new Vector2(0f, 900f)),
-                ("harin", "sit", new Vector2(20f, 600f)));
+                ("hana", "", new Vector2(0f, 900f)),
+                ("hana", "sit", new Vector2(20f, 600f)));
 
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, table, Default);
             RectTransform locator = NewLocator("s1_Emoji_Locator");
 
@@ -173,10 +173,10 @@ namespace Ked.Presentation.Tests
         public void 슬롯의_캐릭터가_바뀌면_그_캐릭터의_자리로_옮겨진다()
         {
             EmojiLocatorTuningDBSO table = NewTable(
-                ("harin", "", new Vector2(0f, 900f)),
+                ("hana", "", new Vector2(0f, 900f)),
                 ("shigure", "", new Vector2(0f, 1000f)));
 
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, table, Default);
             RectTransform locator = NewLocator("s1_Emoji_Locator");
 
@@ -191,7 +191,7 @@ namespace Ked.Presentation.Tests
         [Test]
         public void 슬롯마다_하나만_기억하고_부서진_로케이터는_잊는다()
         {
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, null, Default);
 
             RectTransform first = NewLocator("s1_Emoji_Locator");
@@ -211,10 +211,10 @@ namespace Ked.Presentation.Tests
         public void 재생의_Tick이_로케이터의_자리를_다시_푼다()
         {
             EmojiLocatorTuningDBSO table = NewTable(
-                ("harin", "", new Vector2(0f, 900f)),
-                ("harin", "sit", new Vector2(20f, 600f)));
+                ("hana", "", new Vector2(0f, 900f)),
+                ("hana", "sit", new Vector2(20f, 600f)));
 
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, table, Default);
             EmojiPlaybackSystem playback = new(new EmojiRigBuilder(), locators);
             RectTransform locator = NewLocator("s1_Emoji_Locator");
@@ -232,9 +232,9 @@ namespace Ked.Presentation.Tests
         [Test]
         public void 인물이_뒤집혀_있으면_자리의_x와_로케이터의_가로_배율이_뒤집힌다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(40f, 900f)));
 
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             stage.castRegistry.SetFacing("s1", CharacterFacing.Left);
 
             EmojiLocatorSystem locators = new(stage, table, Default);
@@ -291,8 +291,8 @@ namespace Ked.Presentation.Tests
         [Test]
         public void 배역_앵커가_있어도_몸짓이_없으면_표의_자리와_크기_그대로다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
-            PresentationStage stage = StageWith("s1", "harin");
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(40f, 900f)));
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, table, Default);
 
             RectTransform locator = NewLocatorUnderRoleAnchor(
@@ -321,8 +321,8 @@ namespace Ked.Presentation.Tests
         [Test]
         public void 배역_앵커가_바뀌면_로케이터가_따라_다시_풀린다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
-            EmojiLocatorSystem locators = new(StageWith("s1", "harin"), table, Default);
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(40f, 900f)));
+            EmojiLocatorSystem locators = new(StageWith("s1", "hana"), table, Default);
 
             RectTransform locator = NewLocatorUnderRoleAnchor(
                 new Vector2(0f, -100f), 1f, out RectTransform depth, out RectTransform roleAnchor);
@@ -342,9 +342,9 @@ namespace Ked.Presentation.Tests
         [Test]
         public void 서_있는_동안_인물이_뒤집히면_로케이터가_따라_뒤집힌다()
         {
-            EmojiLocatorTuningDBSO table = NewTable(("harin", "", new Vector2(40f, 900f)));
+            EmojiLocatorTuningDBSO table = NewTable(("hana", "", new Vector2(40f, 900f)));
 
-            PresentationStage stage = StageWith("s1", "harin");
+            PresentationStage stage = StageWith("s1", "hana");
             EmojiLocatorSystem locators = new(stage, table, Default);
             RectTransform locator = NewLocator("s1_Emoji_Locator");
 

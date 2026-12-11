@@ -349,7 +349,7 @@ public class StageCommandParserTests
     [Test]
     public void cutin_open은_무대_판_자리_배율을_받는다()
     {
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage02", "pink_stars", "-16u", "1.25u", "0.86"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage02", "panel_stars", "-16u", "1.25u", "0.86"));
         CutInOpenCommandSpec s = (CutInOpenCommandSpec)specs[specs.Count - 1];
 
         Assert.AreEqual("stage02", s.stage);
@@ -362,13 +362,13 @@ public class StageCommandParserTests
     public void cutin_open은_명령_하나로_판과_창을_연다()
     {
         // 판 그림은 덮는 화면의 부품이다 — 리그를 세우지 않는다(docs/PLAN_overlay-screens.md 3c).
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage02", "pink_stars", "-16u", "1.25u", "0.86"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage02", "panel_stars", "-16u", "1.25u", "0.86"));
 
         Assert.AreEqual(1, specs.Count);
 
         CutInOpenCommandSpec open = (CutInOpenCommandSpec)specs[0];
         Assert.AreEqual("stage02", open.stage);
-        Assert.AreEqual("pink_stars", open.panelKey);
+        Assert.AreEqual("panel_stars", open.panelKey);
         Assert.AreEqual(-640f, open.center.x, 1e-3f);
         Assert.AreEqual(0.86f, open.scale, 1e-6f);
     }
@@ -376,20 +376,20 @@ public class StageCommandParserTests
     [Test]
     public void cutin_open의_생략값은_stage01_가운데_배율_1이다()
     {
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "", "blue_question"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "", "panel_ask"));
         CutInOpenCommandSpec s = (CutInOpenCommandSpec)specs[specs.Count - 1];
 
         Assert.AreEqual("stage01", s.stage);
         Assert.AreEqual(Vector2.zero, s.center);
         Assert.AreEqual(1f, s.scale);
-        Assert.AreEqual("blue_question", s.panelKey);
+        Assert.AreEqual("panel_ask", s.panelKey);
     }
 
     [Test]
     public void cutin은_본_무대에_쓰면_경고하고_아무것도_내지_않는다()
     {
         LogAssert.Expect(LogType.Warning, new Regex("<<cutin_open>> 본 무대"));
-        Assert.AreEqual(0, Parse(NewParser(), Cmd("cutin_open", "stage00", "pink_stars")).Count);
+        Assert.AreEqual(0, Parse(NewParser(), Cmd("cutin_open", "stage00", "panel_stars")).Count);
 
         LogAssert.Expect(LogType.Warning, new Regex("<<cutin_close>> 본 무대"));
         Assert.AreEqual(0, Parse(NewParser(), Cmd("cutin_close", "stage00")).Count);
@@ -405,9 +405,9 @@ public class StageCommandParserTests
     [Test]
     public void cutin_panel은_무대와_판을_받는다()
     {
-        CutInPanelCommandSpec s = (CutInPanelCommandSpec)Parse(NewParser(), Cmd("cutin_panel", "", "blue_question"))[0];
+        CutInPanelCommandSpec s = (CutInPanelCommandSpec)Parse(NewParser(), Cmd("cutin_panel", "", "panel_ask"))[0];
         Assert.AreEqual("stage01", s.stage, "무대 생략값은 stage01");
-        Assert.AreEqual("blue_question", s.panelKey);
+        Assert.AreEqual("panel_ask", s.panelKey);
 
         LogAssert.Expect(LogType.Warning, new Regex("<<cutin_panel>>에 판 키가 없다"));
         Assert.AreEqual(0, Parse(NewParser(), Cmd("cutin_panel", "stage01")).Count);
@@ -452,13 +452,13 @@ public class StageCommandParserTests
     [Test]
     public void cutin의_끝_인자는_여닫는_모양이다()
     {
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "pink_stars", "-16u", "1.25u", "1"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "panel_stars", "-16u", "1.25u", "1"));
         Assert.AreEqual(CutInOpenMotion.PopIn, ((CutInOpenCommandSpec)specs[specs.Count - 1]).motion, "모션 생략값은 튀어나옴");
 
-        specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "pink_stars", "-16u", "1.25u", "1", "cutin_pop_in"));
+        specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "panel_stars", "-16u", "1.25u", "1", "cutin_pop_in"));
         Assert.AreEqual(CutInOpenMotion.PopIn, ((CutInOpenCommandSpec)specs[specs.Count - 1]).motion);
 
-        specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "pink_stars", "-16u", "1.25u", "1.4", "cutin_flash_in"));
+        specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "panel_stars", "-16u", "1.25u", "1.4", "cutin_flash_in"));
         CutInOpenCommandSpec open = (CutInOpenCommandSpec)specs[specs.Count - 1];
         Assert.AreEqual(CutInOpenMotion.FlashIn, open.motion);
         Assert.AreEqual(1.4f, open.scale, 1e-6f, "모션을 줘도 앞 인자는 그대로");
@@ -475,7 +475,7 @@ public class StageCommandParserTests
     public void cutin은_모르는_모션이면_경고하고_기본값으로_간다()
     {
         LogAssert.Expect(LogType.Warning, new Regex("<<cutin_open>> 모르는 모션 'cutin_spin_in'"));
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "pink_stars", "0u", "0u", "1", "cutin_spin_in"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("cutin_open", "stage01", "panel_stars", "0u", "0u", "1", "cutin_spin_in"));
         Assert.AreEqual(CutInOpenMotion.PopIn, ((CutInOpenCommandSpec)specs[specs.Count - 1]).motion);
 
         LogAssert.Expect(LogType.Warning, new Regex("<<cutin_close>> 모르는 모션 'cutin_flash_in'"));
@@ -489,13 +489,13 @@ public class StageCommandParserTests
     public void popup은_명령_하나로_그림과_어둡게를_낸다()
     {
         // 팝업은 화면 위의 그림이다 — 리그도 무대도 세우지 않는다(docs/PLAN_overlay-screens.md D7).
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "letter", "sample_letter", "2u", "-1.5u", "1.2", "0.7"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "letter", "note_letter", "2u", "-1.5u", "1.2", "0.7"));
 
         Assert.AreEqual(1, specs.Count);
 
         PopupOpenCommandSpec open = (PopupOpenCommandSpec)specs[0];
         Assert.AreEqual("letter", open.popup);
-        Assert.AreEqual("sample_letter", open.pictureKey);
+        Assert.AreEqual("note_letter", open.pictureKey);
         Assert.AreEqual(80f, open.center.x, 1e-3f, "1u = 40px");
         Assert.AreEqual(-60f, open.center.y, 1e-3f);
         Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale * 1.2f, open.pictureScale, 1e-6f, "원본 픽셀 × 0.91 × 대본 배율");
@@ -506,7 +506,7 @@ public class StageCommandParserTests
     [Test]
     public void popup의_생략값은_stage01_가운데_배율_1_프리셋의_어둡게다()
     {
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "", "sample_seedling"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("popup", "", "note_sprout"));
         PopupOpenCommandSpec open = (PopupOpenCommandSpec)specs[0];
 
         Assert.AreEqual("stage01", open.popup);
@@ -514,7 +514,7 @@ public class StageCommandParserTests
         Assert.AreEqual(PopupPresetDBSO.DefaultPictureScale, open.pictureScale, 1e-6f);
         Assert.AreEqual(PopupPresetDBSO.DefaultDimAmount, open.dim, 1e-6f);
 
-        PopupOpenCommandSpec plain = (PopupOpenCommandSpec)Parse(NewParser(), Cmd("popup", "letter", "sample_letter", "0u", "0u", "1", "0"))[0];
+        PopupOpenCommandSpec plain = (PopupOpenCommandSpec)Parse(NewParser(), Cmd("popup", "letter", "note_letter", "0u", "0u", "1", "0"))[0];
         Assert.AreEqual(0f, plain.dim, "0이면 어둡게 하지 않는다");
     }
 
@@ -522,7 +522,7 @@ public class StageCommandParserTests
     public void popup은_본_무대의_키를_이름으로_쓰거나_그림이_없으면_경고하고_아무것도_내지_않는다()
     {
         LogAssert.Expect(LogType.Warning, new Regex("<<popup>> 본 무대"));
-        Assert.AreEqual(0, Parse(NewParser(), Cmd("popup", "stage00", "sample_letter")).Count);
+        Assert.AreEqual(0, Parse(NewParser(), Cmd("popup", "stage00", "note_letter")).Count);
 
         LogAssert.Expect(LogType.Warning, new Regex("<<popup>>에 그림 키가 없다"));
         Assert.AreEqual(0, Parse(NewParser(), Cmd("popup", "stage01")).Count);
@@ -737,7 +737,7 @@ public class StageCommandParserTests
     [Test]
     public void bg_spawn은_far에_배경으로_세우고_그림을_넣는다_보이게는_bg_fade_in이()
     {
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("bg_spawn", "bg_main", "class_day"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("bg_spawn", "bg_main", "hall_day"));
 
         Assert.AreEqual(2, specs.Count, "캐릭터 slot처럼 숨은 채 선다 — 가시성 스펙은 없다");
 
@@ -751,7 +751,7 @@ public class StageCommandParserTests
         Assert.AreEqual("bg_main", sprite.roleKey);
         Assert.AreEqual(CharacterRigNode.CharacterPortraitSprite_Image, sprite.node);
         Assert.AreEqual(ProjectPictures.BackgroundsFolder, sprite.folder);
-        Assert.AreEqual("class_day", sprite.spriteKey);
+        Assert.AreEqual("hall_day", sprite.spriteKey);
         Assert.AreEqual(CharRigImageSizingMode.SourcePixels, sprite.sizingMode, "배경은 원본 픽셀 크기 그대로");
         Assert.IsFalse(sprite.raycastTarget, "화면 전체를 덮는 그림은 클릭을 받지 않는다");
     }
@@ -759,11 +759,11 @@ public class StageCommandParserTests
     [Test]
     public void bg_spawn은_셋째_넷째_인자로_무대와_층을_받는다()
     {
-        SetupCharRigCommandSpec a = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_a", "class_day", "stage01"))[0];
+        SetupCharRigCommandSpec a = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_a", "hall_day", "stage01"))[0];
         Assert.AreEqual("stage01", a.stage);
         Assert.AreEqual(DepthLevelLabels.Far, a.depth, "자리 생략값은 far");
 
-        SetupCharRigCommandSpec b = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_b", "class_day", "stage02", "mid"))[0];
+        SetupCharRigCommandSpec b = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_b", "hall_day", "stage02", "mid"))[0];
         Assert.AreEqual("stage02", b.stage);
         Assert.AreEqual(DepthLevelLabels.Mid, b.depth, "자리 라벨은 처음 깊이다");
     }
@@ -794,8 +794,8 @@ public class StageCommandParserTests
         Assert.IsFalse(NewParser().Knows("bg_place"));
 
         SetSpriteCommandSpecCharR sprite = (SetSpriteCommandSpecCharR)Parse(
-            NewParser(), Cmd("bg_sprite", "bg_main", "studio_evening", "back"))[0];
-        Assert.AreEqual("studio_evening", sprite.spriteKey, "셋째 인자는 더 읽지 않는다");
+            NewParser(), Cmd("bg_sprite", "bg_main", "atelier_evening", "back"))[0];
+        Assert.AreEqual("atelier_evening", sprite.spriteKey, "셋째 인자는 더 읽지 않는다");
     }
 
     // ── shot_shake — 카메라 리그의 흔들림 클립 ────────────────────────────
@@ -841,7 +841,7 @@ public class StageCommandParserTests
     public void portrait는_초상_리그를_촬영소에_세우고_슬롯만_묶어_바로_보인다()
     {
         // 팝업 · 컷인과 같은 결 — 대본은 뜻만 말하고, 슬롯 키 · 서는 자리는 파서가 정한다.
-        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("portrait", "harin", "b", "3"));
+        List<CommandSpecBase> specs = Parse(NewParser(), Cmd("portrait", "hana", "b", "3"));
 
         SetupCharRigCommandSpec setup = (SetupCharRigCommandSpec)specs[0];
         Assert.AreEqual(PortraitStudio.SlotKey, setup.roleKey);
@@ -851,7 +851,7 @@ public class StageCommandParserTests
 
         CastCharacterCommandSpec cast = (CastCharacterCommandSpec)specs[1];
         Assert.AreEqual(PortraitStudio.SlotKey, cast.roleKey);
-        Assert.AreEqual("harin", cast.characterKey);
+        Assert.AreEqual("hana", cast.characterKey);
         Assert.IsTrue(cast.slotOnly, "캐릭터 키는 무대의 인물 것이다");
 
         FadeCommandSpecCharR fade = (FadeCommandSpecCharR)specs[specs.Count - 1];
@@ -861,7 +861,7 @@ public class StageCommandParserTests
         Assert.AreEqual(0f, fade.duration, "페이드는 대사창의 것이다");
 
         // 그 사이의 포즈 · 표정 · 앵커는 보통 cast가 내는 것과 같다(슬롯 키만 다르다).
-        List<CommandSpecBase> plainCast = Parse(NewParser(), Cmd("cast", PortraitStudio.SlotKey, "harin", "b", "3"));
+        List<CommandSpecBase> plainCast = Parse(NewParser(), Cmd("cast", PortraitStudio.SlotKey, "hana", "b", "3"));
         Assert.AreEqual(plainCast.Count + 2, specs.Count);
     }
 

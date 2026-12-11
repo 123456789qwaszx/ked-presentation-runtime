@@ -18,28 +18,14 @@ namespace Ked.Samples.UI.Editor
 
         private static readonly string[] TabLabels = { "앨범", "CG" };
 
-        // 앨범 — 지나온 장소. 그림은 album_{이름}.
+        // 앨범 — 지나온 장소. 그림은 album_{이름}. 비어 있다 — 옛 견본의 항목은 걷었다(docs/PLAN_player.md P4).
+        // 이 화면이 프로젝트의 것을 보이게 하는 일은 그 뒤의 일이다(P6의 목록).
         private static readonly (string Picture, string Title, string Chapter, bool Open)[] Album =
-        {
-            ("shop", "골동품 상점", "1장", true),
-            ("hanok", "한옥", "1장", true),
-            ("class_day", "교실 · 낮", "2장", true),
-            ("class_lunch", "교실 · 점심", "2장", true),
-            ("festival", "작년 축제", "3장", true),
-            ("staffroom", "교무실 · 저녁", "3장", false),
-            ("studio", "작업실 · 저녁", "3장", false),
-            ("studio", "작업실 · 밤", "4장", false),
-        };
+            System.Array.Empty<(string, string, string, bool)>();
 
-        // CG — 배경(album_{이름}) 위 인물(portrait_{id}). 자리 그림이다.
+        // CG — 배경(album_{이름}) 위 인물(portrait_{id}). 비어 있다 — 앨범과 같다.
         private static readonly (string Picture, string Character, bool Open)[] CG =
-        {
-            ("shop", "harin", true), ("hanok", "sigure", true), ("class_day", "harin", true),
-            ("class_lunch", "sigure", true), ("festival", "kasmi", true), ("staffroom", "harin", true),
-            ("studio", "kasmi", false), ("studio", "sigure", true), ("hanok", "harin", false),
-            ("festival", "sigure", false), ("shop", "kasmi", true), ("class_day", "kasmi", false),
-            ("staffroom", "sigure", false), ("hanok", "kasmi", false), ("festival", "harin", false),
-        };
+            System.Array.Empty<(string, string, bool)>();
 
         private static readonly Color Cream = KedColors.Hex(0xFAF6EC);
         private static readonly Color CardLine = KedColors.Hex(0x10243C);

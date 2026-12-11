@@ -22,12 +22,9 @@ namespace Ked.Samples.UI.Editor
         private static readonly string[] TabLabels = { "저장", "불러오기", "팁", "캐릭터" };
 
         // 인물(카드 순서). 설정 › 음량의 캐릭터별 음성도 이 목록을 쓴다. 그림은 portrait_{id} · face_{id}.
+        // 비어 있다 — 옛 견본의 인물은 걷었다(docs/PLAN_player.md P4). 프로젝트의 인물을 보이는 일은 그 뒤의 일이다(P6의 목록).
         public static readonly (string Id, string Name)[] Characters =
-        {
-            ("harin", "하린"),
-            ("sigure", "시구레"),
-            ("kasmi", "카스미"),
-        };
+            System.Array.Empty<(string, string)>();
 
         private const string CharacterProfile = "인물 소개 문구가 들어갈 자리입니다.\n두 줄까지 보여 줍니다.";
 

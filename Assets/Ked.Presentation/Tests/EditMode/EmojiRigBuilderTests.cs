@@ -30,7 +30,7 @@ namespace Ked.Presentation.Tests
         /// <summary>슬롯의 CharacterPortrait_DepthScale 대역 — 무대 크기의 rect, 발 피벗.</summary>
         private RectTransform NewStandNode()
         {
-            GameObject go = new("harin_CharacterPortrait_DepthScale", typeof(RectTransform));
+            GameObject go = new("hana_CharacterPortrait_DepthScale", typeof(RectTransform));
             _spawned.Add(go);
 
             RectTransform rt = (RectTransform)go.transform;
@@ -42,8 +42,8 @@ namespace Ked.Presentation.Tests
 
         private static EmojiRefs Build(EmojiRigBuilder builder, RectTransform standNode, string emoji, params string[] rigs)
         {
-            RectTransform locator = builder.EnsureLocator(standNode, "harin_");
-            return builder.BuildEmoji(locator, "harin_", emoji, rigs);
+            RectTransform locator = builder.EnsureLocator(standNode, "hana_");
+            return builder.BuildEmoji(locator, "hana_", emoji, rigs);
         }
 
         // ── 스키마 ───────────────────────────────────────────────────
@@ -147,10 +147,10 @@ namespace Ked.Presentation.Tests
             EmojiRefs emoji = Build(new EmojiRigBuilder(), NewStandNode(), "flower", "big");
             EmojiRigRefs rig = emoji.Rigs[0];
 
-            Assert.That(emoji.Emoji_Locator.name, Is.EqualTo("harin_Emoji_Locator"));
-            Assert.That(emoji.Emoji_Offset.name, Is.EqualTo("harin_flower_Emoji_Offset"));
-            Assert.That(rig.EmojiRig_Place.name, Is.EqualTo("harin_flower_big_EmojiRig_Place"));
-            Assert.That(rig.EmojiRig_Image.name, Is.EqualTo("harin_flower_big_EmojiRig_Image"));
+            Assert.That(emoji.Emoji_Locator.name, Is.EqualTo("hana_Emoji_Locator"));
+            Assert.That(emoji.Emoji_Offset.name, Is.EqualTo("hana_flower_Emoji_Offset"));
+            Assert.That(rig.EmojiRig_Place.name, Is.EqualTo("hana_flower_big_EmojiRig_Place"));
+            Assert.That(rig.EmojiRig_Image.name, Is.EqualTo("hana_flower_big_EmojiRig_Image"));
         }
 
         [Test]
@@ -186,13 +186,13 @@ namespace Ked.Presentation.Tests
             RectTransform standNode = NewStandNode();
             EmojiRigBuilder builder = new();
 
-            RectTransform locator = builder.EnsureLocator(standNode, "harin_");
+            RectTransform locator = builder.EnsureLocator(standNode, "hana_");
 
             // 로케이터가 선 뒤에 형제가 늘어도, 다시 받으면 맨 뒤로 간다.
-            GameObject sibling = new("harin_CharacterPortrait_VisualOffset", typeof(RectTransform));
+            GameObject sibling = new("hana_CharacterPortrait_VisualOffset", typeof(RectTransform));
             sibling.transform.SetParent(standNode, false);
 
-            Assert.That(builder.EnsureLocator(standNode, "harin_"), Is.SameAs(locator));
+            Assert.That(builder.EnsureLocator(standNode, "hana_"), Is.SameAs(locator));
             Assert.That(locator.GetSiblingIndex(), Is.EqualTo(standNode.childCount - 1));
         }
 
@@ -240,13 +240,13 @@ namespace Ked.Presentation.Tests
         {
             RectTransform standNode = NewStandNode();
             EmojiRigBuilder builder = new();
-            RectTransform locator = builder.EnsureLocator(standNode, "harin_");
+            RectTransform locator = builder.EnsureLocator(standNode, "hana_");
 
-            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "harin_", "", new[] { "a" }));
-            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "harin_", "flower", Array.Empty<string>()));
-            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "harin_", "flower", null));
-            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "harin_", "flower", new[] { "a", " " }));
-            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "harin_", "flower", new[] { "a", "a" }));
+            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "hana_", "", new[] { "a" }));
+            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "hana_", "flower", Array.Empty<string>()));
+            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "hana_", "flower", null));
+            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "hana_", "flower", new[] { "a", " " }));
+            Assert.Throws<ArgumentException>(() => builder.BuildEmoji(locator, "hana_", "flower", new[] { "a", "a" }));
 
             // 막힌 뒤에 남은 것이 없다.
             Assert.That(locator.childCount, Is.EqualTo(0));

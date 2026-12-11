@@ -21,7 +21,7 @@ public sealed class EmojiRigBuilder
     /// 슬롯의 로케이터를 내준다. 없으면 세우고, 있으면 그것을 다시 쓴다 — 슬롯에 하나다.
     /// </summary>
     /// <param name="standNode">이모지가 설 자리. 캐릭터 리그의 CharacterPortrait_Shake(EmojiRigTargets.Resolve).</param>
-    /// <param name="rolePrefix">그 슬롯의 접두(예: "harin_"). 비어도 된다.</param>
+    /// <param name="rolePrefix">그 슬롯의 접두(예: "hana_"). 비어도 된다.</param>
     public RectTransform EnsureLocator(RectTransform standNode, string rolePrefix)
     {
         if (standNode == null)

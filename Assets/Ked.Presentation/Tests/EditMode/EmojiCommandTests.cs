@@ -157,19 +157,19 @@ namespace Ked.Presentation.Tests
         [Test]
         public void emoji는_대상과_이름을_스펙에_싣는다()
         {
-            List<CommandSpecBase> specs = Parse(Cmd("emoji", "harin", " star "));
+            List<CommandSpecBase> specs = Parse(Cmd("emoji", "hana", " star "));
 
             Assert.That(specs, Has.Count.EqualTo(1));
             SetEmojiCommandSpec spec = (SetEmojiCommandSpec)specs[0];
-            Assert.That(spec.roleKey, Is.EqualTo("harin"));
+            Assert.That(spec.roleKey, Is.EqualTo("hana"));
             Assert.That(spec.emojiName, Is.EqualTo("star"));
         }
 
         [Test]
         public void emoji의_셋째_칸은_쪽이다_생략하면_정의의_쪽_flip이면_반대쪽()
         {
-            Assert.That(((SetEmojiCommandSpec)Parse(Cmd("emoji", "harin", "star"))[0]).flip, Is.False);
-            Assert.That(((SetEmojiCommandSpec)Parse(Cmd("emoji", "harin", "star", "flip"))[0]).flip, Is.True);
+            Assert.That(((SetEmojiCommandSpec)Parse(Cmd("emoji", "hana", "star"))[0]).flip, Is.False);
+            Assert.That(((SetEmojiCommandSpec)Parse(Cmd("emoji", "hana", "star", "flip"))[0]).flip, Is.True);
         }
 
         [Test]
@@ -178,7 +178,7 @@ namespace Ked.Presentation.Tests
             // left · right는 받지 않는다 — 기준이 정의 하나라 인물이 어느 쪽을 보든 뜻이 같은 flip만 둔다(PLAN_emoji-side.md Q1).
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("StageCommandBridge.*쪽은 생략하거나 'flip'"));
 
-            Assert.That(Parse(Cmd("emoji", "harin", "star", "left")), Is.Empty);
+            Assert.That(Parse(Cmd("emoji", "hana", "star", "left")), Is.Empty);
         }
 
         [Test]
@@ -186,17 +186,17 @@ namespace Ked.Presentation.Tests
         {
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("emoji.*이름이 없다"));
 
-            Assert.That(Parse(Cmd("emoji", "harin")), Is.Empty);
+            Assert.That(Parse(Cmd("emoji", "hana")), Is.Empty);
         }
 
         [Test]
         public void emoji_off는_이름이_없으면_전부를_뜻하는_빈_이름이다()
         {
-            ClearEmojiCommandSpec one = (ClearEmojiCommandSpec)Parse(Cmd("emoji_off", "harin", "star"))[0];
-            Assert.That(one.roleKey, Is.EqualTo("harin"));
+            ClearEmojiCommandSpec one = (ClearEmojiCommandSpec)Parse(Cmd("emoji_off", "hana", "star"))[0];
+            Assert.That(one.roleKey, Is.EqualTo("hana"));
             Assert.That(one.emojiName, Is.EqualTo("star"));
 
-            ClearEmojiCommandSpec all = (ClearEmojiCommandSpec)Parse(Cmd("emoji_off", "harin"))[0];
+            ClearEmojiCommandSpec all = (ClearEmojiCommandSpec)Parse(Cmd("emoji_off", "hana"))[0];
             Assert.That(all.emojiName, Is.EqualTo(""));
         }
 
