@@ -18,7 +18,7 @@ public sealed class SetEmojiCommandSpec : EmojiRigCommandSpecBase
 //                     (인물이 뒤집혀 있으면 로케이터가 뒤집혀 이모지가 통째로 거울에 비친다 — 예외의 부호는 재생이 쓴다)
 //   Emoji_Offset    ← 정의의 offset (flip이면 재생이 이 노드에서 한 번 더 거울에 비춘다 — 머리의 자리는 그대로)
 //   EmojiRig_Place  ← 리그의 place · scale · rotation(기본 자리 · 배율 · 회전)
-//   EmojiRig_Image  ← 리그의 sprite(Resources/Emojis/{키}), 크기는 원본 픽셀
+//   EmojiRig_Image  ← 리그의 sprite(assets/emojis/{키}.png), 크기는 원본 픽셀
 // 같은 이름이 서 있으면 부수고 새로 세운다. 모르는 이모지는 경고하고 건너뛴다(폴드는 Unhandled).
 //
 // 머묾이 있는가가 종류를 정한다(EmojiDefinition.Stays):
@@ -131,12 +131,12 @@ public sealed class SetEmojiCommand : CommandBase
         }
     }
 
-    /// <summary>리그의 그림 노드에 스프라이트를 넣는다(Resources/Emojis/{키}) — 세울 때와 그림 바꾸기 채널이 쓴다.</summary>
+    /// <summary>리그의 그림 노드에 스프라이트를 넣는다(assets/emojis/{키}.png) — 세울 때와 그림 바꾸기 채널이 쓴다.</summary>
     public static void ApplySprite(EmojiRigRefs rig, string spriteKey)
     {
-        Sprite sprite = ResourcesSpriteResolver.Resolve(EmojiLibrary.SpriteResourcesRoot, spriteKey);
+        Sprite sprite = ProjectPictures.Resolve(ProjectPictures.EmojisFolder, spriteKey);
 
-        // 못 찾으면 이미지를 끈다 — sprite 없는 Image는 흰 사각형을 그린다(해석기가 이미 경고를 남겼다).
+        // 못 찾으면 이미지를 끈다 — sprite 없는 Image는 흰 사각형을 그린다(해석기가 이미 알렸다).
         rig.Image.sprite = sprite;
         rig.Image.enabled = sprite != null;
 

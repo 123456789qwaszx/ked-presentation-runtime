@@ -11,7 +11,7 @@ public sealed class CutInBigCardOpenCommandSpec : CommandSpecBase
     public string stage = "stage01";
 
     [Header("Card")]
-    [Tooltip("바탕 그림 — Resources/Backgrounds의 키. 카드를 빈틈없이 덮는 크기로 선다(마스크 안, 인물 뒤).")]
+    [Tooltip("바탕 그림 — assets/backgrounds의 키. 카드를 빈틈없이 덮는 크기로 선다(마스크 안, 인물 뒤).")]
     public string patternKey;
 
     [Tooltip("서는 쪽. 자리 · 모양은 프리셋(CutInPresetDBSO)의 큰 카드 네 점이고, 오른쪽은 왼쪽의 거울이다.")]
@@ -73,7 +73,7 @@ public sealed class CutInBigCardOpenCommand : CommandBase
 
         _preset.GetBigCardCorners(_spec.side, _spec.offset, _spec.scale, out bl, out tl, out tr, out br);
 
-        Sprite pattern = ResourcesSpriteResolver.Resolve(ResourcesSpriteResolver.BackgroundsRoot, _spec.patternKey);
+        Sprite pattern = ProjectPictures.Resolve(ProjectPictures.BackgroundsFolder, _spec.patternKey);
 
         _slot.SetBigCardPattern(pattern, bl, tl, tr, br);
     }

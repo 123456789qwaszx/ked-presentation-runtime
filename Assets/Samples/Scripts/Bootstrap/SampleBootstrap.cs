@@ -252,6 +252,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
         ReleaseProjectLock();
+
+        // 읽은 그림을 모두 놓는다(SampleBootstrap.Project.cs — ProjectPictures).
+        ProjectPictures.Close();
     }
 
     #region 화면

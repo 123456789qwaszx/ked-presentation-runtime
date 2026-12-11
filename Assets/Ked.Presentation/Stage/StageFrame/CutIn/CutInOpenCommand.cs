@@ -21,7 +21,7 @@ public sealed class CutInOpenCommandSpec : CommandSpecBase
     public string stage = "stage01";
 
     [Header("Panel")]
-    [Tooltip("판 그림 — Resources/CutInPanels의 키. 덮는 화면의 부품으로 선다(마스크 안, 인물 뒤).")]
+    [Tooltip("판 그림 — assets/cutin-panels의 키. 덮는 화면의 부품으로 선다(마스크 안, 인물 뒤).")]
     public string panelKey;
 
     [Tooltip("판 중심. 화면 중심 기준 px, y 위.")]
@@ -93,7 +93,7 @@ public sealed class CutInOpenCommand : CommandBase
     {
         Sprite sprite = string.IsNullOrEmpty(_spec.panelKey)
             ? null
-            : ResourcesSpriteResolver.Resolve(CutInPresetDBSO.PanelResourcesRoot, _spec.panelKey);
+            : ProjectPictures.Resolve(ProjectPictures.CutInPanelsFolder, _spec.panelKey);
 
         _slot.SetPanel(sprite, _spec.center, _spec.scale / CutInPresetDBSO.PanelPictureResolution);
     }

@@ -247,7 +247,7 @@ public sealed class StageEquivalenceHarness : MonoBehaviour
         {
             Debug.LogWarning(
                 "[StageEquivalenceHarness] background-dimensions.json이 비어 있다 — " +
-                "Resources/Backgrounds를 읽지 못했을 수 있다. export-report.json의 경고를 확인할 것.");
+                "assets/backgrounds를 읽지 못했을 수 있다. export-report.json의 경고를 확인할 것.");
         }
 
         return dto;

@@ -4,10 +4,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 리그의 Image 하나에 Resources 스프라이트를 키로 넣는다 — 배경(`bg_sprite`)이 쓰는 길이다.
+/// 리그의 Image 하나에 프로젝트의 그림을 키로 넣는다 — 배경(`bg_sprite`)이 쓰는 길이다.
 ///
 /// 초상(SetPortraitSpriteCommandCharR)과 다른 점은 출처 하나다: 배경은 캐스팅하지 않은 슬롯이라
-/// 초상 DB가 아니라 `Resources/{resourcesRoot}/{spriteKey}`를 연다. 사이징은 같다 — 원본 픽셀 크기
+/// 초상의 표가 아니라 `assets/{folder}/{spriteKey}.png`를 연다(ProjectPictures). 사이징은 같다 — 원본 픽셀 크기
 /// 그대로(SourcePixels, 2026-11-09). 코어 StageReducer.Background가 background-dimensions.json의 크기로 같은 값을 접는다.
 /// </summary>
 [Serializable]
@@ -16,11 +16,11 @@ public sealed class SetSpriteCommandSpecCharR : CharacterRigCommandSpecBase
     [Header("Node")]
     public CharacterRigNode node = CharacterRigNode.CharacterPortraitSprite_Image;
 
-    [Header("Sprite (Resources)")]
-    [Tooltip("Resources 아래 뿌리 폴더. 배경은 'Backgrounds'.")]
-    public string resourcesRoot = ResourcesSpriteResolver.BackgroundsRoot;
+    [Header("Sprite (assets/)")]
+    [Tooltip("프로젝트의 assets/ 아래 종류 폴더. 배경은 'backgrounds'.")]
+    public string folder = ProjectPictures.BackgroundsFolder;
 
-    [Tooltip("뿌리 아래 에셋 경로(확장자 없이). 정규화하지 않는다 — Resources 경로 그대로.")]
+    [Tooltip("종류 폴더 아래 경로(확장자 없이). 대소문자를 가리지 않는다.")]
     public string spriteKey;
 
     [Header("Sizing Policy (Recommended)")]
@@ -73,7 +73,7 @@ public sealed class SetSpriteCommandCharR : CommandBase
 
     private void Apply()
     {
-        Sprite sprite = ResourcesSpriteResolver.Resolve(_spec.resourcesRoot, _spec.spriteKey);
+        Sprite sprite = ProjectPictures.Resolve(_spec.folder, _spec.spriteKey);
 
         // 못 찾으면 이미지를 끈다 — sprite 없는 Image는 흰 사각형을 그린다. 조용히 남기지 않는다.
         // (해석기가 이미 경고를 남겼다.) sizeDelta는 건드리지 않는다 — 코어도 그 축을 Unhandled로 두고 값을 유지한다.

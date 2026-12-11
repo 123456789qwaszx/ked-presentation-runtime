@@ -14,9 +14,6 @@ public sealed class EmojiLibrary
 {
     public const string BundleFileName = "emojis.json";
 
-    /// <summary>스프라이트 키의 뿌리 — Resources/Emojis/{키}.</summary>
-    public const string SpriteResourcesRoot = "Emojis";
-
     private readonly Dictionary<string, EmojiDefinition> _emojis;
 
     public static EmojiLibrary Empty { get; } = new(new Dictionary<string, EmojiDefinition>(StringComparer.Ordinal));

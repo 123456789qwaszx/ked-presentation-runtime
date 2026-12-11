@@ -12,9 +12,6 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Ked/Presentation/Popup Preset", fileName = "PopupPreset")]
 public sealed class PopupPresetDBSO : ScriptableObject
 {
-    /// <summary>그림의 Resources 뿌리. 대본의 그림 키 = 이 아래 스프라이트 이름.</summary>
-    public const string PictureResourcesRoot = "Popups";
-
     public const float DefaultPictureScale = 0.91f;
     public const float DefaultOpenSeconds = 0.45f;
     public const float DefaultCloseSeconds = 0.3f;

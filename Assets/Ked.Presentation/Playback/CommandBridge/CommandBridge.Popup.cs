@@ -7,7 +7,7 @@ using UnityEngine;
 ///   popup       {이름=stage01} {그림} {x=0u} {y=0u} {배율=1} {어둡게=프리셋}  →  PopupOpenCommandSpec (그림 페이드 인 + 뒤를 어둡게)
 ///   popup_close {이름=stage01}                                              →  PopupCloseCommandSpec (페이드 아웃 + 어둡게 걷기)
 ///
-/// x y는 그림 중심 — 화면 중심 기준 u(1u = 40px). 그림은 Resources/Popups의 키. 배율은 프리셋 배율(원본 실측 0.91)에 곱한다.
+/// x y는 그림 중심 — 화면 중심 기준 u(1u = 40px). 그림은 assets/popups의 키. 배율은 프리셋 배율(원본 실측 0.91)에 곱한다.
 /// 팝업은 무대가 아니다 — 카메라 · 마스크를 타지 않고 모든 무대(본 무대 · 덮는 화면) 위에 그려진다.
 /// 뒤를 어둡게 하는 것까지 팝업이 한다: 세기는 끝 인자(0 ~ 1), 생략하면 프리셋(PopupPresetDBSO.dimAmount), 0이면 어둡게 하지 않는다.
 /// 이름은 대본이 짓는다(옛 대본의 stage03도 이름으로 읽힌다). 본 무대의 키(stage00)는 이름으로 쓰지 않는다 — 폴드가 팝업 표의 키로 쓴다.

@@ -290,20 +290,20 @@ MonoBehaviour.entries[] : { character(캐릭터), variant(포즈 — 비면 그 
 
 ## 4b. `background-dimensions.json`
 
-`Resources/Backgrounds/**` → 배경 스프라이트 키 → 픽셀 치수.
+`sample-project/assets/backgrounds/**` → 배경 그림 키 → 픽셀 치수.
 
 **배경은 캐스팅하지 않은 캐릭터 슬롯이다** (재생 저장소 `docs/PLAN_background-as-slot.md`). 리그 스키마는
 `character` 것을 그대로 쓰고, 사이징도 초상과 같은 **원본 픽셀 크기 그대로**다(`SourcePixels`, 2026-11-09 —
 재생 저장소 `docs/PLAN_background-source-pixels.md`). 캔버스 기준 1px = 원본 1px이고, 화면보다 큰 배경은 화면 밖까지 걸친다.
 
 다른 것은 크기의 **출처** 하나다 — 초상은 (캐릭터·변형·표정)으로 초상 DB를 찾지만, 배경은 `bg_sprite`의 키 하나로
-`Resources/Backgrounds/{키}`를 연다. 익스포터도 같은 자리를 `Resources.LoadAll<Sprite>`로 읽는다.
+프로젝트의 `assets/backgrounds/{키}.png`를 연다(`ProjectPictures`). 익스포터는 견본 프로젝트의 그 폴더에서 PNG의 머리만 읽는다.
 
 | 필드 | 뜻 |
 |---|---|
-| `sourceFolder` | 읽은 Resources 하위 폴더 (재현 정보) |
-| `entries[].key` | `Backgrounds/` 아래 **상대 경로, 확장자 없이** — 런타임이 `Resources.Load`에 넘기는 그 문자열. 하위 폴더도 그대로(`ep1/hall`). 조회는 **대소문자를 가리지 않는다**(`Resources.Load`와 같다) — 대소문자만 다른 두 에셋은 익스포터가 경고하고 첫 것만 낸다 |
-| `entries[].width` · `.height` | `sprite.rect`의 픽셀 크기 = 화면에 그려지는 크기(캔버스 기준 px). `Resources/Backgrounds/` 아래 텍스처는 `BackgroundTextureImporter`가 임포트 상한을 4096으로 올린다. 그래도 원본보다 작게 임포트된 그림은 익스포터가 경고한다 — 화면에 작게 나오기 때문이다 |
+| `sourceFolder` | 읽은 폴더 (재현 정보) |
+| `entries[].key` | `assets/backgrounds/` 아래 **상대 경로, 확장자 없이** — 대본의 `bg_sprite`가 쓰는 그 문자열. 하위 폴더도 그대로(`ep1/hall`). 조회는 **대소문자를 가리지 않는다** — 대소문자만 다른 두 파일은 익스포터가 경고하고 첫 것만 낸다 |
+| `entries[].width` · `.height` | PNG의 픽셀 크기 = 화면에 그려지는 크기(캔버스 기준 px). 플레이어는 그림을 줄이지 않고 읽는다 |
 
 없는 키는 사이징만 `Unhandled`로 남는다(슬롯 스폰·가시성은 접힌다 — "슬롯을 못 세웠다"는 거짓말을 하지 않는다).
 

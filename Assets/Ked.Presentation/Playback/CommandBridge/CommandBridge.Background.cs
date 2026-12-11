@@ -52,7 +52,7 @@ public sealed partial class StageCommandBridge
         {
             roleKey = rigKey,
             node = CharacterRigNode.CharacterPortraitSprite_Image,
-            resourcesRoot = ResourcesSpriteResolver.BackgroundsRoot,
+            folder = ProjectPictures.BackgroundsFolder,
             spriteKey = spriteKey,
             sizingMode = CharRigImageSizingMode.SourcePixels,
             raycastTarget = false

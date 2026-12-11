@@ -167,6 +167,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         }
     }
 
+    // 이야기를 닫는다(타이틀로) — 읽어 쥐고 있던 그림도 이때 놓는다(ProjectPictures — 다음 이야기는 필요한 것만 다시 읽는다).
     public async Task ExitAsync()
     {
         if (_isTransitioning)
@@ -177,6 +178,8 @@ public sealed class ProgressionLauncher : IPlaybackHost
         try
         {
             await _driver.StopAsync();
+
+            ProjectPictures.ReleaseAll();
         }
         finally
         {

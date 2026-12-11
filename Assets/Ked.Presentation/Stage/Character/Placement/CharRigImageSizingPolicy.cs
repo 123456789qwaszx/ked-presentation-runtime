@@ -53,8 +53,7 @@ public static class CharRigImageSizingPolicy
         Vector2 parentSize = parent != null ? parent.rect.size : Vector2.zero;
         Vector2 anchorSpan = imageRect.anchorMax - imageRect.anchorMin;
 
-        // sprite.rect = 임포트된 픽셀 크기. 임포터 상한에 걸리면 원본보다 작다 —
-        // 임포터가 상한을 올리고(BackgroundTextureImporter · PortraitTextureImporter), 익스포터가 걸린 그림을 경고한다.
+        // sprite.rect = 그림 파일의 픽셀 크기(ProjectPictures가 프로젝트의 PNG를 줄이지 않고 읽는다).
         imageRect.sizeDelta = new Vector2(
             sprite.rect.width - parentSize.x * anchorSpan.x,
             sprite.rect.height - parentSize.y * anchorSpan.y);

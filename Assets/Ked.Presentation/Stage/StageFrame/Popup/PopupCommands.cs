@@ -9,7 +9,7 @@ public sealed class PopupOpenCommandSpec : CommandSpecBase
     [Tooltip("팝업의 이름 — 닫을 때 같은 이름을 쓴다.")]
     public string popup = "stage01";
 
-    [Tooltip("그림 — Resources/Popups의 키.")]
+    [Tooltip("그림 — assets/popups의 키.")]
     public string pictureKey;
 
     [Tooltip("그림 중심. 화면 중심 기준 px, y 위.")]
@@ -55,7 +55,7 @@ public sealed class PopupOpenCommand : CommandBase
 
     private void Open(float seconds)
     {
-        Sprite sprite = ResourcesSpriteResolver.Resolve(PopupPresetDBSO.PictureResourcesRoot, _spec.pictureKey);
+        Sprite sprite = ProjectPictures.Resolve(ProjectPictures.PopupsFolder, _spec.pictureKey);
         _popups.Open(_spec.popup, sprite, _spec.center, _spec.pictureScale, _spec.dim, seconds);
     }
 }

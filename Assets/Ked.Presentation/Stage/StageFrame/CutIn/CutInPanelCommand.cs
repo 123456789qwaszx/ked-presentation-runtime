@@ -9,7 +9,7 @@ public sealed class CutInPanelCommandSpec : CommandSpecBase
     [Tooltip("덮는 화면의 이름.")]
     public string stage = "stage01";
 
-    [Tooltip("판 그림 — Resources/CutInPanels의 키.")]
+    [Tooltip("판 그림 — assets/cutin-panels의 키.")]
     public string panelKey;
 }
 
@@ -35,7 +35,7 @@ public sealed class CutInPanelCommand : CommandBase
 
     private void Apply()
     {
-        Sprite sprite = ResourcesSpriteResolver.Resolve(CutInPresetDBSO.PanelResourcesRoot, _spec.panelKey);
+        Sprite sprite = ProjectPictures.Resolve(ProjectPictures.CutInPanelsFolder, _spec.panelKey);
 
         if (!_frames.CutIn(_spec.stage).SetPanelSprite(sprite))
             Debug.LogWarning($"[CutInPanelCommand] {_spec.stage}에 선 판이 없거나 판 그림 '{_spec.panelKey}'이 없다 — 건너뛴다.");

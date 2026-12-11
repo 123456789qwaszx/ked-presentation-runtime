@@ -13,7 +13,7 @@ using UnityEngine;
 /// 모션은 여닫는 모양이다 — 열림 cutin_pop_in(튀어나옴) · cutin_flash_in(흰빛), 닫힘 cutin_pop_out(튀어 닫힘) · cutin_fade_out(흐려짐).
 /// 모르는 이름은 경고하고 기본값으로 간다. 폴드(끝 상태)는 모션을 모른다.
 ///
-/// x y는 판 중심 — 무대 중심 기준 u(bg_move와 같은 단위, 1u = 40px). 판은 Resources/CutInPanels의 키.
+/// x y는 판 중심 — 무대 중심 기준 u(bg_move와 같은 단위, 1u = 40px). 판은 assets/cutin-panels의 키.
 /// 본 무대(stage00)에는 쓰지 않는다 — 경고하고 건너뛴다(폴드는 Unhandled).
 /// 창 안의 인물은 일반 슬롯이다: slot c1 stage01 mid → cast · fade_in → cutin_open.
 ///

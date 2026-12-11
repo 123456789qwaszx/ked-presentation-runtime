@@ -543,77 +543,51 @@ public static class PresentationTuningExporter
     // ── 배경 치수 ────────────────────────────────────────────────────
     //
     // 배경은 캐스팅하지 않은 캐릭터 슬롯이다(StageReducer.Background.cs). 사이징은 초상과 같지만
-    // 크기의 출처가 다르다 — `bg_sprite`의 키 하나로 Resources/Backgrounds/{키}를 연다.
-    // 키는 런타임 해석기(ResourcesSpriteResolver)가 Resources.Load에 넘기는 그 문자열이다:
-    // Backgrounds/ 아래 **상대 경로, 확장자 없이**. 하위 폴더(ep1/hall)도 그대로 키가 된다 —
-    // 스프라이트 이름만 쓰면 하위 폴더의 같은 이름이 서로를 덮는다.
+    // 크기의 출처가 다르다 — `bg_sprite`의 키 하나로 프로젝트의 assets/backgrounds/{키}.png를 연다(ProjectPictures).
+    // 키는 backgrounds/ 아래 **상대 경로, 확장자 없이**. 하위 폴더(ep1/hall)도 그대로 키가 된다.
+    // 그림은 견본 프로젝트(sample-project/assets)에서 읽는다 — 플레이어가 그리는 데에는 이 파일을 쓰지 않는다.
 
     private static void ExportBackgroundDimensions(string outDir, List<string> warnings)
     {
-        BackgroundDimensionsDto dto = new() { sourceFolder = "Resources/" + ResourcesSpriteResolver.BackgroundsRoot };
+        string folder = Path.Combine(SampleAssetsFolder(), ProjectPictures.BackgroundsFolder);
+        BackgroundDimensionsDto dto = new() { sourceFolder = SampleAssetsPath + "/" + ProjectPictures.BackgroundsFolder };
 
-        Sprite[] sprites = Resources.LoadAll<Sprite>(ResourcesSpriteResolver.BackgroundsRoot);
+        string[] files = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*" + ProjectPictures.PictureExtension, SearchOption.AllDirectories)
+            : Array.Empty<string>();
 
-        if (sprites == null || sprites.Length == 0)
+        if (files.Length == 0)
         {
             warnings.Add(
-                $"배경 치수: Resources/{ResourcesSpriteResolver.BackgroundsRoot} 에 스프라이트가 없다. 빈 덤프를 냈다 — " +
+                $"배경 치수: {dto.sourceFolder} 에 그림이 없다. 빈 덤프를 냈다 — " +
                 "배경 사이징 폴드가 전부 Unhandled가 된다.");
         }
 
-        // Resources.Load는 대소문자를 가리지 않는다 — 대소문자만 다른 두 에셋은 같은 키로 부딪친다.
+        // 키는 대소문자를 가리지 않는다 — 대소문자만 다른 두 파일은 같은 키로 부딪친다.
         HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
-        string marker = "/Resources/" + ResourcesSpriteResolver.BackgroundsRoot + "/";
 
-        foreach (Sprite sprite in sprites ?? Array.Empty<Sprite>())
+        foreach (string file in files)
         {
-            string assetPath = AssetDatabase.GetAssetPath(sprite).Replace('\\', '/');
-            int at = assetPath.LastIndexOf(marker, StringComparison.Ordinal);
+            string relative = file.Substring(folder.Length).TrimStart('\\', '/').Replace('\\', '/');
+            string key = relative.Substring(0, relative.Length - ProjectPictures.PictureExtension.Length);
 
-            if (at < 0)
-            {
-                warnings.Add($"배경 치수: Resources/{ResourcesSpriteResolver.BackgroundsRoot} 밖의 에셋이 섞였다 ({assetPath}). 건너뛰었다.");
-                continue;
-            }
-
-            string key = Path.ChangeExtension(assetPath.Substring(at + marker.Length), null);
-
-            // 한 텍스처에 스프라이트가 여럿이거나(Multiple 모드) 대소문자만 다른 에셋이 있으면
-            // Resources.Load<Sprite>(키)는 하나만 준다 — 덤프도 첫 것만 내고 경고한다.
             if (!seen.Add(key))
             {
-                warnings.Add($"배경 치수: 키 '{key}'가 겹친다(Multiple 스프라이트이거나 대소문자만 다른 에셋). 첫 것만 냈다.");
+                warnings.Add($"배경 치수: 키 '{key}'가 겹친다(대소문자만 다른 파일). 첫 것만 냈다.");
                 continue;
             }
 
-            Rect rect = sprite.rect;
-
-            if (rect.width <= 0f || rect.height <= 0f)
+            if (!TryReadPngSize(file, out int width, out int height))
             {
-                warnings.Add($"배경 치수: 스프라이트 rect가 유효하지 않다 ({key} = {rect.size}). 건너뛰었다.");
+                warnings.Add($"배경 치수: '{key}'를 PNG로 읽을 수 없다. 건너뛰었다.");
                 continue;
-            }
-
-            // 배경은 원본 픽셀 크기 그대로 그린다 — 임포터 상한에 걸려 줄어든 그림은 화면에 작게 나온다. 조용히 두지 않는다.
-            if (AssetImporter.GetAtPath(assetPath) is TextureImporter importer)
-            {
-                importer.GetSourceTextureWidthAndHeight(out int sourceWidth, out int sourceHeight);
-
-                if (sourceWidth > 0 && sourceHeight > 0
-                    && (sourceWidth != (int)rect.width || sourceHeight != (int)rect.height))
-                {
-                    warnings.Add(
-                        $"배경 치수: '{key}'가 원본 {sourceWidth}x{sourceHeight}보다 작게 임포트됐다({rect.width}x{rect.height}) — " +
-                        $"maxTextureSize({importer.maxTextureSize})에 걸렸다. 배경은 원본 픽셀 크기로 그리므로 화면에 작게 나온다. " +
-                        "다시 임포트하면 BackgroundTextureImporter가 상한을 올린다.");
-                }
             }
 
             dto.entries.Add(new BackgroundDimensionDto
             {
                 key = key,
-                width = rect.width,
-                height = rect.height,
+                width = width,
+                height = height,
             });
         }
 
@@ -622,6 +596,36 @@ public static class PresentationTuningExporter
         File.WriteAllText(
             Path.Combine(outDir, "background-dimensions.json"),
             JsonUtility.ToJson(dto, true));
+    }
+
+    // 견본 프로젝트의 그림 폴더 — 유니티 프로젝트의 뿌리(Assets의 부모)에서 잰다.
+    private const string SampleAssetsPath = "sample-project/" + ProjectPictures.AssetsFolderName;
+
+    private static string SampleAssetsFolder()
+        => Path.Combine(Path.GetDirectoryName(Application.dataPath)!, SampleAssetsPath);
+
+    // PNG의 픽셀 크기 — 머리(IHDR)의 넓이 · 높이만 읽는다(그림을 풀지 않는다). PNG가 아니면 false.
+    private static bool TryReadPngSize(string path, out int width, out int height)
+    {
+        width = 0;
+        height = 0;
+
+        byte[] head = new byte[24];
+
+        using (FileStream stream = File.OpenRead(path))
+        {
+            if (stream.Read(head, 0, head.Length) < head.Length)
+                return false;
+        }
+
+        // 8바이트 서명 · IHDR 길이(4) · "IHDR"(4) 다음이 넓이(4) · 높이(4) — 큰 쪽이 먼저다.
+        if (head[0] != 0x89 || head[1] != 'P' || head[2] != 'N' || head[3] != 'G'
+            || head[12] != 'I' || head[13] != 'H' || head[14] != 'D' || head[15] != 'R')
+            return false;
+
+        width = (head[16] << 24) | (head[17] << 16) | (head[18] << 8) | head[19];
+        height = (head[20] << 24) | (head[21] << 16) | (head[22] << 8) | head[23];
+        return width > 0 && height > 0;
     }
 
     // ── 보고서 ───────────────────────────────────────────────────────
@@ -730,7 +734,7 @@ public static class PresentationTuningExporter
     [Serializable]
     private sealed class BackgroundDimensionDto
     {
-        // Backgrounds/ 아래 상대 경로(확장자 없음) = bg_sprite가 쓰는 키.
+        // assets/backgrounds/ 아래 상대 경로(확장자 없음) = bg_sprite가 쓰는 키.
         public string key;
         public float width;
         public float height;

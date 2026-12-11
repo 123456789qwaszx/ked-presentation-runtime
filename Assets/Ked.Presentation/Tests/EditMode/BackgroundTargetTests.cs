@@ -100,7 +100,7 @@ namespace Ked.Presentation.Tests
         {
             return new BackgroundDimensionsFileDto
             {
-                sourceFolder = "Resources/Backgrounds",
+                sourceFolder = "assets/backgrounds",
                 entries = new List<BackgroundDimensionDto>
                 {
                     new() { key = "class_day", width = 1026f, height = 580f },

@@ -750,7 +750,7 @@ public class StageCommandParserTests
         SetSpriteCommandSpecCharR sprite = (SetSpriteCommandSpecCharR)specs[1];
         Assert.AreEqual("bg_main", sprite.roleKey);
         Assert.AreEqual(CharacterRigNode.CharacterPortraitSprite_Image, sprite.node);
-        Assert.AreEqual(ResourcesSpriteResolver.BackgroundsRoot, sprite.resourcesRoot);
+        Assert.AreEqual(ProjectPictures.BackgroundsFolder, sprite.folder);
         Assert.AreEqual("class_day", sprite.spriteKey);
         Assert.AreEqual(CharRigImageSizingMode.SourcePixels, sprite.sizingMode, "배경은 원본 픽셀 크기 그대로");
         Assert.IsFalse(sprite.raycastTarget, "화면 전체를 덮는 그림은 클릭을 받지 않는다");

@@ -11,17 +11,14 @@ using UnityEngine;
 /// 캔버스는 높이 기준 2340×1080, 1 GIF px = 1.762 캔버스 px):
 ///   판 바깥 사각형 312×171 GIF px → 550×301 캔버스 px. 모서리 비율은 그 사각형 안의 (x, y-위로).
 ///   모션 키는 GIF 프레임(약 70ms 간격)에서 잰 카드 배율 · 회전이다 — 거칠다. 원본 영상에서 다시 재면 바꾼다.
-/// 판 그림(Resources/CutInPanels/*)은 이 판 크기 · 모서리 비율 · 외곽선(maskInsetPixels)으로 그린다 —
-/// 메뉴 Ked › Cut-in › 판 그림 만들기(CutInPanelGenerator). 값을 바꾸면 그 메뉴로 다시 그린다.
+/// 판 그림(프로젝트의 assets/cutin-panels/*)은 이 판 크기 · 모서리 비율에 맞춰 그린다 —
+/// 견본의 판은 sample-project/art-src/make_shapes.py가 그린다. 값을 바꾸면 판 그림도 다시 그린다.
 /// </summary>
 [CreateAssetMenu(menuName = "Ked/Presentation/Cut-in Preset", fileName = "CutInPreset")]
 public sealed class CutInPresetDBSO : ScriptableObject
 {
-    /// <summary>판 그림의 Resources 뿌리. 대본의 판 키 = 이 아래 스프라이트 이름.</summary>
-    public const string PanelResourcesRoot = "CutInPanels";
-
     /// <summary>
-    /// 판 그림의 해상도 — 캔버스 1px에 그림 몇 px인가(CutInPanelGenerator가 이 값으로 그린다).
+    /// 판 그림의 해상도 — 캔버스 1px에 그림 몇 px인가(판 그림은 이 값으로 그린다 — 견본은 make_shapes.py).
     /// 판은 배경처럼 원본 픽셀 크기로 서는 리그라, 파서가 판 리그의 배율에 1/이 값을 곱한다(docs/PLAN_stage-visibility.md §3.2).
     /// </summary>
     public const int PanelPictureResolution = 2;

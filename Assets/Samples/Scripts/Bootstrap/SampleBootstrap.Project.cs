@@ -23,6 +23,8 @@ using UnityEngine;
 //     motions.json         어휘 몸짓(game 바로 아래의 것 하나)            → TryLoadMotions
 //     *.motions.json       더 읽을 모션(이야기마다의 샷 모션) — 모두 더한다
 //     emojis.json          이모지(game 바로 아래의 것 하나)               → TryLoadEmojis
+//   그림은 <프로젝트>/assets 에서 읽는다 — 켤 때 자리를 알려 주고(ProjectPictures.UseFolder) 이름만 훑는다.
+//     그림 하나하나는 처음 쓰일 때 읽는다(ProjectPictures — 배경 · 이모지 · 컷인 판 · 팝업 · 초상).
 //
 //   읽은 글이 가는 곳은 지금의 길과 같다 — ProgressionContentLoader · ScriptCatalog · MotionLibrary · EmojiLibrary.
 //   오른쪽의 함수 넷이 맨 위에서 ReadsProjectFolder를 보고 이 파일로 갈린다.
@@ -30,6 +32,7 @@ using UnityEngine;
 //   다시 읽기(아래 "다시 읽기" 구역): 0.5초마다 game/을 다시 훑는다(WatchProjectFolder).
 //     바뀐 모션 · 이모지 · 대본은 다시 읽어 넘기고 지금 줄을 다시 튼다. 새로 생긴 파일 · 없어진 파일도 본다.
 //     진행 JSON이 바뀌면 진행을 다시 싣고 보던 줄로 돌아간다. 툴의 요청 파일도 같은 박자에 본다(SampleBootstrap.Request.cs).
+//     assets/의 그림도 같은 박자에 본다 — 바뀐 그림은 그것 하나만 다시 읽고 지금 줄을 다시 튼다(ProjectPictures.Rescan).
 //   살피기의 박자와 지금 줄 다시 틀기는 지금의 길과 함께 쓴다(WatchAuthorAssets — SampleBootstrap.Presentation.cs).
 public partial class SampleBootstrap
 {
@@ -190,6 +193,9 @@ public partial class SampleBootstrap
             return false;
 
         _gameFolder = game;
+
+        // 그림은 <프로젝트>/assets 에서 읽는다 — 여기서는 이름만 훑는다(폴더가 없어도 선다 — 그림이 없는 것이다).
+        ProjectPictures.UseFolder(Path.Combine(project, ProjectPictures.AssetsFolderName));
 
         // 기록 파일은 프로젝트 폴더 바로 아래에 둔다 — 이 뒤의 로그가 모두 거기에도 적힌다(PlayerNotices).
         _notices.RecordTo(Path.Combine(project, PlayerNotices.RecordFileName));
@@ -488,7 +494,7 @@ public partial class SampleBootstrap
 
     /// <summary>
     /// 프로젝트 폴더의 살피기 한 박자 — WatchAuthorAssets가 0.5초마다 부른다. 에디터의 재생과 빌드한 플레이어가 함께 쓴다.
-    ///   ① game/을 다시 훑어 바뀐 모션 · 이모지 · 대본을 다시 읽는다(새로 생긴 것 · 없어진 것까지)
+    ///   ① game/을 다시 훑어 바뀐 모션 · 이모지 · 대본을 다시 읽는다(새로 생긴 것 · 없어진 것까지). assets/의 그림도 본다
     ///   ② 진행 JSON이 바뀌었으면 진행을 다시 싣는다
     ///   ③ 툴의 요청 파일이 왔으면 그리로 간다 — 방금 다시 읽은 대본 · 진행으로 간다
     ///   ④ 요청이 없으면: 진행이 바뀌었으면 보던 줄로 돌아가고, 대본 · 모션 · 이모지만 바뀌었으면 지금 줄을 다시 튼다
@@ -497,6 +503,10 @@ public partial class SampleBootstrap
     private void WatchProjectFolder()
     {
         bool reloaded = ReloadChangedProjectFiles();
+
+        // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
+        if (ProjectPictures.Rescan())
+            reloaded = true;
         bool progressionChanged = ReloadChangedProgression();
 
         if (TryFollowRequestFile())
