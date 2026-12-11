@@ -767,6 +767,38 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 
 **하지 않는 것**: 견본에 목소리 넣기 · 느린 배속에서 소리 다루기 · 화면의 소리를 프로젝트로 옮기기 · P6(`claude/계획-유니티-없이-만들기-1211.md`)의 일.
 
+### 7.8 M2b — 세워 보기 (2026-12-11 — 지시서 프로젝트 문서 `claude/지시서-Story-Assets-M2b-1211.md` · Story Assets `docs/PLAN.md` §4.3 · §4.4)
+
+재료 툴(Story Assets)이 인물의 배율 · 자리를 맞추며 무대를 보려고 부르는 일이다. 이 저장소 몫은 B1 · B2 · B3 · B4, Story Assets 몫은 B5.
+
+**지은 것**
+
+| | 지은 것 | 커밋 |
+|---|---|---|
+| B1 | **세워 보기** — 요청 파일의 `stand` · 명령줄 `--stand` · `--background` · `--beside`(§5.1 · §5.3). 요청을 읽고 가르는 일은 유니티를 모르는 셋(`Playback/Stand/` — `PlayerRequestFile` · `StandRequest` · `StandScript`), 세우는 일은 `SampleBootstrap.Request.cs`의 "세워 보기" 구역. 저장하지 않는 미리 보기 회차(`ProgressionLauncher.StartPreviewAsync` · `IsPreview`) — 장면 경계 · 이어하기 지점 · 메뉴의 저장 · 백로그의 갈라지기가 보고 쓰지 않는다 | `3492e969` · `26f4c42a` |
+| B3 | `expressions`를 "툴만 쓰는 칸"으로 — `ProjectCharacters`의 주석 · §5.2의 표 | `fef03b0b` |
+| B4 | 판을 낼 준비 — `bundleVersion` `0.4.0` · 릴리스 노트 `docs/releases/v0.4.0.md` · 견본 README 「세워 보기」. 견본의 `player`는 `"0.3"` 그대로다(견본의 내용이 바뀌지 않았다). 묶기 · 태그 · 릴리스는 소유자가 말할 때 깨끗한 사본에서(§5.4) | 이 절과 함께 |
+
+**짓는 길(제안대로)**: 지시서의 제안 — `cast` · `bg_spawn`으로 된 짧은 대본을 메모리에서 지어 이야기처럼 튼다 — 그대로 갔다. 대본 목록에 한 파일(`(세워 보기)`)로 싣고, 그 에피소드 하나만 든 챕터를 진행 JSON과 같은 길(`ProgressionContentLoader`)로 지어 튼다. 다른 길(재생 단위를 직접 여는 호스트)은 `PresentationRuntime`이 호스트를 하나만 받아 더 컸다.
+
+**지시서와 다르게 간 것**
+
+- 옷 · 표정을 적지 않으면 `cast`의 생략값(`a` · `01`)인데, **그 그림이 없는 인물이면 첫 옷(이름 순) · 첫 표정(번호 순)**을 세운다 — 견본의 인물 일곱은 모두 표정이 `02`부터라 생략값만으로는 늘 "없다"로 끝났다. 적은 것은 그대로 찾고 없으면 알린다.
+- 줄을 넘기면 장면이 끝나 끝 카드(「세워 보기」)가 뜬다 — 그 단추는 챕터 카드 화면으로 간다. 타이틀로는 메뉴의 [타이틀로]. 세워 둔 채로 머무는 길을 따로 짓지 않았다(넘기지 않으면 머문다).
+- 진행 JSON이 바뀌어도 세워 둔 것은 그대로다(보던 줄로 돌아가는 길은 세워 보기의 줄을 새 진행에서 찾지 못한다).
+
+**세션이 한 확인 · 하지 못한 확인**
+
+- 이 세션은 유니티를 돌리지 못한다. 바뀐 어셈블리 둘(`Ked.Presentation.Playback` · `Assembly-CSharp`)은 빌드한 플레이어의 DLL(`Builds/Player/KedPlayer/KedPlayer_Data/Managed`)을 참조해 **컴파일만** 봤다(오류 0 — 에디터 전용 코드는 빠진 채). 시험 `StandRequestTests`(열셋)는 NUnit 사본(.NET)으로 같은 것을 돌렸고, 지은 대본은 플레이어의 `Ked.Presentation.Core.dll`의 `EpisodeScriptReader`로 구워지는 것 · 지은 챕터가 `ProgressionLoader`로 진단 없이 실리는 것을 봤다.
+- **확인 가**(소유자 — 유니티): EditMode 전체 · 무대에 서는 것 · 다시 서는 것 · 곁에 세우기 · 없는 이름 · 이어하기를 덮지 않는 것.
+
+**B2 — 옷마다 배율: 분석과 제안(소유자가 정한다)**
+
+- **닿는 곳**: 무대 — `RoleAnchorTuningDBSO`의 항목에 `variant`(이모지의 표와 같은 꼴) · `ProjectCharacters`가 `outfits.<옷>.scale · offset`을 읽는다 · `SetAnchorCommandCharR`가 옷을 배역 목록(`castRegistry` — `pose`가 이미 적는다)에서 읽는다(그래서 `cast`의 명세는 그대로). **대본 중간의 `pose`**는 지금 그림만 바꾸고 앵커는 그대로다 — 옷마다 키가 다르면 `pose` 뒤에 앵커만 다시 놓아야 한다(자리 · 움직임은 되돌리지 않고). 코어 — `RoleAnchorEntryDto`에 `variant` · `ApplyRoleAnchor`가 (인물, 옷)으로 찾는다(상태가 이미 옷을 든다 — `state.SetVariant`) · `ApplyPose`도 앵커를 다시 접는다 · 등가성 하네스 · `StageReducerTests` · `PlacementBundleTargetTests` · 튜닝을 내보내는 메뉴(`PresentationTuningExporter`). **Story Tools의 코어 사본**은 다시 들여야 같은 답을 낸다(그 저장소의 일). Story Assets는 값 칸을 옷마다 · 「화면 높이에 맞추기」를 옷마다.
+- **크기**: 런타임 · 코어 파일 열 남짓(시험 포함) · Story Tools 다시 들이기 한 번 · Story Assets 칸 하나. `format`은 그대로다(칸을 더할 뿐 — 옛 플레이어는 그 옷을 인물의 값으로 세운다).
+- **제안: 미룬다** — 견본에 옷마다 키가 다른 인물이 없고(일곱 모두 같다), `pose`의 뜻이 바뀌며, Story Tools 다시 들이기까지 따라온다. 옷마다 키가 다른 인물이 실제로 생길 때 한 단계로 짓는다(나중에 더해도 꼴이 깨지지 않는다).
+- **결정**: (소유자의 답을 여기에 적는다)
+
 ## 8. 정할 것
 
 | | 물음 | 제안 |

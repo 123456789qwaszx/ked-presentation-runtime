@@ -61,6 +61,18 @@ sample-project/
 - `{ "story": "dune_bazaar" }`는 그 이야기의 첫 챕터를 처음부터 튼다.
 - 켤 때는 `--line <줄 ID>` · `--story <이야기>`로 같은 일을 한다.
 
+## 세워 보기 (플레이어 0.4부터)
+
+대본의 줄 없이 인물을 배경 앞에 세운다 — 인물의 배율 · 자리(`assets/portraits/<인물>/character.json`)를 맞출 때 쓴다. Story Assets의 「플레이어에 세워 보기」가 이 요청을 쓴다.
+
+```json
+{ "stand": { "character": "maru", "outfit": "a", "expression": "02", "background": "dune_day", "beside": { "character": "dain" } } }
+```
+
+- 옷 · 표정을 적지 않으면 `a` · `01`, 그 그림이 없으면 첫 옷 · 첫 표정이다(「모래 시장」의 인물은 표정이 `02`부터다). `beside`는 곁에 세울 인물 — 키를 견준다.
+- 세워 둔 동안 `character.json`이나 그림을 고쳐 저장하면 다시 선다. 세워 보기는 이어하기 저장을 덮지 않는다.
+- 켤 때는 `--stand maru:a:02 --background dune_day --beside dain`.
+
 ## 예제 — 모래 시장 (`game/story/dune_bazaar`)
 
 실제로 연출을 붙여 본 이야기 한 편을 재구성한 것이다(2026-12-10 — `docs/PLAN_player.md` D11). 글은 새로 썼고, 연출(몸짓 · 카메라 · 컷인 · 덮는 화면)은 붙여 본 그대로이며, 그림은 간단한 도형이다.
