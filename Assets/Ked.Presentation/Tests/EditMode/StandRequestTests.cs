@@ -8,7 +8,7 @@ namespace Ked.Presentation.Tests
     ///
     /// 고정하는 규율:
     ///   · stand가 있으면 그것을 읽는다 — line · story도 함께 돌려주지만 부르는 쪽은 stand를 따른다. 모르는 칸은 넘어간다.
-    ///   · 옷 · 표정이 없으면 cast의 생략값(a · 1)이다. 표정은 글로도 수로도 받는다.
+    ///   · 옷 · 표정이 없으면 cast의 생략값(a · 01)이다 — 그 인물에게 없으면 첫 옷 · 첫 표정이다. 표정은 글로도 수로도 받는다.
     ///   · 인물 · 옷 · 배경은 대소문자를 가리지 않고, 표정 번호는 두 자리로 맞춘다 — 1.png도 01이다(대본과 같은 규칙).
     ///   · 못 맞추면 까닭과 있는 것의 목록을 돌려준다. 대본에 적을 수 없는 이름은 받지 않는다.
     ///   · 지은 대본은 그대로 구워진다(DialogueScriptAsset.FromSource).
@@ -23,6 +23,8 @@ namespace Ked.Presentation.Tests
             "portraits/kai/sit/01.png",
             "portraits/rin/a/01.png",
             "portraits/rin/a/05.png",
+            "portraits/zed/run/07.png",
+            "portraits/zed/run/03.png",
             "backgrounds/field.png",
             "backgrounds/ep1/hall.png",
             "emojis/star.png",
@@ -132,6 +134,21 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
+        public void 생략값의_그림이_없으면_첫_옷_첫_표정을_세운다()
+        {
+            // zed에게는 옷 a도 표정 01도 없다 — 이름 순으로 첫 옷(run), 번호 순으로 첫 표정(03).
+            StandRequest resolved = Resolve(new StandRequest { Figure = new StandFigure { Character = "zed" } });
+
+            Assert.That(resolved.Figure.Describe(), Is.EqualTo("zed · run · 03"));
+
+            // 적은 것은 그대로 본다 — 없으면 고르지 않고 알린다.
+            Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "zed", Outfit = "a" } }),
+                Does.Contain("'a'").And.Contain("run"));
+            Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "zed", Expression = "1" } }),
+                Does.Contain("표정 01").And.Contain("03 · 07"));
+        }
+
+        [Test]
         public void 대소문자를_가리지_않고_표정은_두_자리로_맞춘다()
         {
             StandRequest resolved = Resolve(new StandRequest
@@ -149,7 +166,7 @@ namespace Ked.Presentation.Tests
         public void 없는_인물_옷_표정_배경은_있는_것과_함께_알린다()
         {
             Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "nobody" } }),
-                Does.Contain("'nobody'가 없다").And.Contain("kai · rin"));
+                Does.Contain("'nobody'가 없다").And.Contain("kai · rin · zed"));
 
             Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "kai", Outfit = "run" } }),
                 Does.Contain("'run'").And.Contain("a · sit"));

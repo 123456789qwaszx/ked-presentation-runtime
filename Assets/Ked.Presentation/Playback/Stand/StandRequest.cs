@@ -108,7 +108,7 @@ public sealed class StandRequest
     public const string BackgroundsFolder = "backgrounds";
     public const string PictureExtension = ".png";
 
-    // cast의 생략값 — CommandBridge.Table의 cast와 같다(옷 a · 표정 1).
+    // cast의 생략값 — CommandBridge.Table의 cast와 같다(옷 a · 표정 1). 세워 보기는 그것이 없는 인물이면 첫 옷 · 첫 표정을 세운다(TryResolveFigure).
     public const string DefaultOutfit = "a";
     public const string DefaultExpression = "1";
 
@@ -118,8 +118,8 @@ public sealed class StandRequest
         problem = null;
 
         string character = asked.Character.ToLowerInvariant();
-        string outfit = (asked.Outfit ?? DefaultOutfit).ToLowerInvariant();
-        string expression = PortraitResolver.NormalizeEmotionCode(asked.Expression ?? DefaultExpression);
+        string outfit = asked.Outfit?.ToLowerInvariant();
+        string expression = asked.Expression == null ? null : PortraitResolver.NormalizeEmotionCode(asked.Expression);
 
         if (!IsScriptName(character) || character.Contains("/"))
         {
@@ -127,22 +127,21 @@ public sealed class StandRequest
             return false;
         }
 
-        if (!IsScriptName(outfit) || outfit.Contains("/"))
+        if (outfit != null && (!IsScriptName(outfit) || outfit.Contains("/")))
         {
             problem = $"{who}인물 '{asked.Character}'의 옷 '{asked.Outfit}'는 대본에 적을 수 없는 이름이다.";
             return false;
         }
 
-        if (expression.Length == 0)
+        if (expression != null && expression.Length == 0)
         {
             problem = $"{who}인물 '{asked.Character}'의 표정 '{asked.Expression}'은 번호가 아니다 — 한두 자리 숫자(1 · 01)로 적는다.";
             return false;
         }
 
-        // portraits/<인물>/<옷>/<표정>.png — 그 인물 · 옷의 표정 번호를 모은다(1.png도 01이다 — PortraitResolver와 같다).
+        // portraits/<인물>/<옷>/<표정>.png — 인물 · 옷 · 표정 번호를 모은다(1.png도 01이다 — PortraitResolver와 같다).
         SortedSet<string> characters = new(StringComparer.Ordinal);
-        SortedSet<string> outfits = new(StringComparer.Ordinal);
-        SortedSet<string> expressions = new(StringComparer.Ordinal);
+        Dictionary<string, SortedSet<string>> outfits = new(StringComparer.Ordinal);
 
         foreach (string file in files)
         {
@@ -156,15 +155,13 @@ public sealed class StandRequest
             if (parts[1] != character)
                 continue;
 
-            outfits.Add(parts[2]);
-
-            if (parts[2] != outfit)
-                continue;
+            if (!outfits.TryGetValue(parts[2], out SortedSet<string> codes))
+                outfits[parts[2]] = codes = new SortedSet<string>(StringComparer.Ordinal);
 
             string code = PortraitResolver.NormalizeEmotionCode(parts[3].Substring(0, parts[3].Length - PictureExtension.Length));
 
             if (code.Length > 0)
-                expressions.Add(code);
+                codes.Add(code);
         }
 
         if (!characters.Contains(character))
@@ -173,15 +170,22 @@ public sealed class StandRequest
             return false;
         }
 
-        if (!outfits.Contains(outfit))
+        // 옷을 적지 않았으면 cast의 생략값(a), 그 인물에게 a가 없으면 이름 순으로 첫 옷.
+        outfit ??= outfits.ContainsKey(DefaultOutfit) ? DefaultOutfit : First(outfits.Keys);
+
+        if (!outfits.TryGetValue(outfit, out SortedSet<string> expressions))
         {
-            problem = $"{who}인물 '{asked.Character}'에게 옷 '{asked.Outfit ?? DefaultOutfit}'의 그림이 없다." + Listing("있는 옷", outfits);
+            problem = $"{who}인물 '{asked.Character}'에게 옷 '{asked.Outfit}'의 그림이 없다." + Listing("있는 옷", new SortedSet<string>(outfits.Keys, StringComparer.Ordinal));
             return false;
         }
 
-        if (!expressions.Contains(expression))
+        // 표정을 적지 않았으면 cast의 생략값(01), 그 옷에 01이 없으면 번호 순으로 첫 표정 — 툴이 "아무 표정이나 세워 보라"고 할 때다.
+        string defaultExpression = PortraitResolver.NormalizeEmotionCode(DefaultExpression);
+        expression ??= expressions.Contains(defaultExpression) ? defaultExpression : First(expressions);
+
+        if (expression == null || !expressions.Contains(expression))
         {
-            problem = $"{who}인물 '{asked.Character}'의 옷 '{outfit}'에 표정 {expression}의 그림이 없다." + Listing("있는 표정", expressions);
+            problem = $"{who}인물 '{asked.Character}'의 옷 '{outfit}'에 표정 {expression ?? "(번호)"}의 그림이 없다." + Listing("있는 표정", expressions);
             return false;
         }
 
@@ -203,6 +207,19 @@ public sealed class StandRequest
         }
 
         return true;
+    }
+
+    private static string First(IEnumerable<string> names)
+    {
+        string first = null;
+
+        foreach (string name in names)
+        {
+            if (first == null || string.CompareOrdinal(name, first) < 0)
+                first = name;
+        }
+
+        return first;
     }
 
     private static string Listing(string label, SortedSet<string> names)
@@ -253,7 +270,7 @@ public sealed class StandRequest
     }
 }
 
-/// <summary>세워 볼 인물 하나 — 인물 · 옷 · 표정. 옷 · 표정이 null이면 cast의 생략값(a · 1)이다.</summary>
+/// <summary>세워 볼 인물 하나 — 인물 · 옷 · 표정. 옷 · 표정이 null이면 맞출 때 정한다(cast의 생략값 a · 01, 없으면 첫 옷 · 첫 표정).</summary>
 public sealed class StandFigure
 {
     public string Character;
@@ -292,6 +309,5 @@ public sealed class StandFigure
         return true;
     }
 
-    public string Describe() =>
-        $"{Character} · {Outfit ?? StandRequest.DefaultOutfit} · {Expression ?? StandRequest.DefaultExpression}";
+    public string Describe() => $"{Character} · {Outfit ?? "-"} · {Expression ?? "-"}";
 }

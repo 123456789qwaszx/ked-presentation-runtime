@@ -15,7 +15,7 @@ using Newtonsoft.Json.Linq;
 /// </code>
 ///
 ///   모르는 칸은 넘어간다(툴의 새 판이 칸을 더해도 옛 플레이어가 깨지지 않는다).
-///   stand의 outfit · expression · background · beside는 없어도 된다(cast의 생략값 · 빈 배경 · 혼자).
+///   stand의 outfit · expression · background · beside는 없어도 된다(cast의 생략값 a · 01 — 없으면 첫 옷 · 첫 표정 · 빈 배경 · 혼자).
 ///   표정은 글("01")로도 수(1)로도 받는다.
 /// 이 파일은 유니티를 모른다 — EditMode 시험이 본다(StandRequestTests).
 /// </summary>

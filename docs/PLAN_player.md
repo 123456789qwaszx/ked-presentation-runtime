@@ -274,7 +274,7 @@ KedPlayer.exe --project <프로젝트 폴더> --stand <인물>[:<옷>[:<표정>]
 | 칸 | 뜻 | 없으면 |
 |---|---|---|
 | `stand.character` | 세울 인물 — `assets/portraits/<인물>/` | (꼭 있다) |
-| `stand.outfit` · `stand.expression` | 옷 · 표정 번호. 표정은 글(`"01"`)로도 수(`1`)로도 받는다 | `cast`의 생략값 — 옷 `a` · 표정 `1` |
+| `stand.outfit` · `stand.expression` | 옷 · 표정 번호. 표정은 글(`"01"`)로도 수(`1`)로도 받는다 | `cast`의 생략값 — 옷 `a` · 표정 `01`. **그 그림이 없는 인물이면 첫 옷(이름 순) · 첫 표정(번호 순)** — 견본의 인물은 모두 표정이 `02`부터다 |
 | `stand.background` | 배경의 키 — `assets/backgrounds/<키>.png`(하위 폴더도 키의 일부) | 빈 배경 |
 | `stand.beside` | 곁에 세울 인물 — 키를 견준다. 칸은 `character` · `outfit` · `expression` | 혼자 |
 
