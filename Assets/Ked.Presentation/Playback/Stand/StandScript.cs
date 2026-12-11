@@ -12,11 +12,17 @@ using System.Text;
 ///   &lt;&lt;at start slot stand stage00 mid&gt;&gt;
 ///   &lt;&lt;at start cast stand maru a 01&gt;&gt;
 ///   &lt;&lt;at start place stand -6u 0u 0fr&gt;&gt;                    곁에 세울 인물이 없으면 0u(가운데)
+///   &lt;&lt;at start fade_in stand 0fr&gt;&gt;
 ///   &lt;&lt;at start slot stand_beside stage00 mid&gt;&gt;              곁에 세울 인물이 있을 때만
 ///   &lt;&lt;at start cast stand_beside dain a 01&gt;&gt;
 ///   &lt;&lt;at start place stand_beside 6u 0u 0fr&gt;&gt;
+///   &lt;&lt;at start fade_in stand_beside 0fr&gt;&gt;
 ///   세워 보기 · maru · a · 01 · 곁에 dain · a · 01 #caption #line:ked_stand
 ///   ===
+///
+/// 인물은 fade_in으로 드러낸다 — 슬롯의 초상(CharacterPortraitSprite_Root)은 알파 0으로 태어난다(리그 프리팹 · 스키마).
+/// 보통의 대본이 fade_in으로 들이는 것과 같다. 다시 세울 때도 slot이 새 리그를 지으므로 대본마다 이 줄이 있어야 보인다.
+/// 프리팹의 알파는 바꾸지 않는다 — 바꾸면 모든 대본에서 인물이 fade_in 앞에 한 번 번쩍 보인다.
 ///
 /// 줄은 대사창 없는 꼴(#caption)이다 — 인물을 가리지 않는다. 넘기면 장면이 끝난다(끝 카드).
 /// 이름은 TryResolve가 대본에 적을 수 있는 것만 들인다 — 여기서는 다시 보지 않는다.
@@ -75,6 +81,7 @@ public static class StandScript
         Command(yarn, $"slot {slot} stage00 mid");
         Command(yarn, $"cast {slot} {figure.Character} {figure.Outfit} {figure.Expression}");
         Command(yarn, $"place {slot} {x} 0u 0fr");
+        Command(yarn, $"fade_in {slot} 0fr");
     }
 
     private static void Command(StringBuilder yarn, string command) =>

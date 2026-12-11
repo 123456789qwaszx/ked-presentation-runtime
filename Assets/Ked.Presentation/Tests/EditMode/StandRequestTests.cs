@@ -233,6 +233,30 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
+        public void 인물은_드러낸_채로_선다()
+        {
+            // 슬롯의 초상(CharacterPortraitSprite_Root)은 알파 0으로 태어난다 — fade_in이 없으면 배경만 보인다(플레이어 0.5.0의 알려진 문제).
+            // slot은 다시 세울 때도 새 리그를 지으므로 fade_in은 그 슬롯의 slot보다 뒤에 있어야 한다.
+            string alone = StandScript.Build(Resolve(new StandRequest { Figure = new StandFigure { Character = "kai" } }));
+
+            Assert.That(alone, Does.Contain("<<at start fade_in stand 0fr>>"));
+            Assert.That(alone.IndexOf("<<at start fade_in stand 0fr>>", System.StringComparison.Ordinal),
+                Is.GreaterThan(alone.IndexOf("<<at start slot stand stage00 mid>>", System.StringComparison.Ordinal)));
+
+            string pair = StandScript.Build(Resolve(new StandRequest
+            {
+                Figure = new StandFigure { Character = "kai" },
+                Beside = new StandFigure { Character = "rin" },
+                Background = "field",
+            }));
+
+            Assert.That(pair, Does.Contain("<<at start fade_in stand 0fr>>"));
+            Assert.That(pair, Does.Contain("<<at start fade_in stand_beside 0fr>>"));
+            Assert.That(pair.IndexOf("<<at start fade_in stand_beside 0fr>>", System.StringComparison.Ordinal),
+                Is.GreaterThan(pair.IndexOf("<<at start slot stand_beside stage00 mid>>", System.StringComparison.Ordinal)));
+        }
+
+        [Test]
         public void 지은_대본은_그대로_구워진다()
         {
             string yarn = StandScript.Build(Resolve(new StandRequest
