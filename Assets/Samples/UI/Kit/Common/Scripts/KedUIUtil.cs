@@ -145,6 +145,22 @@ namespace Ked.Samples.UI
         }
 
         // 두 자리 슬롯 번호("01").
+        // root 아래(꺼진 것까지)에서 이름이 name인 첫 자식의 T. 없으면 null.
+        // 명세가 그 수만큼만 짓는 칸(인물마다의 카드 · 줄 — 0개일 수도 있다)은 Refs에 두지 않고 이것으로 찾는다.
+        public static T FindChild<T>(Component root, string name) where T : Component
+        {
+            if (root == null)
+                return null;
+
+            foreach (Transform t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == name)
+                    return t.GetComponent<T>();
+            }
+
+            return null;
+        }
+
         public static string TwoDigits(int number) => number.ToString("00");
 
         // UI 글자 표(Localizer)에서 읽는다. 표가 아직 없으면 키를 그대로 — 빠진 글자가 화면에서 바로 보이게.

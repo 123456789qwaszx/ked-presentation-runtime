@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +9,8 @@ namespace Ked.Samples.UI
     /// <summary>
     /// 07 설정 · 음량 탭. UIPF Page(SettingsPanel의 PageRoot 아래). 값은 0–100으로 보이고 0–1로 넘긴다.
     /// 음성 줄 아래에 캐릭터별 음성(음량 · 켜기/끄기)을 펼친다. 인물과 id는 빌드 명세의 고정 내용이라 프리팹에 들어 있다.
+    /// 줄은 명세의 인물 수만큼(0 ~ CharacterCount)만 있다 — 줄 안의 칸은 Refs가 아니라 이름(<c>CharacterSlider_0</c> …)으로 찾는다.
+    /// 인물이 없으면 「캐릭터별」 단추와 목록을 숨긴다.
     /// </summary>
     [UIViewKey("Ked.AudioSettingsPage")]
     public sealed class AudioSettingsPage : UIPage<AudioSettingsPage.Refs>
@@ -43,21 +46,6 @@ namespace Ked.Samples.UI
             CharactersToggleLabel,
             CharactersToggleArrow,
             CharacterVoices,
-            CharacterRowBody_0,
-            CharacterName_0,
-            CharacterSlider_0,
-            CharacterValue_0,
-            CharacterVoice_0,
-            CharacterRowBody_1,
-            CharacterName_1,
-            CharacterSlider_1,
-            CharacterValue_1,
-            CharacterVoice_1,
-            CharacterRowBody_2,
-            CharacterName_2,
-            CharacterSlider_2,
-            CharacterValue_2,
-            CharacterVoice_2,
 
             MuteLabel,
             MuteToggle,
@@ -91,11 +79,6 @@ namespace Ked.Samples.UI
 
         // 접으면 음소거 줄이 올라가는 거리(시안 px). 명세가 넣는다.
         [SerializeField] private float collapsedShift;
-
-        private static readonly Refs[] BodyRefs = { Refs.CharacterRowBody_0, Refs.CharacterRowBody_1, Refs.CharacterRowBody_2 };
-        private static readonly Refs[] SliderRefs = { Refs.CharacterSlider_0, Refs.CharacterSlider_1, Refs.CharacterSlider_2 };
-        private static readonly Refs[] ValueRefs = { Refs.CharacterValue_0, Refs.CharacterValue_1, Refs.CharacterValue_2 };
-        private static readonly Refs[] VoiceRefs = { Refs.CharacterVoice_0, Refs.CharacterVoice_1, Refs.CharacterVoice_2 };
 
         private readonly KedSliderField[] _fields = new KedSliderField[4];
         private readonly KedSliderField[] _characterFields = new KedSliderField[CharacterCount];
@@ -134,18 +117,18 @@ namespace Ked.Samples.UI
                 string id = characterIds[i];
 
                 _characterFields[i] = new KedSliderField(
-                    View.Component<Slider>(SliderRefs[i]),
-                    View.Text(ValueRefs[i]),
+                    KedUIUtil.FindChild<Slider>(this, "CharacterSlider_" + i),
+                    KedUIUtil.FindChild<TMP_Text>(this, "CharacterValue_" + i),
                     0f, 100f, wholeNumbers: true,
                     format: v => v.ToString("0"),
                     changed: v => CharacterVolumeChanged?.Invoke(id, v / 100f));
 
-                _characterSwitches[i] = View.Component<KedToggleSwitch>(VoiceRefs[i]);
-                Toggle voice = View.Component<Toggle>(VoiceRefs[i]);
+                _characterSwitches[i] = KedUIUtil.FindChild<KedToggleSwitch>(this, "CharacterVoice_" + i);
+                Toggle voice = KedUIUtil.FindChild<Toggle>(this, "CharacterVoice_" + i);
                 if (voice != null)
                     voice.onValueChanged.AddListener(on => CharacterVoiceToggled?.Invoke(id, on));
 
-                _characterBodies[i] = View.Component<CanvasGroup>(BodyRefs[i]);
+                _characterBodies[i] = KedUIUtil.FindChild<CanvasGroup>(this, "CharacterRowBody_" + i);
             }
 
             _mute = View.Component<KedToggleSwitch>(Refs.MuteToggle);
@@ -191,6 +174,11 @@ namespace Ked.Samples.UI
         // 접으면 목록을 숨기고 음소거 줄을 그 자리로 올린다.
         private void ShowCharacters(bool expanded)
         {
+            // 인물이 없으면 펼칠 것이 없다 — 단추도 숨기고 접힌 자리에 둔다.
+            bool any = characterIds.Length > 0;
+            KedUIUtil.SetActive(View.Rect(Refs.CharactersToggle), any);
+            expanded &= any;
+
             KedUIUtil.SetActive(View.Rect(Refs.CharacterVoices), expanded);
             KedUIUtil.SetText(View.Text(Refs.CharactersToggleArrow), expanded ? "▲" : "▼");
 

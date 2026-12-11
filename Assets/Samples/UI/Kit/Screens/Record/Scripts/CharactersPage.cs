@@ -8,6 +8,7 @@ namespace Ked.Samples.UI
     /// <summary>
     /// 기록 · 캐릭터 탭. 인물 카드 셋(그림 · 이름 · 소개)과 인물마다 음성 켜기/끄기.
     /// 인물 내용과 id는 빌드 명세의 고정 내용이라 프리팹에 들어 있다. 켜기/끄기는 설정 › 음량의 캐릭터별 음성과 같은 값이다.
+    /// 카드는 명세의 인물 수만큼(0 ~ CardCount)만 있다 — 카드 안의 칸은 Refs가 아니라 이름(<c>CharacterVoice_0</c> …)으로 찾는다.
     /// </summary>
     [UIViewKey("Ked.CharactersPage")]
     public sealed class CharactersPage : UIPage<CharactersPage.Refs>
@@ -16,15 +17,6 @@ namespace Ked.Samples.UI
 
         public enum Refs
         {
-            CharacterCard_0,
-            CharacterVoiceLabel_0,
-            CharacterVoice_0,
-            CharacterCard_1,
-            CharacterVoiceLabel_1,
-            CharacterVoice_1,
-            CharacterCard_2,
-            CharacterVoiceLabel_2,
-            CharacterVoice_2,
             CharactersHint,
         }
 
@@ -39,8 +31,6 @@ namespace Ked.Samples.UI
         // 카드 순서의 인물 id. 명세가 넣는다.
         [SerializeField] private string[] characterIds = Array.Empty<string>();
 
-        private static readonly Refs[] VoiceRefs = { Refs.CharacterVoice_0, Refs.CharacterVoice_1, Refs.CharacterVoice_2 };
-
         private readonly KedToggleSwitch[] _switches = new KedToggleSwitch[CardCount];
 
         public IReadOnlyList<string> CharacterIds => characterIds;
@@ -51,8 +41,8 @@ namespace Ked.Samples.UI
             {
                 string id = characterIds[i];
 
-                _switches[i] = View.Component<KedToggleSwitch>(VoiceRefs[i]);
-                Toggle toggle = View.Component<Toggle>(VoiceRefs[i]);
+                _switches[i] = KedUIUtil.FindChild<KedToggleSwitch>(this, "CharacterVoice_" + i);
+                Toggle toggle = KedUIUtil.FindChild<Toggle>(this, "CharacterVoice_" + i);
                 if (toggle != null)
                     toggle.onValueChanged.AddListener(on => VoiceToggled?.Invoke(id, on));
             }
@@ -67,6 +57,6 @@ namespace Ked.Samples.UI
             }
         }
 
-        public Selectable FirstSelectable => View.Component<Toggle>(Refs.CharacterVoice_0);
+        public Selectable FirstSelectable => KedUIUtil.FindChild<Toggle>(this, "CharacterVoice_0");
     }
 }
