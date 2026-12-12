@@ -124,7 +124,7 @@ public static class StageStateCapture
                 ? StageState.NodeKeyOf(slotKey, def.Parent.Value.ToString())
                 : rootKey;
 
-            state.Nodes.Add(key, parentKey, CaptureNode(rect));
+            state.Nodes.Add(key, parentKey, NodeTargetWriter.Capture(rect));
             CaptureAlpha(state, key, rect);
         }
     }
@@ -140,18 +140,6 @@ public static class StageStateCapture
             pivot: rect.pivot.ToCore(),
             sizeDelta: rect.sizeDelta.ToCore(),
             localScale: Vector3.one.ToCore(),
-            localEulerAngles: rect.localEulerAngles.ToCore());
-    }
-
-    private static RectNodeState CaptureNode(RectTransform rect)
-    {
-        return new RectNodeState(
-            anchoredPosition: rect.anchoredPosition.ToCore(),
-            anchorMin: rect.anchorMin.ToCore(),
-            anchorMax: rect.anchorMax.ToCore(),
-            pivot: rect.pivot.ToCore(),
-            sizeDelta: rect.sizeDelta.ToCore(),
-            localScale: rect.localScale.ToCore(),
             localEulerAngles: rect.localEulerAngles.ToCore());
     }
 
