@@ -1,6 +1,5 @@
 using System;
 using System.Threading;
-using TMPro;
 using UnityEngine;
 
 // 자동 진행 — 글이 다 보이면 대기 시간을 재고 다음 줄로 넘긴다. 타자기가 글을 보이는 동안 부르는 쪽 하나다(ILineRevealHandler).
@@ -26,14 +25,13 @@ public sealed class AutoAdvanceScheduler : MonoBehaviour, ILineRevealHandler
         Disarm();
     }
 
-    public void OnLineDisplayBegin(string text, TMP_Text view)
+    public void OnLineDisplayBegin()
     {
         Disarm();
     }
 
     public Awaitable OnCharacterWillAppear(
         int currentCharacterIndex,
-        string text,
         CancellationToken cancellationToken)
     {
         return AwaitableTasks.Completed;

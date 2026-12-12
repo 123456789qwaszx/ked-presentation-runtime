@@ -72,7 +72,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     // hurryToken — 첫 클릭. 남은 글을 줄 끝까지 빠르게 찍는다(그때 onHurryStarted를 한 번 부른다).
     // hardCancelToken — 이 줄의 표시가 무효가 됐다. 남은 글을 보이지 않고 바로 멈춘다.
     public async Awaitable RunTypewriter(
-        string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
         Action onHurryStarted)
@@ -108,7 +107,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
         try
         {
-            InvokeHandlers(h => h.OnLineDisplayBegin(text, _typewriterText));
+            InvokeHandlers(h => h.OnLineDisplayBegin());
 
             TMP_TextInfo textInfo = _typewriterText.textInfo;
             totalLineCharacterCount = textInfo.characterCount;
@@ -155,7 +154,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         try
                         {
                             await RevealHandlers[i]
-                                .OnCharacterWillAppear(plainIndex, text, hardCancelToken);
+                                .OnCharacterWillAppear(plainIndex, hardCancelToken);
                         }
                         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
                         {
@@ -226,7 +225,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             if (hardCancelToken.IsCancellationRequested)
                 return;
 
-            RevealAllAndComplete(text, totalLineCharacterCount, myRunId);
+            RevealAllAndComplete(totalLineCharacterCount, myRunId);
         }
         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
         {
@@ -264,7 +263,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     }
 
     private void RevealAllAndComplete(
-        string text,
         int count,
         int runId)
     {

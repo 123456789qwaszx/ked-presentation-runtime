@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Threading;
 using Ked.Presentation.Core;
-using TMPro;
 using UnityEngine;
 
 /// <summary>
@@ -336,13 +335,12 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // ILineRevealHandler
     // ----------------------------------------------------------------
 
-    void ILineRevealHandler.OnLineDisplayBegin(string text, TMP_Text view)
+    void ILineRevealHandler.OnLineDisplayBegin()
     {
     }
 
     Awaitable ILineRevealHandler.OnCharacterWillAppear(
         int currentCharacterIndex,
-        string text,
         CancellationToken cancellationToken)
     {
         // 현재 글자 위치에 도달한 앵커가 없으면 기다릴 필요가 없다.

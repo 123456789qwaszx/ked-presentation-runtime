@@ -158,7 +158,6 @@ public sealed class LinePresentationFlow
             {
                 await _typewriter
                     .RunTypewriter(
-                        ctx.Text,
                         ctx.Token.HurryUpToken,
                         ctx.Token.NextContentToken,
                         _lineHurrySpeed.Enter)
