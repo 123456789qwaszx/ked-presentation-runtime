@@ -2,38 +2,26 @@ using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-// "트윈이 다 끝났다면 어디에 있을 것인가"의 예약 장부 — 코어 PlacementTargetLedger의 어댑터.
+// Unity에서 실행 중인 트윈 애니메이션의 현재 위치와,
+// 앞으로 모든 트윈이 끝났을 때 도달할 위치를 분리해서 계산할 수 있도록 해주는 어댑터
 //
-// 라이브 체인을 값으로 떠서 예약을 입히고
-// RectChainMath로 직접 계산.
-//
-// 이제 하는 일은 유니티 경계뿐이다:
-// - RectTransform → 논리 키 대응 (참조 기반. 이름은 읽기 좋으라고 쓴다)
-// - 라이브 체인 캡처 (+ 샷이 움직이는 무대 노드는 중립값으로 치환)
-// - stopRoot 로컬 ↔ 월드 변환
-//
-// 게시는 NodeTarget으로만 받는다 — 클레임-트윈 커맨드는 Reserve로(확정 때 저절로 풀린다),
-// 자기 수명을 직접 도는 MotionCommandCharR은 Publish · Clear로.
-
-// stopRoot는 측정 대상 leaf의 상위 RectTransform 중, Core가 변환 체인을 계산할 범위를 끊는 경계
-// 실질적으로 stopRoot의 로컬 좌표계 = Core가 말하는 rig space
-// stopRoot 위로는 유니티의 UI같이 Core가 알 필요 없는 값.
+// 해결하고자 하는 문제:
+// 1. Unity의 Transform은 현재 실행 중인 상태를 보여줌.
+// 2. 다른 연출 시스템은 모든 트윈이 끝난 뒤의 상태를 알아야 함.
+// 3. 현재 상태만 읽으면 트윈 진행도에 따라 계산 결과가 달라짐.
 public sealed class CharacterPlacementTargetLedger : ICommitRelease
 {
     private readonly PlacementTargetLedger _core = new();
 
-    // 참조 → 키. 장부는 리그마다 하나이고 리그 노드 이름은 스키마가 정하므로 키는 리그 안에서 유일하다.
+    // RectTransform 참조 -> 리그 내 논리 키
+    // 노드 이름의 유일성은 스키마가 보장함.
     private readonly Dictionary<RectTransform, string> _keyByRect = new();
 
     private readonly List<RectTransform> _scratchRects = new(48);
     private readonly List<RectNodeState> _scratchChain = new(48);
 
-    // ── 게시 ─────────────────────────────────────────────────────────
-
     /// <summary>
-    /// 목표 계산 출력을 그대로 예약으로 받는다. 키는 타깃의 NodeKey가 아니라 참조에서 정한다 —
-    /// 호스트에서 노드의 정체는 참조이고 NodeKey는 진단용 이름이다(target-boundary.md).
-    /// 장부 대상이 아닌 종류(SizeDelta · CanvasAlpha)는 코어가 거부한다.
+    /// 노드의 목표 상태를 장부에 예약.
     /// </summary>
     public void Publish(RectTransform node, in NodeTarget target)
     {
@@ -47,9 +35,7 @@ public sealed class CharacterPlacementTargetLedger : ICommitRelease
     }
 
     /// <summary>
-    /// 클레임-트윈 커맨드의 게시. 예약을 걸고, 확정할 때 풀리도록 releases에 등록한다.
-    /// 커맨드는 이것 하나만 부른다 — 게시와 해제를 따로 챙길 일이 없다.
-    /// 값을 돌려주지 않는다 — 장부는 기록만 하고, 트윈 종점은 커맨드가 타깃에서 직접 읽는다.
+    /// ClaimTweenCommandBase의 목표 상태를 예약하고, Commit 시 해제하도록 등록.
     /// </summary>
     public void Reserve(RectTransform node, in NodeTarget target, CommitReleases releases)
     {

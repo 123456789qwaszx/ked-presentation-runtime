@@ -48,6 +48,8 @@ namespace Ked.Presentation.Core
         /// <summary>
         /// 목표 계산 출력을 그대로 예약으로 받는다 — 타깃이 흐르는 세 갈래 중 하나.
         /// 트윈 종점·상태 폴드와 같은 값을 보게 하는 것이 요점이다.
+        /// 노드 키는 RectTransform 참조로부터 결정됨.
+        /// 장부가 지원하지 않는 타깃 종류(SizeDelta와 CanvasAlpha)는 거부.
         /// </summary>
         public void Publish(in NodeTarget target)
         {
