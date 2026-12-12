@@ -124,7 +124,7 @@ public static class StageStateCapture
                 ? StageState.NodeKeyOf(slotKey, def.Parent.Value.ToString())
                 : rootKey;
 
-            state.Nodes.Add(key, parentKey, NodeTargetWriter.Capture(rect));
+            state.Nodes.Add(key, parentKey, rect.ToCoreState());
             CaptureAlpha(state, key, rect);
         }
     }

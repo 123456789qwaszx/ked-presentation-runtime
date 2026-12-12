@@ -4,26 +4,13 @@ using UnityEngine;
 
 public static class NodeTargetWriter
 {
-    // NodeTarget의 상태를 코어 값으로 읽음.
-    public static RectNodeState Capture(RectTransform rect)
-    {
-        return new RectNodeState(
-            anchoredPosition: rect.anchoredPosition.ToCore(),
-            anchorMin: rect.anchorMin.ToCore(),
-            anchorMax: rect.anchorMax.ToCore(),
-            pivot: rect.pivot.ToCore(),
-            sizeDelta: rect.sizeDelta.ToCore(),
-            localScale: rect.localScale.ToCore(),
-            localEulerAngles: rect.localEulerAngles.ToCore());
-    }
-
     // NodeTarget의 상태를 타겟(Unity.RectTransform)에 적용.
     public static void Write(RectTransform rect, in NodeTarget target)
     {
         if (!IsWritable(target.Kind))
             throw new ArgumentException($"확정 쓰기 대상이 아닌 타깃 종류: {target.Kind}", nameof(target));
 
-        RectNodeState settled = target.ApplyTo(Capture(rect));
+        RectNodeState settled = target.ApplyTo(rect.ToCoreState());
 
         switch (target.Kind)
         {

@@ -143,7 +143,7 @@ public sealed class CharacterPlacementTargetLedger : ICommitRelease
         for (int i = _scratchRects.Count - 1; i >= 0; i--)
         {
             RectTransform rect = _scratchRects[i];
-            RectNodeState live = NodeTargetWriter.Capture(rect);
+            RectNodeState live = rect.ToCoreState();
 
             // 소유를 차례로 묻는다: 장부(리그 노드 — 트윈 끝값) → 샷(무대 노드 — 중립값) → 아무도 아니면 라이브.
             // 한 노드를 둘이 소유하는 상태는 없다 — 장부는 리그 노드만, 샷은 무대 노드만 안다. 겹치면 구조가 깨진 것이라 예외.

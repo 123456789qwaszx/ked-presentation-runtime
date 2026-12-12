@@ -49,9 +49,9 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void Capture_ReadsEveryAxis()
+        public void ToCoreState_ReadsEveryAxis()
         {
-            RectNodeState state = NodeTargetWriter.Capture(_rect);
+            RectNodeState state = _rect.ToCoreState();
 
             AssertVec2(new Vec2(3f, 4f), state.AnchoredPosition);
             AssertVec2(new Vec2(0.2f, 0.1f), state.AnchorMin);
@@ -86,24 +86,24 @@ namespace Ked.Presentation.Tests.UnityParity
         [TestCase(NodeTargetKind.CanvasAlpha)]
         public void NotLedgerKind_IsRejectedAndWritesNothing(NodeTargetKind kind)
         {
-            RectNodeState before = NodeTargetWriter.Capture(_rect);
+            RectNodeState before = _rect.ToCoreState();
 
             NodeTarget target = kind == NodeTargetKind.SizeDelta
                 ? NodeTarget.SizeDelta(_rect.name, new Vec2(1f, 1f))
                 : NodeTarget.CanvasAlpha(_rect.name, 0f);
 
             Assert.Throws<ArgumentException>(() => NodeTargetWriter.Write(_rect, target));
-            AssertState(before, NodeTargetWriter.Capture(_rect));
+            AssertState(before, _rect.ToCoreState());
         }
 
         // 쓴 뒤 다시 읽은 상태 전체가 ApplyTo(쓰기 전 상태)와 같다 — 그 축은 타깃대로, 나머지 축은 그대로.
         private void AssertWriteMatchesApplyTo(in NodeTarget target)
         {
-            RectNodeState expected = target.ApplyTo(NodeTargetWriter.Capture(_rect));
+            RectNodeState expected = target.ApplyTo(_rect.ToCoreState());
 
             NodeTargetWriter.Write(_rect, target);
 
-            AssertState(expected, NodeTargetWriter.Capture(_rect));
+            AssertState(expected, _rect.ToCoreState());
         }
 
         private static void AssertState(in RectNodeState expected, in RectNodeState actual)
