@@ -2,73 +2,76 @@ using System.Collections.Generic;
 using Ked.Presentation.Core;
 using UnityEngine;
 
-// 보이스는 줄 소속 이벤트다 — 새 줄에 들어오면 앞 줄의 보이스를 짧게 줄이며 끝낸다.
-// 서두르기·선택지는 줄 진입이 아니라 끊지 않는다. 새 줄의 보이스는 그 뒤 start의 명령에서 나온다.
 public sealed class LineVoiceController
 {
     private const float LineEndFadeSeconds = 0.06f;
-
+    private const string VoiceCommand = "voice";
+    private const string StopVoiceCommand = "stop_voice";
+    
     private readonly VoicePlayer _voice;
-
+    
     private AudioClip _replayClip;
-
+    
     public LineVoiceController(VoicePlayer voice)
     {
         _voice = voice;
     }
 
-    // 앞 줄 보이스는 줄 진입 때 끝나므로, 표시가 끝난 뒤 흐르는 보이스는 이 줄 것이다.
+    // 현재 보이스가 재생 중인가.
     public bool IsPlaying => _voice != null && _voice.IsPlaying;
 
-    // 백로그에서 다시 튼 보이스가 아직 흐르는가. 끝나거나, 멈추거나, 다른 보이스가 덮거나, 줄이 바뀌면 false.
+    // 백로그에서 다시 재생한 보이스가 아직 유효한가.
     public bool IsReplaying =>
-        _replayClip != null && IsPlaying && _voice.CurrentClip == _replayClip;
-
+        _replayClip != null 
+        && IsPlaying 
+        && _voice.CurrentClip == _replayClip;
+    
+    // 새 줄에 진입하면 이전 줄의 보이스를 끝낸다.
     public void EndPreviousLine()
     {
         _replayClip = null;
         _voice?.FadeOut(LineEndFadeSeconds);
     }
 
-    // 줄의 보이스 = 그 줄의 start에서 실행할 마지막 voice(<<at start voice 키>>). 뒤에 stop_voice가 있으면 없다.
-    // 다른 앵커의 voice는 줄의 보이스가 아니다 — 줄 가운데서 트는 소리다.
+    // Start 앵커의 명령을 순서대로 해석해 줄의 최종 보이스를 결정한다.
     public static string FindLineVoiceKey(IReadOnlyList<LineAnchor> anchors)
     {
-        string key = null;
-
         if (anchors == null)
             return null;
 
-        for (int a = 0; a < anchors.Count; a++)
+        string key = null;
+
+        foreach (LineAnchor anchor in anchors)
         {
-            if (anchors[a].Kind != LineAnchorKind.Start)
+            if (anchor.Kind != LineAnchorKind.Start)
                 continue;
 
-            // start 앵커의 명령 — 쓴 순서(AR2).
-            foreach (AtCommand at in anchors[a].Commands)
+            foreach (AtCommand at in anchor.Commands)
             {
                 StageCommand command = at.Command;
 
-                if (command.Name == VoiceCommand)
-                    key = command.Arg(0);
-                else if (command.Name == StopVoiceCommand)
-                    key = null;
+                switch (command.Name)
+                {
+                    case VoiceCommand:
+                        key = command.Arg(0);
+                        break;
+
+                    case StopVoiceCommand:
+                        key = null;
+                        break;
+                }
             }
         }
 
         return string.IsNullOrWhiteSpace(key) ? null : key;
     }
 
-    private const string VoiceCommand = "voice";
-    private const string StopVoiceCommand = "stop_voice";
-
-    // 백로그 다시 듣기. 같은 채널이라 지금 흐르는 보이스를 덮는다.
+    // 백로그의 보이스를 다시 재생한다. 기존 보이스를 덮어쓴다.
     public bool Replay(string voiceKey)
     {
         if (string.IsNullOrWhiteSpace(voiceKey))
             return false;
 
-        // 프로젝트의 assets/에서 읽는다(ProjectSounds) — 없으면 ProjectSounds가 알린다.
         AudioClip clip = ProjectSounds.Resolve(voiceKey);
 
         if (clip == null)
@@ -76,9 +79,11 @@ public sealed class LineVoiceController
 
         _voice.Play(clip);
         _replayClip = clip;
+
         return true;
     }
 
+    // 다시 듣기를 중단한다.
     public void StopReplay()
     {
         if (IsReplaying)

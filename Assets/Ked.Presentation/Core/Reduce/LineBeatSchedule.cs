@@ -34,7 +34,6 @@ namespace Ked.Presentation.Core
 
     public enum LineAnchorKind
     {
-        
         Pre = 0,   // 앞 앵커 - 첫 글자 앞의 표지. 대사창이 열리기 전에 열린다.
         Start = 1, //표지 없이 항상 있다 - 대사창이 열리며.
         Text = 2,  // 글 안, 글 끝의 표지 - 타자기가 그 글자에 닿을 때.
