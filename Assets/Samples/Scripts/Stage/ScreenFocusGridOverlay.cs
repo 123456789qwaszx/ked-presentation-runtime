@@ -11,7 +11,6 @@ using UnityEngine;
 // 금의 자리는 무대의 크기에서 센다(폭 1920이든 2340이든). 1u의 px는 파서와 같은 것이다(UnitToken.DefaultReferenceStageWidth).
 // 이름 있는 지점은 코어 ScreenPointRatios를 부른다 — 비율 · 이름의 사본을 두지 않는다.
 //
-// 인물마다의 자리 · 초점 · 겨눔은 CharacterFocusDebugView가 그린다(F2).
 // 개발용 — 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에 들어가지 않는다.
 // ─────────────────────────────────────────────────────────────────────
 public sealed class ScreenFocusGridOverlay : MonoBehaviour
