@@ -7,7 +7,7 @@ title: dune_bazaar_01_camp_01
 <<at in screen_cover black 0fr>>
 <<at in shot_reset_all 0fr>>
 <<at in shot_dolly 2 0fr>>
-<<at in bg_spawn bg_main tent_inside_day stage00 far>>
+<<at in bg_spawn bg_main tent_inside_day stage00>>
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot traveler>>
 <<at in cast traveler traveler a 02>>

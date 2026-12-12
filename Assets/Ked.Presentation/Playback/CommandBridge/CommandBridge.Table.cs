@@ -21,7 +21,7 @@ public sealed partial class StageCommandBridge
     {
         ["pause"] = c => EnqueueWaitSpec(c.Arg(0)),
         ["actor"] = c => EnqueuePresentationActorAliasSpec(c.Arg(0), c.Arg(1)),
-        ["slot"] = c => EnqueueSetupCharRigSpec(c.Arg(0), c.Arg(1, "stage00"), c.Arg(2, "mid")),
+        ["slot"] = c => EnqueueSetupCharRigSpec(c.Arg(0), c.Arg(1, "stage00"), c.Arg(2, "")),
         ["cast"] = c => EnqueueCastCharacterSpec(c.Arg(0), c.Arg(1), c.Arg(2, "a"), c.Arg(3, "1")),
         ["pose"] = c => EnqueuePoseSpecs(c.Arg(0), c.Arg(1)),
         ["face"] = c => EnqueueSetPortraitFaceSpec(c.Arg(0), c.Arg(1)),
@@ -73,7 +73,7 @@ public sealed partial class StageCommandBridge
         ["char_visual_outer_rim"] = c => EnqueueCharOuterRimSpec(c.Arg(0), Float(c, 1, 1f), c.Arg(2, "8fr")),
         ["char_visual_clear"] = c => EnqueueCharRigVisualClearSpec(c.Arg(0), c.Arg(1, "8fr")),
         // 배경 = 캐스팅하지 않은 캐릭터 슬롯(CommandBridge.Background). bg_place·bg_size·bg_slotNN은 지운 어휘다.
-        ["bg_spawn"] = c => EnqueueSpawnBackgroundSpec(c.Arg(0), c.Arg(1), c.Arg(2, "stage00"), c.Arg(3, "far")),
+        ["bg_spawn"] = c => EnqueueSpawnBackgroundSpec(c.Arg(0), c.Arg(1), c.Arg(2, "stage00"), c.Arg(3, "")),
         ["bg_sprite"] = c => EnqueueSetBackgroundSpriteSpec(c.Arg(0), c.Arg(1, "")),
         ["bg_fade_in"] = c => EnqueueFadeInBackgroundDslSpec(c.Arg(0), c.Arg(1, "13fr")),
         ["bg_fade_out"] = c => EnqueueFadeOutBackgroundDslSpec(c.Arg(0), c.Arg(1, "13fr")),

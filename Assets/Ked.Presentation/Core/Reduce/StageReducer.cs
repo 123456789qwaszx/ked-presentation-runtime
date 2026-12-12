@@ -134,8 +134,8 @@ namespace Ked.Presentation.Core
 
             switch (cmd.Name)
             {
-                // 슬롯 스폰. 파서 표: slot(slotKey, stage="stage00", layer="mid")
-                case "slot":   return ApplySlot(state, cmd, tuning, cmd.Arg(1, "stage00"), cmd.Arg(2, "mid"), out reason);
+                // 슬롯 스폰. 파서 표: slot(slotKey, stage="stage00", 처음 깊이=mid 14 — 숫자)
+                case "slot":   return ApplySlot(state, cmd, tuning, cmd.Arg(1, "stage00"), cmd.Arg(2), out reason);
 
                 // 배역·별칭 — 커맨드 대상 해석(TryResolveSlot)의 전제.
                 // 브리지: cast(slot, character, variant="a", emotion="1") — 뒤 둘은 초상 축이다.
@@ -213,10 +213,10 @@ namespace Ked.Presentation.Core
 
                 // 배경 — 캐스팅하지 않은 슬롯. StageCommandBridge.Background가 캐릭터 Spec으로 펼치는 것을 그대로 접는다.
                 // 인자 자리·생략값은 파서 표(StageCommandBridge의 표(CommandBridge.Table.cs))와 같다:
-                //   bg_spawn(rigKey, spriteKey, stage="stage00", layer="far") ·
+                //   bg_spawn(rigKey, spriteKey, stage="stage00", 처음 깊이=far 0 — 숫자) ·
                 //   bg_sprite(rigKey, spriteKey) · bg_fade_in/out(rigKey, dur) · bg_move(rigKey, x, y, dur) · bg_scale(rigKey, scale, dur).
                 // bg_size·bg_place·bg_slotNN은 케이스가 없다 — 지운 어휘다. 남은 대본은 Unhandled로 드러난다.
-                case "bg_spawn":  return ApplyBackgroundSpawn(state, cmd, tuning, cmd.Arg(2, "stage00"), cmd.Arg(3, "far"), out reason);
+                case "bg_spawn":  return ApplyBackgroundSpawn(state, cmd, tuning, cmd.Arg(2, "stage00"), cmd.Arg(3), out reason);
                 case "bg_sprite": return ApplyBackgroundSprite(state, cmd, tuning, out reason);
                 case "bg_fade_in":  return ApplyFade(state, cmd, visible: true, out reason);
                 case "bg_fade_out": return ApplyFade(state, cmd, visible: false, out reason);

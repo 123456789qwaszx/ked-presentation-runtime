@@ -13,7 +13,7 @@ public sealed partial class StageCommandBridge
         if (!DepthLevelLabels.TryParseLevel(depthArg, out float level))
         {
             Debug.LogWarning(
-                $"[StageCommandBridge] <<depth>> 깊이 '{depthArg}'을 모른다 — 숫자 레벨이거나 라벨(far · back · mid · front · close)이다. 건너뛴다.");
+                $"[StageCommandBridge] <<depth>> 깊이 '{depthArg}'을 모른다 — 숫자(level 눈금 0 ~ 20)를 적는다. 건너뛴다.");
             return;
         }
 

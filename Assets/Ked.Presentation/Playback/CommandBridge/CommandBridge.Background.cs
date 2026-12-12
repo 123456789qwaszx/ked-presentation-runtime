@@ -23,7 +23,7 @@ public sealed partial class StageCommandBridge
 
     private void EnqueueSpawnBackgroundSpec(string rigKey, string spriteKey, string stageKey, string layerKey)
         => EnqueueSpawnBackgroundAtDepthSpec(
-            rigKey, spriteKey, StageKeyParser.ParseStage(stageKey), StageKeyParser.ParseSlotDepth(layerKey));
+            rigKey, spriteKey, StageKeyParser.ParseStage(stageKey), StageKeyParser.ParseSlotDepth(layerKey, DepthLevelLabels.Far));
 
     private void EnqueueSpawnBackgroundAtDepthSpec(
         string rigKey,

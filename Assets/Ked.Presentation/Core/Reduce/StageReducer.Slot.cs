@@ -10,12 +10,12 @@ namespace Ked.Presentation.Core
 
         private static bool ApplySlot(
             StageState state, in StageCommand cmd, StageReducerTuning tuning,
-            string stageKey, string layerKey, out string reason)
+            string stageKey, string depthToken, out string reason)
         {
             if (!TryGetSlotKey(cmd, out string slotKey, out reason))
                 return false;
 
-            return SpawnSlot(state, slotKey, tuning, stageKey, layerKey, out reason);
+            return SpawnSlot(state, slotKey, tuning, stageKey, depthToken, DepthLevelLabels.Mid, out reason);
         }
 
         /// <summary>
@@ -29,7 +29,7 @@ namespace Ked.Presentation.Core
         /// </summary>
         private static bool SpawnSlot(
             StageState state, string slotKey, StageReducerTuning tuning,
-            string stageKey, string layerKey, out string reason)
+            string stageKey, string depthToken, float defaultDepth, out string reason)
         {
             reason = null;
 
@@ -59,11 +59,11 @@ namespace Ked.Presentation.Core
                 state.RegisterSlot(slotKey);
             }
 
-            state.SetAttachment(slotKey, new SlotAttachment(stageKey, layerKey));
+            state.SetAttachment(slotKey, new SlotAttachment(stageKey));
 
-            // 처음 깊이 — 세울 때 적은 자리 라벨의 눈금이다(생략값은 인물 mid · 배경 far). 모르는 라벨은 mid.
-            // 다시 세운 슬롯도 여기로 돌아간다(새 리그다). 런타임 SetupCharRigCommand와 같은 값이다.
-            DepthLevelLabels.TryGetLevelOfSlotLabel(layerKey, out float initialDepth);
+            // 처음 깊이 — 세울 때 적은 숫자(level 눈금). 생략하면 인물 mid(14) · 배경 far(0), 읽지 못해도 그 생략값이다.
+            // 다시 세운 슬롯도 여기로 돌아간다(새 리그다). 런타임 StageKeyParser.ParseSlotDepth와 같은 값이다.
+            DepthLevelLabels.TryParseSlotDepth(depthToken, defaultDepth, out float initialDepth);
             state.SetSlotDepth(slotKey, initialDepth);
 
             // 초기 가시성: 덤프의 CanvasGroup alpha.

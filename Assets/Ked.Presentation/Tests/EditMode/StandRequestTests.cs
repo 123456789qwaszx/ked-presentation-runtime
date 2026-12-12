@@ -226,7 +226,7 @@ namespace Ked.Presentation.Tests
                 Background = "field",
             }));
 
-            Assert.That(pair, Does.Contain("<<at start bg_spawn stand_bg field stage00 far>>"));
+            Assert.That(pair, Does.Contain("<<at start bg_spawn stand_bg field stage00>>"));
             Assert.That(pair, Does.Contain("<<at start place stand -6u 0u 0fr>>"));
             Assert.That(pair, Does.Contain("<<at start cast stand_beside rin a 05>>"));
             Assert.That(pair, Does.Contain("<<at start place stand_beside 6u 0u 0fr>>"));
@@ -241,7 +241,7 @@ namespace Ked.Presentation.Tests
 
             Assert.That(alone, Does.Contain("<<at start fade_in stand 0fr>>"));
             Assert.That(alone.IndexOf("<<at start fade_in stand 0fr>>", System.StringComparison.Ordinal),
-                Is.GreaterThan(alone.IndexOf("<<at start slot stand stage00 mid>>", System.StringComparison.Ordinal)));
+                Is.GreaterThan(alone.IndexOf("<<at start slot stand stage00>>", System.StringComparison.Ordinal)));
 
             string pair = StandScript.Build(Resolve(new StandRequest
             {
@@ -253,7 +253,7 @@ namespace Ked.Presentation.Tests
             Assert.That(pair, Does.Contain("<<at start fade_in stand 0fr>>"));
             Assert.That(pair, Does.Contain("<<at start fade_in stand_beside 0fr>>"));
             Assert.That(pair.IndexOf("<<at start fade_in stand_beside 0fr>>", System.StringComparison.Ordinal),
-                Is.GreaterThan(pair.IndexOf("<<at start slot stand_beside stage00 mid>>", System.StringComparison.Ordinal)));
+                Is.GreaterThan(pair.IndexOf("<<at start slot stand_beside stage00>>", System.StringComparison.Ordinal)));
         }
 
         [Test]

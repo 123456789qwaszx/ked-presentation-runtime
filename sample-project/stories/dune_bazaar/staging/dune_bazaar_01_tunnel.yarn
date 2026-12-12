@@ -7,7 +7,7 @@ title: dune_bazaar_01_tunnel_01
 <<at in screen_cover white 0fr>>
 <<at in shot_reset_all 0fr>>
 <<at in shot_dolly 2 0fr>>
-<<at in bg_spawn bg_main tunnel_inside stage00 far>>
+<<at in bg_spawn bg_main tunnel_inside stage00>>
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot raider_f>>
 <<at in cast raider_f raider_f a 02>>

@@ -7,13 +7,13 @@ using System.Text;
 ///
 ///   title: ked_stand
 ///   ---
-///   &lt;&lt;at start bg_spawn stand_bg dune_day stage00 far&gt;&gt;     배경이 있을 때만
+///   &lt;&lt;at start bg_spawn stand_bg dune_day stage00&gt;&gt;         배경이 있을 때만
 ///   &lt;&lt;at start bg_fade_in stand_bg 0fr&gt;&gt;
-///   &lt;&lt;at start slot stand stage00 mid&gt;&gt;
+///   &lt;&lt;at start slot stand stage00&gt;&gt;
 ///   &lt;&lt;at start cast stand maru a 01&gt;&gt;
 ///   &lt;&lt;at start place stand -6u 0u 0fr&gt;&gt;                    곁에 세울 인물이 없으면 0u(가운데)
 ///   &lt;&lt;at start fade_in stand 0fr&gt;&gt;
-///   &lt;&lt;at start slot stand_beside stage00 mid&gt;&gt;              곁에 세울 인물이 있을 때만
+///   &lt;&lt;at start slot stand_beside stage00&gt;&gt;                  곁에 세울 인물이 있을 때만
 ///   &lt;&lt;at start cast stand_beside dain a 01&gt;&gt;
 ///   &lt;&lt;at start place stand_beside 6u 0u 0fr&gt;&gt;
 ///   &lt;&lt;at start fade_in stand_beside 0fr&gt;&gt;
@@ -54,7 +54,7 @@ public static class StandScript
 
         if (resolved.Background != null)
         {
-            Command(yarn, $"bg_spawn {BackgroundTarget} {resolved.Background} stage00 far");
+            Command(yarn, $"bg_spawn {BackgroundTarget} {resolved.Background} stage00");
             Command(yarn, $"bg_fade_in {BackgroundTarget} 0fr");
         }
 
@@ -78,7 +78,7 @@ public static class StandScript
 
     private static void Figure(StringBuilder yarn, string slot, StandFigure figure, string x)
     {
-        Command(yarn, $"slot {slot} stage00 mid");
+        Command(yarn, $"slot {slot} stage00");
         Command(yarn, $"cast {slot} {figure.Character} {figure.Outfit} {figure.Expression}");
         Command(yarn, $"place {slot} {x} 0u 0fr");
         Command(yarn, $"fade_in {slot} 0fr");

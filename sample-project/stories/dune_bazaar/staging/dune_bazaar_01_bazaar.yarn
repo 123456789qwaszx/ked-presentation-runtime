@@ -5,7 +5,7 @@
 title: dune_bazaar_01_bazaar_01
 ---
 <<at in shot_reset_all 0fr>>
-<<at in bg_spawn bg_main dune_day stage00 far>>
+<<at in bg_spawn bg_main dune_day stage00>>
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot maru_a>>
 <<at in cast maru_a maru a 02>>

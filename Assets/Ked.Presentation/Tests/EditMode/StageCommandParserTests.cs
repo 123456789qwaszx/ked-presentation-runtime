@@ -718,15 +718,15 @@ public class StageCommandParserTests
     }
 
     [Test]
-    public void bg_spawn은_셋째_넷째_인자로_무대와_층을_받는다()
+    public void bg_spawn은_셋째_넷째_인자로_무대와_처음_깊이를_받는다()
     {
         SetupCharRigCommandSpec a = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_a", "hall_day", "stage01"))[0];
         Assert.AreEqual("stage01", a.stage);
         Assert.AreEqual(DepthLevelLabels.Far, a.depth, "자리 생략값은 far");
 
-        SetupCharRigCommandSpec b = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_b", "hall_day", "stage02", "mid"))[0];
+        SetupCharRigCommandSpec b = (SetupCharRigCommandSpec)Parse(NewParser(), Cmd("bg_spawn", "bg_b", "hall_day", "stage02", "14"))[0];
         Assert.AreEqual("stage02", b.stage);
-        Assert.AreEqual(DepthLevelLabels.Mid, b.depth, "자리 라벨은 처음 깊이다");
+        Assert.AreEqual(DepthLevelLabels.Mid, b.depth, "넷째 칸의 숫자는 처음 깊이다");
     }
 
     [Test]
