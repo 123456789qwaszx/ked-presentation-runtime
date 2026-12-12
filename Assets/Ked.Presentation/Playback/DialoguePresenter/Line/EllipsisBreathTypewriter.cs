@@ -86,48 +86,14 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         InvokeHandlers(h => h.OnPrepareForLine(text, _typewriterText));
     }
 
-    // hurryToken:
-    //  - line-local hurry speed latch로 처리.
-    //
-    // hardCancelToken:
-    //  - 이 line visual run 자체가 무효화됐다는 신호.
-    //  - reveal-all 하지 않고 즉시 중단.
-    public Awaitable RunTypewriter(
-        string text,
-        CancellationToken hurryToken,
-        CancellationToken hardCancelToken)
-    {
-        return RunTypewriter(
-            text,
-            hurryToken,
-            hardCancelToken,
-            onHurryStarted: null,
-            revealAllOnHurry: true);
-    }
-
-    // VN presentation flow용 진입점.
-    // hurryToken cancel을 reveal-all/flush가 아니라 "현재 라인 끝까지 가속"으로 해석.
-    // InLineAdvance처리를 편하게 하기 위함.
-    public Awaitable RunTypewriter(
+    // 줄 하나의 글을 한 글자씩 보인다.
+    // hurryToken — 첫 클릭. 남은 글을 줄 끝까지 빠르게 찍는다(그때 onHurryStarted를 한 번 부른다).
+    // hardCancelToken — 이 줄의 표시가 무효가 됐다. 남은 글을 보이지 않고 바로 멈춘다.
+    public async Awaitable RunTypewriter(
         string text,
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
         Action onHurryStarted)
-    {
-        return RunTypewriter(
-            text,
-            hurryToken,
-            hardCancelToken,
-            onHurryStarted,
-            revealAllOnHurry: false);
-    }
-
-    private async Awaitable RunTypewriter(
-        string text,
-        CancellationToken hurryToken,
-        CancellationToken hardCancelToken,
-        Action onHurryStarted,
-        bool revealAllOnHurry)
     {
         if (_typewriterText == null)
             return;
@@ -147,7 +113,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
             try
             {
-                onHurryStarted?.Invoke();
+                onHurryStarted.Invoke();
             }
             catch (Exception ex)
             {
@@ -155,7 +121,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             }
         }
 
-        if (!revealAllOnHurry && hurryToken.CanBeCanceled)
+        if (hurryToken.CanBeCanceled)
             hurryRegistration = hurryToken.Register(ActivateHurry);
 
         try
@@ -179,19 +145,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                     return;
 
                 if (hurryToken.IsCancellationRequested)
-                {
-                    if (revealAllOnHurry)
-                    {
-                        RevealAllIfRunIsLive(
-                            text,
-                            totalLineCharacterCount,
-                            myRunId,
-                            hardCancelToken);
-                        return;
-                    }
-
                     ActivateHurry();
-                }
 
                 int targetVisibleCount =
                     Mathf.Clamp(revealCounts[unit], 0, totalLineCharacterCount);
@@ -207,48 +161,22 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         return;
 
                     if (hurryToken.IsCancellationRequested)
-                    {
-                        if (revealAllOnHurry)
-                        {
-                            RevealAllIfRunIsLive(
-                                text,
-                                totalLineCharacterCount,
-                                myRunId,
-                                hardCancelToken);
-                            return;
-                        }
-
                         ActivateHurry();
-                    }
 
                     if ((uint)visibleCount >= (uint)totalLineCharacterCount)
                         continue;
 
                     int plainIndex = visibleCount;
 
-                    CancellationToken handlerToken =
-                        revealAllOnHurry
-                            ? hurryToken
-                            : hardCancelToken;
-
                     for (int i = 0; i < RevealHandlers.Count; i++)
                     {
                         try
                         {
                             await RevealHandlers[i]
-                                .OnCharacterWillAppear(plainIndex, text, handlerToken);
+                                .OnCharacterWillAppear(plainIndex, text, hardCancelToken);
                         }
                         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
                         {
-                            return;
-                        }
-                        catch (OperationCanceledException) when (revealAllOnHurry && hurryToken.IsCancellationRequested)
-                        {
-                            RevealAllIfRunIsLive(
-                                text,
-                                totalLineCharacterCount,
-                                myRunId,
-                                hardCancelToken);
                             return;
                         }
                         catch (Exception ex)
@@ -300,16 +228,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                     {
                         if (hurryToken.IsCancellationRequested)
                         {
-                            if (revealAllOnHurry)
-                            {
-                                RevealAllIfRunIsLive(
-                                    text,
-                                    totalLineCharacterCount,
-                                    myRunId,
-                                    hardCancelToken);
-                                return;
-                            }
-
                             ActivateHurry();
                             break;
                         }
@@ -331,14 +249,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         catch (OperationCanceledException) when (hardCancelToken.IsCancellationRequested)
         {
             return;
-        }
-        catch (OperationCanceledException) when (revealAllOnHurry && hurryToken.IsCancellationRequested)
-        {
-            RevealAllIfRunIsLive(
-                text,
-                totalLineCharacterCount,
-                myRunId,
-                hardCancelToken);
         }
         catch (Exception ex)
         {
@@ -374,22 +284,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                 Debug.LogException(ex);
             }
         }
-    }
-
-    // 이 run이 아직 유효하고 hard cancel도 아닐 때만 reveal-all 한다.
-    private void RevealAllIfRunIsLive(
-        string text,
-        int count,
-        int runId,
-        CancellationToken hardCancelToken)
-    {
-        if (runId != _runId)
-            return;
-
-        if (hardCancelToken.IsCancellationRequested)
-            return;
-
-        RevealAllAndComplete(text, count, runId);
     }
 
     private void RevealAllAndComplete(
