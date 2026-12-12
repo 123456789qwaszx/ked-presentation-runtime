@@ -59,7 +59,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             null => null,
 
             // Setup / Casting
-            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, _rigDim, _drawOrder, s),
+            SetupCharRigCommandSpec s => new SetupCharRigCommand(_stage, _rigSlotResolver, _rigBuilder, _shotResponse, _rigDim, _drawOrder, _slotDepth, s),
             CastCharacterCommandSpec s => new CastCharacterCommand(_stage, s),
             SetPortraitPoseCommandSpecCharR s => new SetPortraitPoseCommandCharR(_stage, s),
 

@@ -15,7 +15,7 @@ namespace Ked.Presentation.Core
             if (!TryGetSlotKey(cmd, out string slotKey, out reason))
                 return false;
 
-            return SpawnSlot(state, slotKey, tuning, stageKey, depthToken, DepthLevelLabels.Mid, out reason);
+            return SpawnSlot(state, slotKey, tuning, stageKey, depthToken, DepthLevelLabels.Mid, depthDrivesSize: true, out reason);
         }
 
         /// <summary>
@@ -29,7 +29,7 @@ namespace Ked.Presentation.Core
         /// </summary>
         private static bool SpawnSlot(
             StageState state, string slotKey, StageReducerTuning tuning,
-            string stageKey, string depthToken, float defaultDepth, out string reason)
+            string stageKey, string depthToken, float defaultDepth, bool depthDrivesSize, out string reason)
         {
             reason = null;
 
@@ -65,6 +65,17 @@ namespace Ked.Presentation.Core
             // 다시 세운 슬롯도 여기로 돌아간다(새 리그다). 런타임 StageKeyParser.ParseSlotDepth와 같은 값이다.
             DepthLevelLabels.TryParseSlotDepth(depthToken, defaultDepth, out float initialDepth);
             state.SetSlotDepth(slotKey, initialDepth);
+
+            // 인물은 처음 깊이의 크기 · Y로 선다(docs/PLAN_slot-depth.md C5 — 런타임 SlotDepthSystem.ApplySize와 같다).
+            // 배경은 크기를 깊이에 맡기지 않는다. 커브가 없는 tuning이면 스키마의 크기 그대로다.
+            if (depthDrivesSize && tuning.DepthLevel != null &&
+                NodeTargets.TrySetDepth(
+                    slotKey, initialDepth, tuning.DepthLevel,
+                    out NodeTarget depthOffsetTarget, out NodeTarget depthScaleTarget, out _))
+            {
+                state.Apply(depthOffsetTarget);
+                state.Apply(depthScaleTarget);
+            }
 
             // 초기 가시성: 덤프의 CanvasGroup alpha.
             // 초상·오버레이·이모지 루트는 0으로 태어난다 — 기본값 1로 두면

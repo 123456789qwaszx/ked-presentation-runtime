@@ -66,10 +66,18 @@ public sealed class SlotDepthSystem
         _shot.ApplyResponseTo(rig);
         _drawOrder.Apply(rig.Space);
 
+        ApplySize(rig);
+    }
+
+    // 지금 깊이(rig.Depth)의 크기 · Y를 쓴다 — 깊이가 크기를 모는 리그만(배경은 크기를 깊이에 맡기지 않는다).
+    // 새로 선 리그도 이것으로 처음 깊이의 크기에 선다(SetupCharRigCommand — docs/PLAN_slot-depth.md C5).
+    // 크기 노드에 쓰는 곳은 여기 하나다.
+    public void ApplySize(CharacterRigRefs rig)
+    {
         if (!rig.DepthDrivesSize)
             return;
 
-        TargetsAt(rig, level, out NodeTarget y, out NodeTarget scale);
+        TargetsAt(rig, rig.Depth, out NodeTarget y, out NodeTarget scale);
 
         NodeTargetWriter.Write(rig.CharacterPortrait_DepthOffset, y);
         NodeTargetWriter.Write(rig.CharacterPortrait_DepthScale, scale);

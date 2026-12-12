@@ -47,19 +47,20 @@ namespace Ked.Presentation.Tests
 
         /// <summary>
         /// presets/depth.json의 앵커 — 깊이의 유일한 진실. 시험이 쓰는 깊이(0 · 5 · 10 · 12 · 14 · 16 · 20)마다 앵커를 둔다:
-        /// 값은 Y = 120 − 56 × 깊이, 배율은 0 ~ 10에서 0.86 + 0.052 × 깊이 · 10 ~ 20에서 1.38 + 0.082 × (깊이 − 10).
+        /// mid(14)가 항등이다(2026-12-12 — 슬롯은 처음 깊이의 크기로 선다, docs/PLAN_slot-depth.md C5).
+        /// 값은 Y = 784 − 56 × 깊이, 배율은 옛 곡선(0 ~ 10에서 0.86 + 0.052 × 깊이 · 10 ~ 20에서 1.38 + 0.082 × (깊이 − 10))을 1.708로 나눈 값.
         /// </summary>
         private static DepthLevelTuningDto DepthLevel() => new()
         {
             anchors = new List<DepthAnchorDto>
             {
-                new() { depth = 0f, scale = 0.86f, y = 120f },
-                new() { depth = 5f, scale = 1.12f, y = -160f },
-                new() { depth = 10f, scale = 1.38f, y = -440f },
-                new() { depth = 12f, scale = 1.544f, y = -552f },
-                new() { depth = 14f, scale = 1.708f, y = -664f },
-                new() { depth = 16f, scale = 1.872f, y = -776f },
-                new() { depth = 20f, scale = 2.2f, y = -1000f },
+                new() { depth = 0f, scale = 0.50351f, y = 784f },
+                new() { depth = 5f, scale = 0.65574f, y = 504f },
+                new() { depth = 10f, scale = 0.80796f, y = 224f },
+                new() { depth = 12f, scale = 0.90398f, y = 112f },
+                new() { depth = 14f, scale = 1f, y = 0f },
+                new() { depth = 16f, scale = 1.09602f, y = -112f },
+                new() { depth = 20f, scale = 1.28806f, y = -336f },
             },
         };
 
@@ -550,11 +551,11 @@ namespace Ked.Presentation.Tests
 
         // 깊이는 level 눈금의 숫자다(DepthLevelLabels의 이름은 코드에만 있다):
         // far 0 · back 10 · mid 14 · front 16 · close 20.
-        // scale은 무릎(레벨 10) 아래 0.86+0.052L, 위 1.38+0.082(L-10).
-        [TestCase("10", 1.38f)]
-        [TestCase("16", 1.872f)]
-        [TestCase("20", 2.2f)]
-        [TestCase("0", 0.86f)]
+        // scale은 mid(14)가 1이다 — 무릎(레벨 10) 아래 0.5035 + 0.0304L, 위 0.808 + 0.048(L − 10).
+        [TestCase("10", 0.808f)]
+        [TestCase("16", 1.096f)]
+        [TestCase("20", 1.288f)]
+        [TestCase("0", 0.5035f)]
         public void depth는_레벨의_배율과_Y를_그대로_놓는다(string depthToken, float expectedScale)
         {
             StageReducerTuning tuning = NewTuning();
@@ -572,7 +573,27 @@ namespace Ked.Presentation.Tests
             // Y는 커브의 값 그대로다(120 − 56 × 레벨) — 초점에 맞춰 보정하지 않는다.
             Vec2 depthOffset = after.Nodes.GetState("c1/CharacterPortrait_DepthOffset").AnchoredPosition;
             Assert.That(depthOffset.X, Is.EqualTo(0f).Within(1e-2f));
-            Assert.That(depthOffset.Y, Is.EqualTo(120f - 56f * level).Within(1e-2f));
+            Assert.That(depthOffset.Y, Is.EqualTo(784f - 56f * level).Within(1e-2f));
+        }
+
+        [Test]
+        public void 슬롯은_처음_깊이의_크기로_선다()
+        {
+            // 깊이 숫자 하나가 크기의 근거다(docs/PLAN_slot-depth.md C5) — 세울 때부터 그 깊이의 크기 · Y로 선다.
+            // mid(14)가 항등이라 깊이를 적지 않은 인물은 스키마 크기 그대로다. 런타임 SlotDepthSystem.ApplySize와 같은 값.
+            StageReducerTuning tuning = NewTuning();
+
+            StageState state = Fold(tuning, Cmd("slot", "c1"), Cmd("slot", "c2", "stage00", "20"));
+
+            Assert.That(state.Unhandled, Is.Empty);
+            Assert.That(state.Nodes.GetState("c1/CharacterPortrait_DepthScale").LocalScale.X, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(state.Nodes.GetState("c1/CharacterPortrait_DepthOffset").AnchoredPosition.Y, Is.EqualTo(0f).Within(1e-2f));
+            Assert.That(state.Nodes.GetState("c2/CharacterPortrait_DepthScale").LocalScale.X, Is.EqualTo(1.2881f).Within(1e-3f));
+            Assert.That(state.Nodes.GetState("c2/CharacterPortrait_DepthOffset").AnchoredPosition.Y, Is.EqualTo(-336f).Within(1e-2f));
+
+            // 다시 세운 슬롯은 처음 깊이로 돌아간다 — 크기도 함께.
+            StageState again = StageReducer.ApplyAll(state, new[] { Cmd("depth", "c1", "20"), Cmd("slot", "c1") }, tuning);
+            Assert.That(again.Nodes.GetState("c1/CharacterPortrait_DepthScale").LocalScale.X, Is.EqualTo(1f).Within(1e-4f));
         }
 
         [Test]
@@ -628,25 +649,25 @@ namespace Ked.Presentation.Tests
         public void depth의_숫자_레벨이_커브로_접힌다()
         {
             // 숫자 레벨: <<depth c1 5>>, <<depth @4 14>>
-            // 무릎(레벨 10) 위쪽도 거부하지 않는다 — 위 구간 기울기 0.082로 선다.
+            // 무릎(레벨 10) 위쪽도 거부하지 않는다 — 위 구간 기울기 0.048(옛 0.082 ÷ 1.708)로 선다. mid(14)는 항등이다.
             StageState state = Fold(NewTuning(), Cmd("slot", "c1"), Cmd("depth", "c1", "14"));
 
             Assert.That(state.Unhandled.Count, Is.EqualTo(0));
             Assert.That(state.Nodes.GetState("c1/CharacterPortrait_DepthScale").LocalScale.XY.X,
-                Is.EqualTo(1.38f + 0.082f * 4f).Within(1e-3f));
+                Is.EqualTo(1f).Within(1e-3f));
         }
 
         [Test]
         public void close_위의_무릎이_라벨_구간을_건드리지_않는다()
         {
-            // scale 커브는 레벨 10에 무릎이 있다 — 그 위로 더 가파르다(0.052 → 0.082).
+            // scale 커브는 레벨 10에 무릎이 있다 — 그 위로 더 가파르다(0.0304 → 0.048).
             // back(10)이 무릎에 서고 mid·front·close는 무릎 위에 산다.
             StageReducerTuning tuning = NewTuning();
 
             foreach ((string label, float expected) in new[]
                      {
-                         ("0", 0.86f), ("10", 1.38f),
-                         ("14", 1.708f), ("16", 1.872f), ("20", 2.2f),
+                         ("0", 0.5035f), ("10", 0.808f),
+                         ("14", 1f), ("16", 1.096f), ("20", 1.2881f),
                      })
             {
                 StageState state = Fold(tuning, Cmd("slot", "c1"), Cmd("depth", "c1", label));
@@ -655,11 +676,11 @@ namespace Ked.Presentation.Tests
                     Is.EqualTo(expected).Within(1e-3f), label);
             }
 
-            // 무릎 위: 상한 20이 2.2다(직선 연장이면 1.9였을 자리).
+            // 무릎 위: 상한 20이 1.288이다(직선 연장이면 1.112였을 자리).
             StageState top = Fold(tuning, Cmd("slot", "c1"), Cmd("depth", "c1", "20"));
 
             Assert.That(top.Nodes.GetState("c1/CharacterPortrait_DepthScale").LocalScale.XY.X,
-                Is.EqualTo(2.2f).Within(1e-3f));
+                Is.EqualTo(1.2881f).Within(1e-3f));
         }
 
         [Test]

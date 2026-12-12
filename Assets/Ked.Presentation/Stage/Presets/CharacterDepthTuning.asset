@@ -14,17 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CharacterDepthTuningSO
   anchors:
   - depth: 0
-    scale: 0.86
-    y: 120
+    scale: 0.50351
+    y: 784
   - depth: 10
-    scale: 1.38
-    y: -440
+    scale: 0.80796
+    y: 224
   - depth: 14
-    scale: 1.708
-    y: -664
+    scale: 1
+    y: 0
   - depth: 16
-    scale: 1.872
-    y: -776
+    scale: 1.09602
+    y: -112
   - depth: 20
-    scale: 2.2
-    y: -1000
+    scale: 1.28806
+    y: -336

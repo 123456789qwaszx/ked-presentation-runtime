@@ -110,18 +110,23 @@ public class DepthAnchorCurveTests
     }
 
     [Test]
-    public void 기본_앵커는_눈금_다섯에서_층이_있던_때의_값을_낸다()
+    public void 기본_앵커는_mid가_항등이고_옛_곡선의_비를_지킨다()
     {
         CharacterDepthTuningSO runtime = ScriptableObject.CreateInstance<CharacterDepthTuningSO>();
 
         try
         {
-            Assert.AreEqual(0.86f, runtime.ResolveLevel(DepthLevelLabels.Far).depthScale, 1e-4f);
-            Assert.AreEqual(1.38f, runtime.ResolveLevel(DepthLevelLabels.Back).depthScale, 1e-4f);
-            Assert.AreEqual(1.708f, runtime.ResolveLevel(DepthLevelLabels.Mid).depthScale, 1e-4f);
-            Assert.AreEqual(1.872f, runtime.ResolveLevel(DepthLevelLabels.Front).depthScale, 1e-4f);
-            Assert.AreEqual(2.2f, runtime.ResolveLevel(DepthLevelLabels.Close).depthScale, 1e-4f);
-            Assert.AreEqual(-664f, runtime.ResolveLevel(DepthLevelLabels.Mid).depthY.y, 1e-2f);
+            // mid가 항등이다 — 깊이를 적지 않은 인물이 스키마 크기 그대로 선다(docs/PLAN_slot-depth.md C5).
+            Assert.AreEqual(1f, runtime.ResolveLevel(DepthLevelLabels.Mid).depthScale, 1e-4f);
+            Assert.AreEqual(0f, runtime.ResolveLevel(DepthLevelLabels.Mid).depthY.y, 1e-2f);
+
+            // 옛 곡선(mid 1.708 · −664)을 1.708로 나누고 +664 옮겼다 — 깊이 사이의 배율 비와 Y의 차는 그대로다.
+            Assert.AreEqual(0.86f / 1.708f, runtime.ResolveLevel(DepthLevelLabels.Far).depthScale, 1e-4f);
+            Assert.AreEqual(1.38f / 1.708f, runtime.ResolveLevel(DepthLevelLabels.Back).depthScale, 1e-4f);
+            Assert.AreEqual(1.872f / 1.708f, runtime.ResolveLevel(DepthLevelLabels.Front).depthScale, 1e-4f);
+            Assert.AreEqual(2.2f / 1.708f, runtime.ResolveLevel(DepthLevelLabels.Close).depthScale, 1e-4f);
+            Assert.AreEqual(120f + 664f, runtime.ResolveLevel(DepthLevelLabels.Far).depthY.y, 1e-2f);
+            Assert.AreEqual(-1000f + 664f, runtime.ResolveLevel(DepthLevelLabels.Close).depthY.y, 1e-2f);
         }
         finally
         {

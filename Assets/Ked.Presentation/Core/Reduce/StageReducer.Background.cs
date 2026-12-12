@@ -41,7 +41,7 @@ namespace Ked.Presentation.Core
             if (!TryGetSlotKey(cmd, out string slotKey, out reason))
                 return false;
 
-            if (!SpawnSlot(state, slotKey, tuning, stageKey, depthToken, DepthLevelLabels.Far, out reason))
+            if (!SpawnSlot(state, slotKey, tuning, stageKey, depthToken, DepthLevelLabels.Far, depthDrivesSize: false, out reason))
                 return false;
 
             state.ClearCast(slotKey);

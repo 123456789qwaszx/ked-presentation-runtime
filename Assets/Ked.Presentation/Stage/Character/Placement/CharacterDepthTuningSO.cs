@@ -51,14 +51,19 @@ public sealed class CharacterDepthTuningSO : ScriptableObject
     [NonSerialized] private float[] _scales;
     [NonSerialized] private float[] _ys;
 
-    /// <summary>눈금 다섯에 앵커 하나씩 — 층이 있던 때의 곡선(0 · 10 · 20의 꺾은선)이 그 눈금에서 내던 값이다.</summary>
+    /// <summary>
+    /// 눈금 다섯에 앵커 하나씩. mid(14)가 항등(배율 1 · Y 0)이다 — 슬롯은 처음 깊이의 크기로 서므로(docs/PLAN_slot-depth.md C5),
+    /// 깊이를 적지 않은 인물이 스키마 크기 그대로 서게 기준을 mid에 둔다(2026-12-12).
+    /// 옛 곡선(층이 있던 때의 꺾은선 — mid 1.708 · −664)을 배율은 1.708로 나누고 Y는 +664 옮긴 값이다.
+    /// 깊이 사이의 배율 비와 Y의 차(무대 px)는 그대로다.
+    /// </summary>
     public static List<CharacterDepthAnchor> DefaultAnchors() => new()
     {
-        new CharacterDepthAnchor(DepthLevelLabels.Far, 0.86f, 120f),
-        new CharacterDepthAnchor(DepthLevelLabels.Back, 1.38f, -440f),
-        new CharacterDepthAnchor(DepthLevelLabels.Mid, 1.708f, -664f),
-        new CharacterDepthAnchor(DepthLevelLabels.Front, 1.872f, -776f),
-        new CharacterDepthAnchor(DepthLevelLabels.Close, 2.2f, -1000f),
+        new CharacterDepthAnchor(DepthLevelLabels.Far, 0.50351f, 784f),
+        new CharacterDepthAnchor(DepthLevelLabels.Back, 0.80796f, 224f),
+        new CharacterDepthAnchor(DepthLevelLabels.Mid, 1f, 0f),
+        new CharacterDepthAnchor(DepthLevelLabels.Front, 1.09602f, -112f),
+        new CharacterDepthAnchor(DepthLevelLabels.Close, 1.28806f, -336f),
     };
 
     public CharacterDepthPresetValue ResolveLevel(float levelValue)

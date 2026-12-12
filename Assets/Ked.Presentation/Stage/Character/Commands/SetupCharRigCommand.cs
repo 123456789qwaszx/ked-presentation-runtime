@@ -56,6 +56,7 @@ public sealed class SetupCharRigCommand : CommandBase
     private readonly PresentationShotResponseSystem _shotResponse;
     private readonly RigDimSystem _rigDim;
     private readonly RigDrawOrder _drawOrder;
+    private readonly SlotDepthSystem _slotDepth;
     private readonly SetupCharRigCommandSpec _spec;
 
     protected override SkipPolicy SkipPolicy => SkipPolicy.ExecuteEvenIfSkipping;
@@ -69,6 +70,7 @@ public sealed class SetupCharRigCommand : CommandBase
         PresentationShotResponseSystem shotResponse,
         RigDimSystem rigDim,
         RigDrawOrder drawOrder,
+        SlotDepthSystem slotDepth,
         SetupCharRigCommandSpec spec)
     {
         _stage = stage;
@@ -77,6 +79,7 @@ public sealed class SetupCharRigCommand : CommandBase
         _shotResponse = shotResponse;
         _rigDim = rigDim;
         _drawOrder = drawOrder;
+        _slotDepth = slotDepth;
         _spec = spec;
     }
 
@@ -128,11 +131,14 @@ public sealed class SetupCharRigCommand : CommandBase
         _rigBuilder.BindRefsFromRoot(rigRoot, rolePrefix, out CharacterRigRefs refs);
         refs.StandIn(space);
 
-        // 처음 깊이 — 세울 때 적은 자리 라벨의 눈금(생략값은 인물 mid · 배경 far. 컷인 판은 far · 팝업 그림은 close).
+        // 처음 깊이 — 세울 때 적은 숫자(level 눈금 — 생략값은 인물 mid · 배경 far. 컷인 판은 far · 팝업 그림은 close).
         // 배경(과 배경 방식으로 서는 판 · 그림)은 크기를 깊이에 맡기지 않는다. 코어 StageReducer.SpawnSlot과 같은 값이다.
         refs.Depth = spec.depth;
         refs.DepthDrivesSize = !spec.asBackground;
         refs.IsBackground = spec.asBackground;
+
+        // 인물은 처음 깊이의 크기 · Y로 선다 — 깊이 숫자 하나가 크기의 근거다(docs/PLAN_slot-depth.md C5).
+        _slotDepth.ApplySize(refs);
 
         // 샷이 이미 움직여 있으면 새 리그도 제 깊이만큼의 카메라 반응으로 선다.
         _shotResponse.ApplyResponseTo(refs);
