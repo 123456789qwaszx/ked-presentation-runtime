@@ -28,6 +28,7 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
     private readonly MirrorCharacterCommandSpecCharR _spec;
 
     private RectTransform _rect;
+    private CharacterFacing _facing;
     private Vector3 _targetScale;
 
     public override bool WaitForCompletion => _spec.wait;
@@ -56,14 +57,9 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
 
         _rect = _rig.GetRect(_spec.node);
 
-        CharacterFacing facing = ResolveTargetFacing(resolvedRigKey);
+        _facing = ResolveTargetFacing(resolvedRigKey);
 
-        _stage.castRegistry.SetFacing(resolvedRigKey, facing);
-
-        Vector3 baseScale = _rect.localScale;
-
-        _targetScale = baseScale;
-        _targetScale.x = Mathf.Abs(baseScale.x) * facing.Sign();
+        _stage.castRegistry.SetFacing(resolvedRigKey, _facing);
     }
 
     private CharacterFacing ResolveTargetFacing(string resolvedRigKey)
@@ -90,6 +86,12 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
     protected override void ClaimTarget()
     {
         CommandTweens.Complete(_rect);
+
+        // 끝값은 앞 트윈을 확정한 뒤의 스케일에서 낸다 — 다른 클레임-트윈 커맨드와 같은 차례.
+        Vector3 baseScale = _rect.localScale;
+
+        _targetScale = baseScale;
+        _targetScale.x = Mathf.Abs(baseScale.x) * _facing.Sign();
 
         _rig.PlacementTargets.Reserve(_rect, NodeTarget.LocalScaleXY(_rect.name, new Vec2(_targetScale.x, _targetScale.y)), Releases);
     }
