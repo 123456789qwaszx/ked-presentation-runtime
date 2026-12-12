@@ -11,19 +11,19 @@ title: dune_bazaar_01_camp_01
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot traveler>>
 <<at in cast traveler traveler a 02>>
-<<at in size traveler x0.9 0fr>>
+<<at in focus_scale traveler 0.9 0fr>>
 <<at in place traveler -9.15u -10.2u 0fr>>
 <<at in slot dain>>
 <<at in cast dain dain a 07>>
-<<at in size dain x0.95 0fr>>
+<<at in focus_scale dain 0.95 0fr>>
 <<at in place dain 10.25u 0.7u 0fr>>
 <<at in slot seori>>
 <<at in cast seori seori a 02>>
-<<at in size seori x1.08 0fr>>
+<<at in focus_scale seori 1.08 0fr>>
 <<at in place seori 4.25u -1.05u 0fr>>
 <<at in slot guard>>
 <<at in cast guard guard_white a 04>>
-<<at in size guard x0.9 0fr>>
+<<at in focus_scale guard 0.9 0fr>>
 <<at in place guard 14.95u -10.05u 0fr>>
 <<at in slot maru_a>>
 <<at in cast maru_a maru a 12>>
@@ -43,7 +43,7 @@ title: dune_bazaar_01_camp_01
 <<at in fade_out dain 0fr>>
 <<at in move_reset traveler 0fr>>
 <<at in place traveler -15.65u -10.05u 0fr>>
-<<at in size dain x0.97 0fr>>
+<<at in focus_scale dain 0.97 0fr>>
 <<at in move_reset dain 0fr>>
 <<at in place dain -7.05u 0.7u 0fr>>
 <<at in shot_dolly 4 0fr>>
@@ -93,7 +93,7 @@ title: dune_bazaar_01_camp_02
 <<at in bg_sprite bg_main dune_dusk>>
 <<at in dim bg_main 0.25 0fr>>
 <<at in char_visual_silhouette maru_a 1 0fr>>
-<<at in size maru_a x1.39 0fr>>
+<<at in focus_scale maru_a 1.39 0fr>>
 <<at in place maru_a 5.3u -4.9u 0fr>>
 <<at in fade_in maru_a 0fr>>
 <<at in pause 1.3s>>
@@ -107,7 +107,7 @@ title: dune_bazaar_01_camp_02
 <<at in screen_cover black 0.25s>>
 <<at in fade_out maru_a 0fr>>
 <<at in char_visual_clear maru_a 0fr>>
-<<at in size maru_b x1.67 0fr>>
+<<at in focus_scale maru_b 1.67 0fr>>
 <<at in place maru_b -4.5u -10.05u 0fr>>
 <<at in fade_in maru_b 0fr>>
 <<at in dim bg_main 0.8 0fr>>
@@ -120,10 +120,10 @@ title: dune_bazaar_01_camp_02
 <<at start shot_dolly 2 0fr>>
 <<at start bg_sprite bg_main tent_inside_day>>
 <<at start dim bg_main 0 0fr>>
-<<at start size maru_b x0.92 0fr>>
+<<at start focus_scale maru_b 0.92 0fr>>
 <<at start move_reset maru_b 0fr>>
 <<at start place maru_b -2.45u 1.25u 0fr>>
-<<at start size dain x0.95 0fr>>
+<<at start focus_scale dain 0.95 0fr>>
 <<at start move_reset dain 0fr>>
 <<at start place dain -16.75u 0.7u 0fr>>
 <<at start face dain 06>>
@@ -133,7 +133,7 @@ title: dune_bazaar_01_camp_02
 <<at start emoji dain awkward>>
 다인: 아까 연습한 대사에는 눈물 이야기가 없었습니다만. #line:db01_033
 <<at start fade_out maru_b 0.15s>>
-<<at start size maru_a x0.92 0fr>>
+<<at start focus_scale maru_a 0.92 0fr>>
 <<at start move_reset maru_a 0fr>>
 <<at start place maru_a 3.45u 1.15u 0fr>>
 <<at start face maru_a 12>>
@@ -201,7 +201,7 @@ title: dune_bazaar_01_camp_03
 <<at start face_swap seori 09 0.3s>>
 서리: 그 설마야. 수레 한 대에 은화 스무 닢. 못 내면 수레를 맡기고 가라더군. #line:db01_044
 <<at in fade_out traveler 0.3s>>
-<<at in size maru_a x0.97 0fr>>
+<<at in focus_scale maru_a 0.97 0fr>>
 <<at in move_reset maru_a 0fr>>
 <<at in place maru_a 11.7u 0.55u 0fr>>
 <<at in face maru_a 06>>
@@ -243,7 +243,7 @@ title: dune_bazaar_01_camp_03
 <<at start face_swap maru_a 06 0.2s>>
 <<at start face_swap seori 10 0.23s>>
 마루: 그래도 우리 수레잖아, 우리 수레! #line:db01_051
-<<at start size dain x0.95 0fr>>
+<<at start focus_scale dain 0.95 0fr>>
 <<at start move_reset dain 0fr>>
 <<at start place dain -0.55u 0.7u 0fr>>
 <<at start face dain 15>>

@@ -147,45 +147,6 @@ public class StageCommandParserTests
     }
 
     [Test]
-    public void size는_깊이와_길이만_받는다()
-    {
-        // 셋째 칸은 길이다 — 보존할 초점을 받던 칸은 걷었다. 무대를 재지 않고 레벨의 값을 그대로 놓는다.
-        SetDepthCommandSpecCharR size = (SetDepthCommandSpecCharR)Parse(NewParser(), Cmd("size", "c1", "14", "30fr", "InOutCubic"))[0];
-
-        Assert.IsTrue(size.useLevel);
-        Assert.IsFalse(size.useScale);
-        Assert.IsFalse(size.keepY);
-        Assert.AreEqual(14f, size.level, 1e-6f);
-        Assert.AreEqual(1f, size.duration, 1e-6f, "30fr = 1초");
-        Assert.AreEqual(EaseKind.InOutCubic, size.ease);
-        Assert.AreEqual(CharacterRigNode.CharacterPortrait_DepthOffset, size.depthYNode);
-        Assert.AreEqual(CharacterRigNode.CharacterPortrait_DepthScale, size.depthScaleNode);
-    }
-
-    [Test]
-    public void size의_셋째_칸이_keep_y면_길이는_그_뒤다()
-    {
-        SetDepthCommandSpecCharR size = (SetDepthCommandSpecCharR)Parse(NewParser(), Cmd("size", "c1", "front", "keep_y", "30fr", "OutCubic"))[0];
-
-        Assert.IsTrue(size.keepY);
-        Assert.IsFalse(size.useLevel);
-        Assert.AreEqual(CharacterDepthKey.Front, size.preset);
-        Assert.AreEqual(1f, size.duration, 1e-6f);
-        Assert.AreEqual(EaseKind.OutCubic, size.ease);
-    }
-
-    [Test]
-    public void size는_x배율을_직접_받는다()
-    {
-        SetDepthCommandSpecCharR size = (SetDepthCommandSpecCharR)Parse(NewParser(), Cmd("size", "c1", "x1.04", "15fr"))[0];
-
-        Assert.IsTrue(size.useScale);
-        Assert.AreEqual(1.04f, size.scale, 1e-6f);
-        Assert.IsFalse(size.keepY, "x배율은 keep_y 없이도 Y를 건드리지 않는다 — 실행 커맨드가 정한다");
-        Assert.AreEqual(0.5f, size.duration, 1e-6f);
-    }
-
-    [Test]
     public void place와_focus_move는_제_노드를_절대값으로_놓는다()
     {
         MoveByCommandSpecCharR place = (MoveByCommandSpecCharR)Parse(NewParser(), Cmd("place", "c1", "-3u", "1.5u", "24fr", "OutBack"))[0];
@@ -785,6 +746,14 @@ public class StageCommandParserTests
         Assert.AreEqual(CharacterRigNode.CharacterPortrait_ActingScale, scale.node, "가운데 피벗 — 깊이(CharacterPortrait_DepthScale)는 발 피벗");
         Assert.IsFalse(scale.relativeToCurrent);
         Assert.AreEqual(1.2f, scale.toScale.x, 1e-6f);
+    }
+
+    [Test]
+    public void 걷은_size와_size_reset은_모른다()
+    {
+        // 크기 · Y는 depth가 깊이 숫자에서 푼다. 그 순간만 크게 보이는 치팅은 focus_scale(docs/PLAN_slot-depth.md D4 · D5).
+        Assert.IsFalse(NewParser().Knows("size"));
+        Assert.IsFalse(NewParser().Knows("size_reset"));
     }
 
     [Test]

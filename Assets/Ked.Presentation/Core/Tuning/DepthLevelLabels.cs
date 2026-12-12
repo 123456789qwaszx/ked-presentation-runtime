@@ -55,8 +55,7 @@ namespace Ked.Presentation.Core
         }
 
         /// <summary>
-        /// 라벨 토큰 → 레벨. 별칭 목록은 런타임 CharacterDepthPresetParser와 같아야 한다 —
-        /// 한쪽만 알면 그 토큰에서 재생과 폴드가 갈린다.
+        /// 라벨 토큰 → 레벨. 재생(브리지의 depth)과 폴드가 이 한 곳을 지난다 — 그래서 토큰에서 둘이 갈리지 않는다.
         /// </summary>
         public static bool TryGetLevel(string token, out float level)
         {

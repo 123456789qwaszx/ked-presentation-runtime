@@ -137,7 +137,7 @@ new RectSpace(capturedUnderParentSize, Vec2.Half)
 
 ### `depth.json` — `CharacterDepthTuningSO`
 
-깊이 → 크기 · Y. `depth`(와 `size`의 라벨 · 숫자)가 이 값을 놓는다 — 초점을 재서 보정하지 않는다. 놓는 노드는 초상의 깊이(`CharacterPortrait_DepthOffset` · `_DepthScale`)다.
+깊이 → 크기 · Y. `depth`가 이 값을 놓는다 — 초점을 재서 보정하지 않는다. 놓는 노드는 초상의 깊이(`CharacterPortrait_DepthOffset` · `_DepthScale`)다.
 
 ```
 MonoBehaviour

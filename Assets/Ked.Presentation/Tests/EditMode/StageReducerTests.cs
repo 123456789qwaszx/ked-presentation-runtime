@@ -522,13 +522,13 @@ namespace Ked.Presentation.Tests
             StageCommand[] posed =
             {
                 Cmd("slot", "c1"),
-                Cmd("size", "c1", "x2"),
+                Cmd("depth", "c1", "close"),
                 Cmd("rotate_by", "c1", "30"),
                 Cmd("focus_rotate", "c1", "-12"),
                 Cmd("focus_scale", "c1", "1.5"),
             };
 
-            StageState before = Fold(posed);
+            StageState before = Fold(NewTuningWithDepthLevel(), posed);
             StageState after = StageReducer.ApplyAll(before, new[] { Cmd("right", "c1", "3u"), Cmd("up", "c1", "1u") }, NewTuning());
 
             Assert.That(after.Unhandled, Is.Empty);
@@ -1241,21 +1241,27 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
-        public void depth는_깊이_숫자를_바꾸고_size와_같은_크기를_놓는다()
+        public void depth는_깊이_숫자를_바꾸고_커브의_크기를_놓는다()
         {
             StageReducerTuning tuning = NewTuningWithDepthLevel();
 
             StageState byDepth = Fold(tuning, Cmd("slot", "c1"), Cmd("depth", "c1", "16"));
-            StageState bySize = Fold(tuning, Cmd("slot", "c1"), Cmd("size", "c1", "16"));
 
             Assert.That(byDepth.Unhandled, Is.Empty);
             Assert.That(byDepth.GetSlotDepth("c1"), Is.EqualTo(16f));
-
-            Assert.That(PositionOf(byDepth, "CharacterPortrait_DepthOffset"), Is.EqualTo(PositionOf(bySize, "CharacterPortrait_DepthOffset")));
             Assert.That(PositionOf(byDepth, "CharacterPortrait_DepthOffset").Y, Is.EqualTo(-160f).Within(Eps));
+        }
 
-            // size는 깊이 숫자를 바꾸지 않는다 — 걷히기 전까지 두 축은 따로다.
-            Assert.That(bySize.GetSlotDepth("c1"), Is.EqualTo(DepthLevelLabels.Mid));
+        [Test]
+        public void 걷은_size는_접지_않는다()
+        {
+            // size · size_reset은 걷었다(docs/PLAN_slot-depth.md D4 · D5) — 남은 대본은 Unhandled로 드러난다.
+            StageReducerTuning tuning = NewTuningWithDepthLevel();
+
+            StageState state = Fold(tuning, Cmd("slot", "c1"), Cmd("size", "c1", "16"), Cmd("size_reset", "c1"));
+
+            Assert.That(state.Unhandled, Has.Count.EqualTo(2));
+            Assert.That(state.GetSlotDepth("c1"), Is.EqualTo(DepthLevelLabels.Mid));
         }
 
         [Test]

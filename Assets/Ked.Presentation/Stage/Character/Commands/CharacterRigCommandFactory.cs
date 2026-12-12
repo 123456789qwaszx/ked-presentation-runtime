@@ -68,7 +68,6 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             ApplyTrackOffsetCommandSpecCharR s => new ApplyTrackOffsetCommandCharR(_stage, s),
             MirrorCharacterCommandSpecCharR s => new MirrorCharacterCommandCharR(_stage, s),
 
-            SetDepthCommandSpecCharR s => new SetDepthCommandCharR(_stage, s, _characterDepthTuning),
             DepthCommandSpecCharR s => new DepthCommandCharR(_stage, s, _slotDepth),
 
             // Visibility / Root Layers

@@ -214,7 +214,8 @@ yarn 4묶음 기준. "이관 안 함"은 **조용히 버린 것이 아니라 판
 `PlaceCharacterFocus`의 계산부가 `SettledFocusMath`로 갔다.
 이 묶음의 실작업은 solver 순수화 하나였고, `TryMeasureFocusWithTemporaryDepthTransform`
 ("적용→측정→복원")도 함께 사라졌다. `SetDepth`는 2026-11-21부터 초점을 재지 않는다 — 깊이 레벨의 값을
-그대로 놓는 순수 타깃이다(`NodeTargets.TrySetDepth`). `keep_y`면 배율만, `x배율`이면 배율을 직접 놓고 Y는 건드리지 않는다(`SizeToken`).
+그대로 놓는 순수 타깃이다(`NodeTargets.TrySetDepth`). 2026-12-12에 `size` · `x배율` · `keep_y`와 함께 `SetDepth` 커맨드를 걷었다 —
+`TrySetDepth`는 이제 `depth` 폴드가 깊이 숫자 하나로 부른다(docs/PLAN_slot-depth.md D4 · D5).
 
 ### shot
 

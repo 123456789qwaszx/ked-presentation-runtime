@@ -56,14 +56,6 @@ public sealed partial class StageCommandBridge
         ["focus_rotate"] = c => EnqueueFocusRotateSpec(c.Arg(0), Float(c, 1, 0f), c.Arg(2, "0.4s"), c.Arg(3, "")),
         ["focus_scale"] = c => EnqueueFocusScaleSpec(c.Arg(0), Float(c, 1, 1f), c.Arg(2, "0.4s"), c.Arg(3, "")),
         ["focus_reset"] = c => EnqueueFocusResetSpec(c.Arg(0), c.Arg(1, "0.4s"), c.Arg(2, "")),
-        // size 슬롯 <레벨·라벨·x배율> [keep_y] [길이] [이징] — 셋째 칸이 keep_y가 아니면 길이다(SizeToken).
-        ["size"] = c =>
-        {
-            bool keepY = SizeToken.IsKeepY(c.Arg(2));
-            int tail = keepY ? 3 : 2;
-            EnqueueDepthAtPresetSpec(c.Arg(0), c.Arg(1), keepY, c.Arg(tail, DefaultDepthDurationToken), c.Arg(tail + 1, ""));
-        },
-        ["size_reset"] = c => EnqueueDepthResetSpec(c.Arg(0), Float(c, 1, 0f), c.Arg(2, "")),
         // depth 슬롯 <레벨·라벨> [길이] [이징] — 슬롯의 깊이 숫자를 바꾼다. 크기 · Y는 깊이 시스템이 푼다(docs/PLAN_slot-depth.md).
         ["depth"] = c => EnqueueSlotDepthSpec(c.Arg(0), c.Arg(1), c.Arg(2, DefaultDepthDurationToken), c.Arg(3, "")),
         ["fade_in"] = c => EnqueueFadeInSpec(c.Arg(0), c.Arg(1, "18fr")),

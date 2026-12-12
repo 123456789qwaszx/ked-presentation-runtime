@@ -11,11 +11,11 @@ title: dune_bazaar_01_tunnel_01
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot raider_f>>
 <<at in cast raider_f raider_f a 02>>
-<<at in size raider_f x0.88 0fr>>
+<<at in focus_scale raider_f 0.88 0fr>>
 <<at in place raider_f -3.45u -10u 0fr>>
 <<at in slot raider_m>>
 <<at in cast raider_m raider_m a 04>>
-<<at in size raider_m x0.97 0fr>>
+<<at in focus_scale raider_m 0.97 0fr>>
 <<at in place raider_m 2.95u -11.1u 0fr>>
 <<at in pause 0.5s>>
 <<at in screen_cover_clear 0.5s>>
@@ -23,7 +23,7 @@ title: dune_bazaar_01_tunnel_01
 <<gap in 1.6s>>
 <<at start slot seori_c card_l>>
 <<at start cast seori_c seori a 05>>
-<<at start size seori_c x1.21 0fr>>
+<<at start focus_scale seori_c 1.21 0fr>>
 <<at start place seori_c -20.65u -3.8u 0fr>>
 <<at start cutin_open card_l panel_rain -18.35u 1.25u 1>>
 <<at start fade_in seori_c 0fr>>

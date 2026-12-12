@@ -235,8 +235,8 @@ CharFocus_Track                     focus_move                 ← 포커스: �
                 └ CharSlot_Rotation       (쓰는 커맨드 없음)
                    └ CharSlot_SwayPivot   rotate_by · rotate_reset   [발밑]
                       │
-                      └ CharacterPortrait_DepthOffset   size의 Y                ← 초상: 그 사람의 크기
-                         └ CharacterPortrait_DepthScale size의 배율    [발밑]   ← 이모지가 서는 자리
+                      └ CharacterPortrait_DepthOffset   depth의 Y               ← 초상: 그 사람의 크기
+                         └ CharacterPortrait_DepthScale depth의 배율   [발밑]   ← 이모지가 서는 자리
                             └ CharacterPortrait_VisualOffset   cast(set_anchor) [발밑]   ← 배역 앵커 · 초점을 재는 노드
                                └ CharacterPortrait_Track         char_move_to — 놓고 머무는 자리
                                   └ ..._Rotation                 모션
@@ -266,9 +266,9 @@ CharFocus_Track                     focus_move                 ← 포커스: �
 
 깊이가 배역 앵커의 **위**인 것도 정한 일이다. 아래에 두면 배역 앵커의 배율(인물마다 0.498 · 5 · 10 …)이 이모지와 크기의 중심에까지 곱해진다.
 
-`size`는 레벨(라벨)의 Y와 배율을 놓거나(`keep_y`면 배율만), 배율을 직접 받는다(`size 슬롯 x1.04` — Y는 건드리지 않는다). 무대를 재지 않는다 —
+`depth`는 슬롯의 깊이 숫자(레벨 · 라벨)에서 Y와 배율을 푼다(깊이 시스템 — docs/PLAN_slot-depth.md). 무대를 재지 않는다 —
 크기를 바꾸며 어느 지점을 제자리에 두려면 자리 명령으로 따로 적는다. 깊이 배율의 진실은 `presets/depth.json`의 **`level` 커브** 한 장이다
-(`DepthLevelLabels` — 라벨은 커브 위의 눈금일 뿐이다).
+(`DepthLevelLabels` — 라벨은 커브 위의 눈금일 뿐이다). 옛 `size` · `x배율` · `keep_y`는 걷었다(2026-12-12, 같은 계획서 D4 · D5) — 그 순간만 크게 보이는 치팅은 `focus_scale`로 적는다.
 
 ### 3.5 포커스의 이동은 맨 위, 회전 · 배율은 슬롯 아래
 
@@ -282,7 +282,7 @@ CharFocus_Track                     focus_move                 ← 포커스: �
 | 노드 | 커맨드 | 아래에 곱해지는 것 |
 |---|---|---|
 | `CharFocus_Scale` | `focus_scale` | 그 사람 전부(슬롯의 회전 · 깊이 · 연기) — 작가 허용으로 잠깐 키운다. 발밑 중심 |
-| `CharacterPortrait_DepthScale` | `size` | 배역 앵커 · 연기 · 그림 · 이모지 — 그 사람의 크기 |
+| `CharacterPortrait_DepthScale` | `depth` | 배역 앵커 · 연기 · 그림 · 이모지 — 그 사람의 크기 |
 | `CharacterPortrait_ActingScale` | `char_scale_to` · 모션 | **그림만** — 몸짓의 이동량은 그대로 |
 
 **`ActingScale`이 아래인 것도 의도다.** 연기용 확대가 이동량까지 키우면 "크게 그려진 채로 크게 움직이는" 것이 되어 연기가 아니라 확대가 된다.

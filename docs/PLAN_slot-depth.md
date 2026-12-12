@@ -124,7 +124,7 @@ depth s1 16 0.4s                   슬롯의 깊이 숫자만 바꾼다
 | 3a | D15의 커맨드를 걷는다 — 초점 블러 · 층 블러 · 앞뒤 순서와 블러 의도 시스템 | 유니티 |
 | 3b | 어둡게를 리그 단위로 — `RigDimSystem`, `dim 슬롯` · `stage_dim all`. 층의 판은 쓰지 않는다(노드는 3c에서 걷는다) | 유니티 — 밝기가 판과 같은가 |
 | 3c | 층을 걷는다 — 무대 스키마 · 빌더. 리그는 카메라 리그의 가장 안쪽 아래에 바로 선다. 그리는 차례를 깊이 순으로(`RigDrawOrder`). 자리 라벨은 처음 깊이(C7) | 하네스 · 유니티 |
-| 4 | 대본 어휘 옮기기 — 포크의 대본과 내는 도구(`slot` · `bg_spawn` · `size` · `stage_dim`) | `yarn_check` · 재생 |
+| 4 | 대본 어휘 옮기기 — 포크의 대본과 내는 도구(`slot` · `bg_spawn` · `size` · `stage_dim`). **일부(2026-12-12)**: 이 저장소에서 `size` · `size_reset` · `x배율` · `keep_y`(`SetDepthCommandCharR` · `SizeToken`)를 걷고, sample-project 대본의 `size 슬롯 xK`를 `focus_scale 슬롯 K`로 옮겼다(이 대본들은 `depth`를 쓰지 않아 DepthOffset의 Y가 0 — 화면이 같다). 남은 것: 포크의 대본 · 내는 도구의 `size`, `slot` · `bg_spawn` · `stage_dim`의 층 인자(C7), C5 | `yarn_check` · 재생 |
 | 5a | 깊이 리그 도구(에디터 창 `Ked/깊이 리그` — `DepthRigWindow`) — 재생 중인 슬롯의 깊이 슬라이더, 그 깊이에서 배율 · Y를 밀어 보고 곡선에 키 잡기 · 고치기 · 지우기, 곡선과 키 표. 무대는 `IDepthRigSource`(조립)로 찾는다 | 유니티 |
 | 5c | 깊이의 데이터를 앵커의 목록으로 — `(깊이, 배율, Y)` 한 줄이 앵커 하나. 사이는 코어 `AnchorCurve`(단조 3차 — 접선을 저장하지 않는다)가 잇는다. 읽지 않던 프리셋 표와 `AnimationCurve` 둘을 걷는다. 덤프 `presets/depth.json`도 앵커 목록. 도구의 슬라이더도 되돌리기에 든다 | 코어 테스트 · 유니티 |
 | 5b | 한꺼번에 보기 — 고른 슬롯의 사본을 앵커마다 하나씩 나란히 세운다(보기만 하는 사본 — 장부에 오르지 않고 카메라를 따르지 않는다). 앵커를 고치면 따라 바뀐다 | 유니티 |

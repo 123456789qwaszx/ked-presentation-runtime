@@ -9,15 +9,15 @@ title: dune_bazaar_01_bazaar_01
 <<at in bg_fade_in bg_main 0fr>>
 <<at in slot maru_a>>
 <<at in cast maru_a maru a 02>>
-<<at in size maru_a x0.97 0fr>>
+<<at in focus_scale maru_a 0.97 0fr>>
 <<at in place maru_a 3.8u 0.55u 0fr>>
 <<at in slot dain>>
 <<at in cast dain dain a 06>>
-<<at in size dain x0.95 0fr>>
+<<at in focus_scale dain 0.95 0fr>>
 <<at in place dain 9.5u 0.7u 0fr>>
 <<at in slot maru_b>>
 <<at in cast maru_b maru b 08>>
-<<at in size maru_b x1.07 0fr>>
+<<at in focus_scale maru_b 1.07 0fr>>
 <<at in place maru_b -3.2u 0.7u 0fr>>
 <<at in screen_bars 0s 0.18 0.23>>
 <<at in bgm audio/bazaar_theme 1s>>
