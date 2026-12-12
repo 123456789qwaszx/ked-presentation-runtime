@@ -38,12 +38,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     public List<ILineRevealHandler> RevealHandlers { get; set; } = new();
 
     // ---- Runtime Binding ----
-    public TMP_Text TextElement
-    {
-        get => _typewriterText;
-        set => _typewriterText = value;
-    }
-
     private TMP_Text _typewriterText;
 
     private float _speedMultiplier = 1f;
@@ -60,16 +54,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     private PlaybackClock _clock;
 
     public void UseClock(PlaybackClock clock) => _clock = clock;
-
-    public void ContentDidDismiss()
-    {
-        _runId++;
-
-        if (_typewriterText == null)
-            return;
-
-        _typewriterText.maxVisibleCharacters = 0;
-    }
 
     public void PrepareForContent(string text)
     {
