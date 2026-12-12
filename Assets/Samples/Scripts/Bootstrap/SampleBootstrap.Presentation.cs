@@ -135,10 +135,10 @@ public partial class SampleBootstrap
             LayerProfileCurve.DefaultByLevel.WithStrength(depthResponseStrength));
         _screenEffectRig = EnsureScreenEffectRig();
 
-        // 개발용 덧그림 — 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에는 없다(docs/PLAN_move-axes.md §10).
-        // 값은 카메라 중립의 무대 좌표로 잰다 — 배치 커맨드가 쓰는 것과 같은 중립(샷 시스템)을 건넨다.
-        if (characterFocusDebugView != null)
-            characterFocusDebugView.Initialize(_presentationStage, characterFocusTuningDb, _presentationResponseRig);
+        // // 개발용 덧그림 — 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에는 없다(docs/PLAN_move-axes.md §10).
+        // // 값은 카메라 중립의 무대 좌표로 잰다 — 배치 커맨드가 쓰는 것과 같은 중립(샷 시스템)을 건넨다.
+        // if (characterFocusDebugView != null)
+        //     characterFocusDebugView.Initialize(_presentationStage, characterFocusTuningDb, _presentationResponseRig);
 
         if (screenFocusGridOverlay != null)
             screenFocusGridOverlay.Initialize(_stageRigs);

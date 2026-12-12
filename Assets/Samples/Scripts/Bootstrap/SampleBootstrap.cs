@@ -179,9 +179,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     [Tooltip("대사창 초상(#portrait)의 값 — 카메라가 찍는 곳 · 범위, 초상 칸의 자리 · 크기. 재생 중에 이 에셋을 고치면 바로 보이고 값이 남는다. 비우면 코드 기본값으로 열고 경고한다.")]
     [SerializeField] private PortraitFramePresetDBSO portraitFramePreset;
 
-    [Header("NodeDebug")]
-    [Tooltip("인물 표지(F2) — 초점 · 슬롯의 자리 · 겨눔. 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에서는 비어 있다.")]
-    [SerializeField] private CharacterFocusDebugView characterFocusDebugView;
+    // [Header("NodeDebug")]
+    // [Tooltip("인물 표지(F2) — 초점 · 슬롯의 자리 · 겨눔. 씬의 DebugView 묶음은 태그 EditorOnly라 빌드에서는 비어 있다.")]
+    // [SerializeField] private CharacterFocusDebugView characterFocusDebugView;
 
     [Tooltip("화면 지점 덧그림(F1) — place에 적는 값의 격자(docs/PLAN_move-axes.md §10). 빌드에서는 비어 있다.")]
     [SerializeField] private ScreenFocusGridOverlay screenFocusGridOverlay;

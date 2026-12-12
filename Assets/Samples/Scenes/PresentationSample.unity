@@ -847,7 +847,6 @@ MonoBehaviour:
   cutInPreset: {fileID: 11400000, guid: be32cae4a2356db4c821f4d5d1698993, type: 2}
   popupPreset: {fileID: 11400000, guid: 2f018c6cbaa99114992e4c2649dbc24e, type: 2}
   portraitFramePreset: {fileID: 11400000, guid: d40cbc0bb2d3b244f95ed8aac09f5088, type: 2}
-  characterFocusDebugView: {fileID: 1719686628}
   screenFocusGridOverlay: {fileID: 1928200879}
 --- !u!1 &608895336
 GameObject:
@@ -1304,7 +1303,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1928200880}
-  - {fileID: 1719686629}
   - {fileID: 791711321}
   - {fileID: 758585424}
   m_Father: {fileID: 0}
@@ -1885,91 +1883,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 596868909}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1719686627
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1719686629}
-  - component: {fileID: 1719686628}
-  m_Layer: 0
-  m_Name: CharacterFocusDebugView
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1719686628
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1719686627}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 64ea7ef0e2cee1f4b8199f75102bdaeb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CharacterFocusDebugView
-  markerRoot: {fileID: 758585424}
-  toggleKey: 283
-  visible: 0
-  measureCameraNeutral: 1
-  drawSlotMarker: 1
-  aimWithMouse: 1
-  aimPreset: 20
-  slotMarkerColor: {r: 1, g: 1, b: 1, a: 0.95}
-  textColor: {r: 1, g: 1, b: 1, a: 1}
-  textBackground: {r: 0, g: 0, b: 0, a: 0.6}
-  fontSize: 13
-  focusTuningDb: {fileID: 11400000, guid: b77af4e295606b446ae4f74dad106f5f, type: 2}
-  points:
-  - enabled: 1
-    label: Feet
-    focusPreset: 0
-    color: {r: 0.4, g: 0.8, b: 1, a: 0.9}
-    radius: 8
-    finalOffset: {x: 0, y: 0}
-  - enabled: 1
-    label: Body
-    focusPreset: 10
-    color: {r: 0.4, g: 1, b: 0.4, a: 0.9}
-    radius: 10
-    finalOffset: {x: 0, y: 0}
-  - enabled: 1
-    label: Bust
-    focusPreset: 20
-    color: {r: 1, g: 0.8, b: 0.25, a: 0.9}
-    radius: 11
-    finalOffset: {x: 0, y: 0}
-  - enabled: 1
-    label: Face
-    focusPreset: 30
-    color: {r: 1, g: 0.35, b: 0.35, a: 0.95}
-    radius: 13
-    finalOffset: {x: 0, y: 0}
-  drawInGameView: 1
-  hideInPlayMode: 0
-  drawInSceneView: 1
-  drawLabels: 1
---- !u!4 &1719686629
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1719686627}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -920.9429, y: 540, z: -418.4626}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 909332830}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1739354823
 GameObject:
