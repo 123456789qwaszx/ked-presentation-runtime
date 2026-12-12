@@ -6,9 +6,6 @@ using UnityEngine;
 // 글은 화자 이름과 자리 표지를 뺀 글이다(EpisodeLine.Body) — 글자 자리가 앵커의 자리와 같다.
 public interface ILineRevealHandler
 {
-    /// <summary>글을 대사창에 놓은 직후 — 아직 한 글자도 보이지 않는다.</summary>
-    void OnPrepareForLine(string text, TMP_Text view);
-
     /// <summary>글자를 보이기 시작한다.</summary>
     void OnLineDisplayBegin(string text, TMP_Text view);
 
@@ -17,7 +14,4 @@ public interface ILineRevealHandler
 
     /// <summary>글이 다 보였다.</summary>
     void OnLineDisplayComplete();
-
-    /// <summary>글이 내려가기 직전.</summary>
-    void OnLineWillDismiss();
 }

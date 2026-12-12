@@ -66,8 +66,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         _typewriterText.maxVisibleCharacters = 0;
         _typewriterText.SetText(text);
         _typewriterText.ForceMeshUpdate(true, true);
-
-        InvokeHandlers(h => h.OnPrepareForLine(text, _typewriterText));
     }
 
     // 줄 하나의 글을 한 글자씩 보인다.
@@ -248,11 +246,6 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         {
             hurryRegistration.Dispose();
         }
-    }
-
-    public void ContentWillDismiss()
-    {
-        InvokeHandlers(h => h.OnLineWillDismiss());
     }
 
     private void InvokeHandlers(Action<ILineRevealHandler> action)

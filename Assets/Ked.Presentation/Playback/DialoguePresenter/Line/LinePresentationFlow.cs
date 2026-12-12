@@ -191,9 +191,6 @@ public sealed class LinePresentationFlow
         // Phase: DisplayCommitted
         _lineDisplayState.MarkLineDisplayCompleted("normal");
 
-        if (usesTypewriter)
-            _typewriter.ContentWillDismiss();
-
         SetPhase(ctx, LinePresentationPhase.DisplayCommitted);
 
         LineDisplayed?.Invoke();
@@ -246,7 +243,6 @@ public sealed class LinePresentationFlow
 
         SetPhase(ctx, LinePresentationPhase.Stale);
 
-        _typewriter.ContentWillDismiss();
         _lineDisplayState.MarkLineTornDown("StaleAfterTypewriter");
 
         SetPhase(ctx, LinePresentationPhase.WaitingForAdvance);

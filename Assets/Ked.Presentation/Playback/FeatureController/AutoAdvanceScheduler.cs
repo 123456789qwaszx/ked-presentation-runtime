@@ -26,8 +26,6 @@ public sealed class AutoAdvanceScheduler : MonoBehaviour, ILineRevealHandler
         Disarm();
     }
 
-    public void OnPrepareForLine(string text, TMP_Text view) { }
-
     public void OnLineDisplayBegin(string text, TMP_Text view)
     {
         Disarm();
@@ -45,8 +43,6 @@ public sealed class AutoAdvanceScheduler : MonoBehaviour, ILineRevealHandler
     {
         ArmAutoAdvance();
     }
-
-    public void OnLineWillDismiss() { }
 
     public void Tick()
     {

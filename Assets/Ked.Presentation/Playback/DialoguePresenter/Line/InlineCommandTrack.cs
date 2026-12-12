@@ -336,10 +336,6 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // ILineRevealHandler
     // ----------------------------------------------------------------
 
-    void ILineRevealHandler.OnPrepareForLine(string text, TMP_Text view)
-    {
-    }
-
     void ILineRevealHandler.OnLineDisplayBegin(string text, TMP_Text view)
     {
     }
@@ -360,10 +356,6 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     }
 
     void ILineRevealHandler.OnLineDisplayComplete()
-    {
-    }
-
-    void ILineRevealHandler.OnLineWillDismiss()
     {
     }
 }
