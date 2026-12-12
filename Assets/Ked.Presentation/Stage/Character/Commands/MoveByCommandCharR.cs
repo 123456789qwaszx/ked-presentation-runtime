@@ -60,7 +60,6 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
         _startPos = _rect.anchoredPosition;
 
         _target = RigTargets.MoveBy(_rect, _spec, _startPos);
-        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
         _destPos = _target.Value.XY.ToUnity();
     }
 

@@ -44,8 +44,7 @@ public sealed class SlotDepthSystem
     public void Accelerate(CharacterRigRefs rig, float speedUp)
         => rig.DepthTransition?.Accelerate(speedUp);
 
-    // 깊이 전환의 목표 크기와 위치를 장부에 예약한다.
-    // 기존 크기 트윈은 끝값으로 확정하며, 예약은 전환 완료 시 해제한다.
+    // 크기 노드를 잡는다 — 앞 크기 트윈을 끝값으로 확정한다.
     private void ClaimDepthTargets(CharacterRigRefs rig, float level)
     {
         if (!rig.DepthDrivesSize)
@@ -56,11 +55,6 @@ public sealed class SlotDepthSystem
 
         CommandTweens.Complete(offset);
         CommandTweens.Complete(scale);
-
-        TargetsAt(rig, level, out NodeTarget endY, out NodeTarget endScale);
-
-        rig.PlacementTargets.Publish(offset, endY);
-        rig.PlacementTargets.Publish(scale, endScale);
     }
 
     // 깊이 변경을 화면에 반영한다.
@@ -79,13 +73,6 @@ public sealed class SlotDepthSystem
 
         NodeTargetWriter.Write(rig.CharacterPortrait_DepthOffset, y);
         NodeTargetWriter.Write(rig.CharacterPortrait_DepthScale, scale);
-
-        // 전환이 완료되면 예약된 목표값을 해제한다.
-        if (!rig.DepthTransition.IsTransitioning)
-        {
-            rig.PlacementTargets.Clear(rig.CharacterPortrait_DepthOffset);
-            rig.PlacementTargets.Clear(rig.CharacterPortrait_DepthScale);
-        }
     }
 
     // 깊이 Level 을 캐릭터의 Y 위치와 크기 타겟으로 변환한다.

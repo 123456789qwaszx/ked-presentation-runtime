@@ -76,8 +76,8 @@ public sealed class SetAnchorCommandCharR : CommandBase
     private void Apply()
     {
         // SetAnchor는 즉시 확정 command다.
-        // 이전 PlaceTo tween/ledger가 남아 있으면 새 anchor 값과 싸우므로 먼저 정리.
-        KillTweenAndClearPlacementTarget(_rect);
+        // 이전 트윈이 남아 있으면 새 anchor 값과 싸우므로 먼저 끝낸다.
+        CommandTweens.Complete(_rect);
 
         CollectResetTargets();
 
@@ -109,10 +109,6 @@ public sealed class SetAnchorCommandCharR : CommandBase
 
         ApplyTarget(_rect, targets[i++]);   // 앵커 위치
         ApplyTarget(_rect, targets[i]);     // 앵커 스케일
-
-        // 즉시 적용이므로 Publish하지 않는다.
-        // live transform이 이미 settled target.
-        ClearPlacementTarget(_rect);
     }
 
     /// <summary>
@@ -173,7 +169,7 @@ public sealed class SetAnchorCommandCharR : CommandBase
 
     private void ApplyTarget(RectTransform rect, in NodeTarget target)
     {
-        KillTweenAndClearPlacementTarget(rect);
+        CommandTweens.Complete(rect);
 
         switch (target.Kind)
         {
@@ -206,14 +202,4 @@ public sealed class SetAnchorCommandCharR : CommandBase
 
         return names;
     }
-
-    private void KillTweenAndClearPlacementTarget(RectTransform rect)
-    {
-        CommandTweens.Complete(rect);
-
-        ClearPlacementTarget(rect);
-    }
-
-    private void ClearPlacementTarget(RectTransform rect)
-        => _rigRefs.PlacementTargets.Clear(rect);
 }

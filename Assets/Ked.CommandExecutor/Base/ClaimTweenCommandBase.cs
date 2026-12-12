@@ -12,9 +12,6 @@ public abstract class ClaimTweenCommandBase : CommandBase
 
     private bool _hasClaimedTarget;
 
-    // 확정할 때 함께 풀 예약. ClaimTarget에서 예약을 거는 쪽(장부)이 스스로 등록한다.
-    protected CommitReleases Releases { get; } = new();
-
     // 0이하일 시 즉시 스냅
     protected abstract float TweenDuration { get; }
 
@@ -22,7 +19,7 @@ public abstract class ClaimTweenCommandBase : CommandBase
     // 스코프의 실행 상태(취소 · 압축 · 스텝 경계)는 이 기반이 다룬다.
     protected abstract void ResolveRefs();
 
-    // 앞 트윈 확정(CommandTweens.Complete) -> (from-override) -> 목표 계산(코어)과 장부 예약. 타깃은 언제나 나온다.
+    // 앞 트윈 확정(CommandTweens.Complete) -> (from-override) -> 목표 계산(코어). 타깃은 언제나 나온다.
     protected abstract void ClaimTarget();
 
     // 곡선과 대상은 구현 커맨드가 직접 정한다. 끝났을 때의 확정(OnComplete)은 Base측 정책 — 구현은 걸지 않는다.
@@ -93,7 +90,6 @@ public abstract class ClaimTweenCommandBase : CommandBase
     private void Commit()
     {
         OnCommitFinalState();
-        Releases.ReleaseAll();
 
         _hasClaimedTarget = false;
         _tween = null;

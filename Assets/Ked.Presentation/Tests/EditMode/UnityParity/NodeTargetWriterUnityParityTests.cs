@@ -9,7 +9,7 @@ namespace Ked.Presentation.Tests.UnityParity
 {
     /// <summary>
     /// 확정 쓰기와 정착 예측의 등가성 — Write가 쓴 노드를 다시 읽으면 NodeTarget.ApplyTo의 결과와 같다.
-    /// 커맨드의 손 쓰기를 Write로 바꿔도 끝값이 장부의 예측에서 벗어나지 않음을 여기서 고정한다.
+    /// 확정 쓰기가 상태 폴드와 같은 규칙(ApplyTo)을 지남을 여기서 고정한다.
     /// </summary>
     public sealed class NodeTargetWriterUnityParityTests
     {

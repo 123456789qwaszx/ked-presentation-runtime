@@ -14,7 +14,7 @@ public static class PresentationCoreConversions
 
     public static Vector3 ToUnity(this Vec3 v) => new(v.X, v.Y, v.Z);
 
-    // RectTransform의 지금 상태를 코어 값으로 읽음. 장부 · 확정 쓰기 · 등가성 캡처가 같은 읽기를 쓴다.
+    // RectTransform의 지금 상태를 코어 값으로 읽음. 확정 쓰기 · 등가성 캡처가 같은 읽기를 쓴다.
     public static RectNodeState ToCoreState(this RectTransform rect)
         => new(
             anchoredPosition: rect.anchoredPosition.ToCore(),

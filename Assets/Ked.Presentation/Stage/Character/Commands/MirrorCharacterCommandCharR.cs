@@ -95,7 +95,6 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
         _targetScale.x = Mathf.Abs(baseScale.x) * _facing.Sign();
 
         _target = NodeTarget.LocalScaleXY(_rect.name, new Vec2(_targetScale.x, _targetScale.y));
-        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
     }
 
     protected override CommandTween CreateTween(float duration)

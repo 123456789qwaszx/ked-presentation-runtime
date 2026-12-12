@@ -32,17 +32,15 @@ public sealed class MotionCommandSpecCharR : CharacterRigCommandSpecBase
 // motion — 모션 클립 재생. commit이면 채널마다 **마지막 키 = 타깃**이고, restore면 남기는 것이 없다
 // (끝나면 시작값을 되쓴다 — 마지막 키가 무엇이든). relative/absolute는 클립이 아니라 스펙(mode)이 정한다.
 //
-// 세 갈래가 같은 값을 본다(MotionMath.TargetFor):
-//   ① 장부 게시  — commit이면 ClaimTarget에서 채널마다 종점을 게시한다(place가 정착 체인을 볼 수 있게).
-//                  restore는 게시하지 않는다 — 정착값이 시작값 그대로라 남이 알아야 할 것이 없다
-//   ② 트윈 종점  — 샘플러가 길이에서 쓰는 값이 그 종점이다(마지막 키 Time = 길이, 규칙)
-//   ③ 상태 폴드  — 리듀서 ApplyMotion이 같은 함수로 접는다
+// 두 갈래가 같은 값을 본다(MotionMath.TargetFor):
+//   ① 트윈 종점  — 샘플러가 길이에서 쓰는 값이 그 종점이다(마지막 키 Time = 길이, 규칙)
+//   ② 상태 폴드  — 리듀서 ApplyMotion이 같은 함수로 접는다
 //
 // 트윈은 **노드(RectTransform)마다 하나**다. 한 노드의 채널(위치·배율·회전)은 그 트윈 하나가
 // 초 단위로 샘플링한다. 노드마다 트윈을 두는 이유: 다른 커맨드가 그 노드를 잡을 때
 // CommandTweens.Complete(rect)로 완주시키는 규약("한 노드 = 한 축")이 모션에도 그대로 들어맞아야 한다.
 // 그래서 ClaimTweenCommandBase(트윈 하나)를 쓰지 않고 같은 수명을 직접 돈다:
-//   Resolve → Claim(앞 트윈 확정·종점·게시) → 트윈들 → Commit(종점 쓰기·장부 Clear) / Skip / 스텝 경계.
+//   Resolve → Claim(앞 트윈 확정·종점) → 트윈들 → Commit(종점 쓰기) / Skip / 스텝 경계.
 //
 // 소유 단위는 노드가 아니라 모션 하나(노드 묶음)다. 끊기면 언제나 전부 끝 상태로 확정한다:
 //   - 스텝 경계 — 가속 없음(초 단위 진행 트윈이라 "남은 거리"가 없다). 즉시 확정.
@@ -153,7 +151,7 @@ public sealed class MotionCommandCharR : CommandBase
         }
     }
 
-    // 앞 트윈 확정 → 시작값 → 종점(코어) → 게시. MoveBy · RotateTo와 같은 순서다.
+    // 앞 트윈 확정 → 시작값 → 종점(코어). MoveBy · RotateTo와 같은 순서다.
     private void Claim()
     {
         _claimed = true;
@@ -170,9 +168,6 @@ public sealed class MotionCommandCharR : CommandBase
                 ? b.Start
                 : MotionMath.EndValue(b.Channel, _play, b.Start.ToCore()).ToUnity();
             _bound[i] = b;
-
-            if (_spec.clip.End == MotionEnd.Commit)
-                Publish(b);
         }
     }
 
@@ -180,10 +175,7 @@ public sealed class MotionCommandCharR : CommandBase
     private void Commit()
     {
         for (int i = 0; i < _bound.Count; i++)
-        {
             Write(_bound[i].Rect, _bound[i].Channel.Kind, _bound[i].End);
-            _rigRefs.PlacementTargets.Clear(_bound[i].Rect);
-        }
 
         _tweens.Clear();
         _claimed = false;
@@ -223,19 +215,6 @@ public sealed class MotionCommandCharR : CommandBase
 
             Write(rect, _bound[i].Channel.Kind, MotionMath.Compose(_bound[i].Channel, _play, _bound[i].Start.ToCore(), seconds).ToUnity());
         }
-    }
-
-    private void Publish(in Bound b)
-    {
-        NodeTarget target = b.Channel.Kind switch
-        {
-            MotionChannelKind.Position => NodeTarget.AnchoredPosition(b.Rect.name, new Vec2(b.End.x, b.End.y)),
-            MotionChannelKind.Scale => NodeTarget.LocalScaleXY(b.Rect.name, new Vec2(b.End.x, b.End.y)),
-            MotionChannelKind.Euler => NodeTarget.LocalEuler(b.Rect.name, b.End.ToCore()),
-            _ => throw new ArgumentOutOfRangeException(nameof(b.Channel.Kind), b.Channel.Kind, "모르는 채널 종류"),
-        };
-
-        _rigRefs.PlacementTargets.Publish(b.Rect, target);
     }
 
     private static Vector3 ReadStart(RectTransform rect, MotionChannelKind kind)

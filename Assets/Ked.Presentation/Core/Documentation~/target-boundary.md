@@ -2,8 +2,8 @@
 
 연출 커맨드는 트윈을 시작하기 전에 "끝나면 노드가 어떤 값이어야 하는가"를 먼저 정한다.
 그 계산을 엔진 의존이 없는 순수 함수(`NodeTargets` · `ShotIntents`)로 떼어 낸 것이 이 경계다.
-떼어 낸 이유는 하나다 — 같은 값이 장부 · 트윈 · 정지 프레임 세 곳에 쓰이므로,
-계산이 한 자리에 있어야 셋이 갈라지지 않는다(바로 아래).
+떼어 낸 이유는 하나다 — 같은 값이 재생(트윈 · 확정)과 정지 프레임 두 곳에 쓰이므로,
+계산이 한 자리에 있어야 둘이 갈라지지 않는다(바로 아래).
 
 처음에는 코드베이스 **57곳**에 흩어져 있던 `ClaimTarget` 관습이었고, 그것을 규약으로 올렸다.
 이후 커맨드 이관이 전부 이 문서의 모양을 따른다.
@@ -11,37 +11,41 @@
 본보기: [`Reduce/NodeTargets.Staging.cs`](../Reduce/NodeTargets.Staging.cs) (MoveBy · ScaleTo)
 ↔ 호스트 `MoveByCommandCharR` · `ScaleToCommandCharR`.
 
-## 타깃이 흐르는 세 갈래
+## 타깃이 흐르는 두 갈래
 
 ```
               NodeTarget
-                    │
-   ┌────────────────┼────────────────┐
-   ↓                ↓                ↓
-① 장부 게시      ② 트윈 종점      ③ 상태 폴드
-Ledger.Publish   트윈 종점        target.ApplyTo(tree)
-(정착 예약)      (재생)           (정지 프레임)
+                  │
+         ┌────────┴────────┐
+         ↓                 ↓
+① 트윈 종점 · 확정       ② 상태 폴드
+트윈 종점 ·              target.ApplyTo(tree)
+NodeTargetWriter.Write
+(재생)                   (정지 프레임)
 ```
 
-**셋이 같은 값을 보므로 "재생 결과 = 정착 예약 = 정지 프레임"이 한 곳에서 갈라진다.**
+**둘이 같은 값을 보므로 "재생 결과 = 정지 프레임"이 한 곳에서 갈라진다.**
 하나라도 빠뜨리면 나중에 원인 모를 불일치가 난다.
-(`NodeTargetTests.세_갈래가_같은_값을_본다`가 이 성질을 고정한다.)
+(`NodeTargetTests.두_갈래가_같은_값을_본다`가 이 성질을 고정한다.)
 
-② 트윈 종점의 끝 — 확정 쓰기도 같은 타깃을 `NodeTargetWriter.Write`로 쓴다(2026-12-12).
-쓰기가 장부의 예측과 같은 `ApplyTo` 규칙(스케일 z 보존 등)을 지나므로,
-"예약한 끝값 = 확정된 결과"를 커맨드마다의 손 쓰기가 아니라 구조가 보장한다.
+확정 쓰기(`NodeTargetWriter.Write`)는 상태 폴드와 같은 `ApplyTo` 규칙(스케일 z 보존 등)을 지난다(2026-12-12).
+그래서 "확정된 결과 = 정지 프레임"을 커맨드마다의 손 쓰기가 아니라 구조가 보장한다.
 (`NodeTargetWriterUnityParityTests`가 이 성질을 고정한다.)
+
+> **2026-12-12 갱신.** 전에는 세 갈래였다 — 장부 게시(`PlacementTargetLedger`, 정착 예약)가 하나 더 있었다.
+> 정착 사슬을 읽는 커맨드가 11-21에 사라진 뒤 읽는 쪽이 진단 뷰와 대조 시험뿐이어서, 진단 뷰와 함께 장부를 걷었다
+> (`docs/PLAN_rig-layers.md` ⑤).
 
 ## 코어로 가는 것 / 호스트에 남는 것
 
 | | 어디 | 왜 |
 |---|---|---|
 | 스펙 → 타깃 변환 (`NodeTargets.Xxx` · `ShotIntents.Xxx`) | **코어** | 정지 프레임이 필요한 전부. 순수 산수다 |
-| 출력 타입 (`NodeTarget`) | **코어** | 게시·트윈 종점·폴드가 같은 값을 봐야 한다 |
+| 출력 타입 (`NodeTarget`) | **코어** | 트윈 종점·확정·폴드가 같은 값을 봐야 한다 |
 | `CommandBase` · 코루틴 · `WaitForCompletion` | 호스트 | MonoBehaviour 호스트를 문다 |
 | `ResolveRefs` (roleKey → RectTransform) | 호스트 | 유니티 참조 해석이다 |
 | 앞 트윈 확정(`CommandTweens.Complete`) · 트윈 생성/가속 (`OnStepLifetimeFinished`) | 호스트 | 시간의 세계다 |
-| Commit의 트랜스폼 쓰기(`NodeTargetWriter.Write`) · Ledger `Clear` | 호스트 | 유니티에 쓰는 일이다. 쓰는 규칙(`ApplyTo`)은 코어의 것이다 |
+| Commit의 트랜스폼 쓰기(`NodeTargetWriter.Write`) | 호스트 | 유니티에 쓰는 일이다. 쓰는 규칙(`ApplyTo`)은 코어의 것이다 |
 | `HasClaimedTarget` 수명 관리 | 호스트 | 실행 수명의 일부다 |
 
 ## 목표 계산의 형태
@@ -77,12 +81,11 @@ protected override void ClaimTarget()
     _startPos = _rect.anchoredPosition;                    // 호스트: 현재 상태 읽기
 
     _target = RigTargets.MoveBy(_rect, _spec, _startPos);                // ── 코어 ── (변환은 RigTargets가)
-    _rig.PlacementTargets.Reserve(_rect, _target, Releases);              // 호스트: 장부에 게시 (해제는 확정 때 실행기가 — CommitReleases)
     _destPos = _target.Value.XY.ToUnity();                                // 호스트: 트윈 종점은 타깃(NodeTarget)에서 읽는다
 }
 
 protected override void OnCommitFinalState()
-    => NodeTargetWriter.Write(_rect, _target);                            // 호스트: 확정도 타깃으로 — 장부의 예측과 같은 ApplyTo 규칙
+    => NodeTargetWriter.Write(_rect, _target);                            // 호스트: 확정도 타깃으로 — 상태 폴드와 같은 ApplyTo 규칙
 
 // 리그 커맨드의 Unity → Core 경계(Stage/Character/Commands/RigTargets.cs).
 // 커맨드는 변환과 Args 조립을 들고 있지 않는다.
@@ -100,7 +103,6 @@ public static class RigTargets
 그래서 목표 계산 테스트의 기대값은 **종전 식**에서 온다 — 새 기대값을 만들면 불변을 주장할 수 없다.
 
 호스트에서 노드의 정체는 `RectTransform` 참조이고, 타깃의 `NodeKey`는 진단용 이름이다.
-장부(`CharacterPlacementTargetLedger`)가 참조 ↔ 키 대응을 안다.
 
 유니티 ↔ 코어 벡터 변환은 `PresentationCoreConversions`의 `ToCore()` / `ToUnity()` 한 곳에 둔다.
 
@@ -131,6 +133,8 @@ sizeDelta(Overlay) · 마스크(StageMaskMotion).
 `NodeTarget`은 트랜스폼 셋으로 시작하고, 필요한 종류를 그때 더한다.
 
 ### 축 ③ — 게시 여부
+
+> **2026-12-12 갱신.** 장부와 `CommitReleases`를 걷었다 — 이제 커맨드는 게시하지 않는다. 아래는 그 전의 기록이다.
 
 > **2026-11-05 갱신.** 처음(2026-08)엔 "남이 알아야 하는 노드"만 골라 4곳(MoveBy · ScaleTo ·
 > PlaceCharacterFocus · SetDepth)에 손으로 게시를 넣었다. 그 판정에서 **회전(SwayPivot)과
@@ -339,7 +343,7 @@ fade·move·scale을 **같은 노드, 같은 목표 계산**으로 접는다. �
   새 트윈(`CreateAcceleratedTween`)을 만들었고, 그 변형점으로 `AccelerateOnStepFinish` · `StepFinishSpeedUpMultiplier`가 있었다.
   지금은 **지금 트윈의 `timeScale`을 30으로 올린다** — 같은 길을 빠르게 끝까지 돌고, 남은 시간은 트윈이 안다.
   그래서 커맨드가 채울 훅은 `ResolveRefs` · `ClaimTarget` · `CreateTween` · `OnCommitFinalState` 넷뿐이다.
-  이게 되는 까닭은 값과 타이밍이 갈라져서다 — 끝값은 장부의 타깃이 쥐고(트윈 전에 게시, 확정 때 해제),
+  이게 되는 까닭은 값과 타이밍이 갈라져서다 — 끝값은 커맨드가 트윈 전에 정한 타깃이 쥐고(2026-12-12까지는 장부에도 게시했다),
   트윈이 언제 거기 닿느냐는 보이는 연출일 뿐이다. 장부가 없던 때는 다음 커맨드가 라이브 트랜스폼을 읽었기에
   남은 만큼을 재서 다시 만들어야 했다. 샷과 화면 효과·블러의 전환(`IntentTransition`)도 같은 날 같은 방식으로 바꿨다 —
   거기서는 `Intent`가 끝값을 쥔다.

@@ -70,8 +70,6 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
         _endScale = currentScale;
         _endScale.x = targetScale.x;
         _endScale.y = targetScale.y;
-
-        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
     }
 
     protected override CommandTween CreateTween(float duration)

@@ -96,13 +96,9 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
         }
 
         if (_movesY)
-        {
             _depthYTarget = NodeTarget.AnchoredPosition(_depthYRect.name, _destDepthY.ToCore());
-            _rig.PlacementTargets.Reserve(_depthYRect, _depthYTarget, Releases);
-        }
 
         _depthScaleTarget = NodeTarget.LocalScaleXY(_depthScaleRect.name, _destDepthScale.ToCore());
-        _rig.PlacementTargets.Reserve(_depthScaleRect, _depthScaleTarget, Releases);
     }
 
     /// <summary>

@@ -192,8 +192,6 @@ public sealed class CharacterRigRefs
     // SetupCharRigCommand가 생성, CharacterRigRegistry.DestroyRig가 Dispose.
     public RigVisualEffectController VisualEffect;
 
-    public CharacterPlacementTargetLedger PlacementTargets { get; } = new();
-
     // 이 리그가 선 리그 공간(본 무대 · 덮는 무대 · 촬영소의 것). 리그 좌표 계산의 경계(RigSpaceRoot)는 Space.Root이고, 리그 루트의 부모는 Space.Mount다.
     // slot(SetupCharRig)이 한 번 정한다. 리그는 무대를 옮기지 않는다 — 다른 무대에 서려면 fade_out 뒤 새 slot
     // (char_to는 2026-11-06에 걷었다. 무대마다 카메라가 다를 수 있어서 옮기는 순간 화면에서 튄다).
