@@ -1,35 +1,23 @@
 using System.Collections;
 
-/// <summary>
-/// "클레임-트윈" 커맨드의 공통 수명 —
-/// 57곳에 흩어져 있던 미니 상태머신(ResolveRefs → ClaimTarget → 트윈 → Commit /
-/// OnSkip / OnStepLifetimeFinished 가속)을 한 곳으로 모은 것.
-/// </summary>
+// 상태 전이와 수명 관리 정책 통합:
+// (ResolveRefs -> ClaimTarget -> 트윈 -> Commit / OnSkip / OnStepLifetimeFinished)
 public abstract class ClaimTweenCommandBase : CommandBase
 {
     private CommandTween _tween;
     private bool _resolved;
-
     private bool _hasClaimedTarget;
-
-    // 0이하일 시 즉시 스냅
-    protected abstract float TweenDuration { get; }
-
-    // 대상 해석(한 번만 불린다). 이 훅과 ClaimTarget은 스코프를 받지 않는다 — 무대는 커맨드가 생성자로 받고,
-    // 스코프의 실행 상태(취소 · 압축 · 스텝 경계)는 이 기반이 다룬다.
-    protected abstract void ResolveRefs();
-
-    // 앞 트윈 확정(CommandTweens.Complete) -> (from-override) -> 목표 계산(코어). 타깃은 언제나 나온다.
-    protected abstract void ClaimTarget();
-
-    // 곡선과 대상은 구현 커맨드가 직접 정한다. 끝났을 때의 확정(OnComplete)은 Base측 정책 — 구현은 걸지 않는다.
-    protected abstract CommandTween CreateTween(float duration);
-
-    // 최종 쓰기. (수명 플래그 정리는 Base측 정책)
-    protected abstract void OnCommitFinalState();
 
     // 스텝 경계에서 남은 트윈을 몇 배로 돌릴지.
     private const float StepFinishSpeedUp = 30f;
+    
+    protected abstract float TweenDuration { get; }
+
+    protected abstract void ResolveRefs();
+    protected abstract void ClaimTarget();
+    protected abstract CommandTween CreateTween(float duration);
+    protected abstract void OnCommitFinalState();
+
 
     protected override IEnumerator ExecuteInner(CommandRunScope scope)
     {
@@ -56,7 +44,6 @@ public abstract class ClaimTweenCommandBase : CommandBase
 
         if (WaitForCompletion)
         {
-            // 끝났거나(확정) 다른 커맨드가 그 노드를 잡아 끝냈거나 — 어느 쪽이든 트윈이 내려가면 기다림이 끝난다.
             while (tween.IsActive)
                 yield return null;
         }

@@ -76,7 +76,14 @@ public sealed class RotateToCommandCharR : ClaimTweenCommandBase
             ShortestChange(from.y, _targetEuler.y),
             ShortestChange(from.z, _targetEuler.z));
 
-        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.localEulerAngles = from + change * t);
+        return CommandTweens.Play(
+            _rect,
+            duration,
+            progress =>
+            {
+                float eased = EaseFunctions.Evaluate(_spec.ease, progress);
+                _rect.localEulerAngles = from + change * eased;
+            });
     }
 
     protected override void OnCommitFinalState()

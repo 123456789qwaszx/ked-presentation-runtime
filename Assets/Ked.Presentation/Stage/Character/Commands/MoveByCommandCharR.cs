@@ -67,7 +67,14 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
     {
         Vector2 from = _rect.anchoredPosition;
 
-        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.anchoredPosition = Vector2.LerpUnclamped(from, _destPos, t));
+        return CommandTweens.Play(
+            _rect,
+            duration,
+            progress =>
+            {
+                float eased = EaseFunctions.Evaluate(_spec.ease, progress);
+                _rect.anchoredPosition = Vector2.LerpUnclamped(from, _destPos, eased);
+            });
     }
 
     protected override void OnCommitFinalState()

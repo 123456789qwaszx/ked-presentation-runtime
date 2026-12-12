@@ -54,7 +54,14 @@ public sealed class FadeCommandCharR : ClaimTweenCommandBase
         float from = _group.alpha;
         float to = _spec.targetAlpha;
 
-        return EasedTween.Play(_group, duration, _spec.ease, t => _group.alpha = Mathf.LerpUnclamped(from, to, t));
+        return CommandTweens.Play(
+            _group,
+            duration,
+            progress =>
+            {
+                float eased = EaseFunctions.Evaluate(_spec.ease, progress);
+                _group.alpha = Mathf.LerpUnclamped(from, to, eased);
+            });
     }
 
     protected override void OnCommitFinalState()

@@ -75,11 +75,10 @@ public sealed class IntentTransition<TState>
         TState from = _readPresented();
         TState to = Intent;
 
-        _tween = EasedTween.Play(
+        _tween = CommandTweens.Play(
             _tweenTarget,
             duration,
-            ease,
-            t => _apply(_lerp(from, to, t)),
+            progress => _apply(_lerp(from, to, EaseFunctions.Evaluate(ease, progress))),
             () =>
             {
                 _tween = null;

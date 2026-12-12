@@ -101,7 +101,14 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
     {
         Vector3 from = _rect.localScale;
 
-        return EasedTween.Play(_rect, duration, _spec.ease, t => _rect.localScale = Vector3.LerpUnclamped(from, _targetScale, t));
+        return CommandTweens.Play(
+            _rect,
+            duration,
+            progress =>
+            {
+                float eased = EaseFunctions.Evaluate(_spec.ease, progress);
+                _rect.localScale = Vector3.LerpUnclamped(from, _targetScale, eased);
+            });
     }
 
     protected override void OnCommitFinalState()

@@ -165,7 +165,8 @@ Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현�
 트윈은 실행기가 직접 돌린다(`Ked.CommandExecutor/Tween/` — `CommandTween` · `CommandTweens`). DOTween은 2026-12-02에 걷었다
 ([docs/PLAN_remove-dotween.md](../../../docs/PLAN_remove-dotween.md)).
 
-- 실행기는 곧은 진행도(0 → 1)만 낸다. 이징은 코어(`EaseFunctions`)에 있고, 무대의 `EasedTween`이 둘을 잇는다.
+- 실행기는 곧은 진행도(0 → 1)만 낸다. 이징은 코어(`EaseFunctions`)에 있고, 무대 쪽이 콜백 안에서 직접 건다
+  (`EaseFunctions.Evaluate(이징, progress)`). 트윈을 만드는 입구는 `CommandTweens.Play` 하나다.
 - **시간은 호스트가 준다.** 호스트의 `Update`가 `CommandTweens.Tick(초)`를 부르지 않으면 아무것도 움직이지 않는다 —
   예제는 `SampleBootstrap.Update`가 재생의 시계(`PlaybackClock.DeltaTime`)를 넘긴다.
 

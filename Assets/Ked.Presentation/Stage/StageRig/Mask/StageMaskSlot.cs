@@ -80,12 +80,12 @@ public sealed class StageMaskSlot : MonoBehaviour
         _graphic.ShapeOffsetPixels = start;
         ApplyShapeAt(e, 0f);
 
-        _motion = EasedTween.Play(
+        _motion = CommandTweens.Play(
             this,
             duration,
-            e.ease,
-            eased =>
+            progress =>
             {
+                float eased = EaseFunctions.Evaluate(e.ease, progress);
                 Vector2 baseOffset = Vector2.LerpUnclamped(start, dest, eased);
                 Vector2 rubberOffset = CalculateRubberOffset(e, eased, moveDir);
 
