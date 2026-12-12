@@ -4,13 +4,11 @@ using System.Globalization;
 
 namespace Ked.Presentation.Core
 {
-    /// <summary>대사 줄의 글 안 자리 표지 [beat=a/] 하나 — 글 순서대로 온다. 명령은 줄 앞의 &lt;&lt;at a 명령&gt;&gt;에 있다.</summary>
+    // 대사 줄의 글 안 자리 표지 [beat=a/]
     public readonly struct BeatMarker
     {
         public readonly string Name;
-
-        /// <summary>글자 자리 — 이 글자가 드러나기 직전에 실행한다. 글 끝이면 글 길이.</summary>
-        public readonly int Position;
+        public readonly int Position; // 글자 자리 - 이 글자가 드러나기 직전에 실행
 
         public BeatMarker(string name, int position)
         {
@@ -19,7 +17,7 @@ namespace Ked.Presentation.Core
         }
     }
 
-    /// <summary>&lt;&lt;at 표지 명령 …&gt;&gt; 하나 — 다음 대사 줄의 그 표지 자리에서 실행할 명령.</summary>
+    // at 명령 하나 - 다음 대사 줄의 그 표지 자리에서 실행할 명령.
     public readonly struct AtCommand
     {
         public readonly string Beat;
@@ -34,30 +32,21 @@ namespace Ked.Presentation.Core
         public override string ToString() => $"<<at {Beat} {Command.Name} {string.Join(" ", Command.Args)}>>";
     }
 
-    /// <summary>앵커의 갈래 — 값의 차례가 줄 안에서 열리는 차례다(docs/PLAN_line-anchor.md AR1).</summary>
     public enum LineAnchorKind
     {
-        /// <summary>앞 앵커 — 첫 글자 앞의 표지. 대사창이 열리기 전에 열린다.</summary>
-        Pre = 0,
-
-        /// <summary>표지 없이 항상 있다 — 대사창이 열리며.</summary>
-        Start = 1,
-
-        /// <summary>글 안 · 글 끝의 표지 — 타자기가 그 글자에 닿을 때.</summary>
-        Text = 2,
-
-        /// <summary>표지 없이 항상 있다 — 타자기 끝.</summary>
-        End = 3,
+        
+        Pre = 0,   // 앞 앵커 - 첫 글자 앞의 표지. 대사창이 열리기 전에 열린다.
+        Start = 1, //표지 없이 항상 있다 - 대사창이 열리며.
+        Text = 2,  // 글 안, 글 끝의 표지 - 타자기가 그 글자에 닿을 때.
+        End = 3,   // 표지 없이 항상 있다 - 타자기 끝.
     }
 
-    /// <summary>&lt;&lt;gap 이름 길이&gt;&gt; 하나 — 그 앵커가 열린 뒤 다음 앵커가 열리기까지의 최소 시간(AR4). 다음 대사 줄의 것이다.</summary>
+    // gap - 그 앵커가 열린 뒤 다음 앵커가 열리기까지의 시간.
     public readonly struct GapCommand
     {
         public readonly string Anchor;
         public readonly float Seconds;
-
-        /// <summary>어디에 썼나(파일:행) — 문제를 적을 때 쓴다.</summary>
-        public readonly string Source;
+        public readonly string Source; // 어디에 썼나(파일:행) — 문제를 적을 때 쓴다.
 
         public GapCommand(string anchor, float seconds, string source = null)
         {

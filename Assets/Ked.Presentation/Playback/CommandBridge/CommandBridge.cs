@@ -17,27 +17,16 @@ using UnityEngine;
 /// </summary>
 public sealed partial class StageCommandBridge
 {
-    // ── 커맨드를 푸는 데 쓰는 것 ─────────────────────────────────────────
-    // 배경(bg_*)도 이 리그로 선다 — 캐스팅하지 않은 슬롯.
-    private readonly RectTransform _charRigPrefab;
+    private readonly RectTransform _charRigPrefab;       // 캐릭터 및 배경 리그를 생성할 때 사용하는 프리팹
+    private MotionLibrary _motions;                      // 이름으로 모션을 검색하는 라이브러리
+    private readonly PopupPresetDBSO _popupPreset;       // 팝업 연출의 기본 설정
+    private readonly Dictionary<string, Handler> _table; // 커맨드 이름과 처리 함수를 연결하는 표(명령어 사전)
+    
+    private CommandRoleGate _roleGate;                                  // 커맨드가 대상으로 삼을 무대
+    private DialogueBoxPresentationController _dialogueBoxPresentation; // 대사창을 직접 제어하는 명령이 사용할 컨트롤러
 
-    // motion · shot_shake가 이름으로 찾는 목록. 재생 중에 바뀔 수 있다 — UseMotions.
-    private MotionLibrary _motions;
-
-    // 팝업을 그림 리그로 풀 때 읽는다(배율 · 페이드 길이). 없으면 기본값 — 연결 확인은 조립이 한다.
-    private readonly PopupPresetDBSO _popupPreset;
-
-    private readonly Dictionary<string, Handler> _table;
-
-    // 지금 풀고 있는 커맨드의 스펙이 쌓이는 곳 — Collect가 여기에 더한다.
-    private List<CommandSpecBase> _output;
-
-    // ── 재생에 잇는 것 — Bind가 채운다 ───────────────────────────────────
-    private CommandRoleGate _roleGate;
-    private DialogueBoxPresentationController _dialogueBoxPresentation;
-
-    // 커맨드 하나를 풀어 담는 스크래치 — 커맨드 하나가 스펙 여럿을 낳는다(cast · bg_spawn).
-    private readonly List<CommandSpecBase> _parsed = new();
+    private List<CommandSpecBase> _output;                  // 스펙을 최종적으로 전달할 외부 리스트
+    private readonly List<CommandSpecBase> _parsed = new(); // 현재 커맨드 하나를 해석한 결과를 임시로 보관하는 리스트
 
     public StageCommandBridge(
         RectTransform charRigPrefab,

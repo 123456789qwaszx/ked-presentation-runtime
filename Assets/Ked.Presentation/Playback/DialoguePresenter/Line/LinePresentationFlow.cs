@@ -88,11 +88,6 @@ public sealed class LinePresentationFlow
 
         if (seekArrived)
         {
-#if UNITY_EDITOR
-            // 시크를 연 프레임에서 몇 프레임 뒤에 표적 줄에 닿았나 — 되감기 · 다시 재생의 길이 프레임을 넘기면 그 사이가 화면에 보인다(3단계).
-            UnityEngine.Debug.Log(
-                $"[시크] {_seekState.Kind} — 시크를 연 뒤 {UnityEngine.Time.frameCount - _seekState.BeganAtFrame}프레임에 표적 줄 '{meta.lineId}'에 닿았다.");
-#endif
             _seekState.End(SeekEndReason.Arrived);
         }
 
