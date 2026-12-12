@@ -3,7 +3,7 @@ using System.Threading;
 
 public sealed class CommandRunScope
 {
-    private readonly ICommandPacePolicy _pace;
+    private readonly ICommandCompressionPolicy _pace;
 
     public CancellationToken Token { get; set; }
 
@@ -11,7 +11,7 @@ public sealed class CommandRunScope
 
     private bool _isCancelled;
 
-    public CommandRunScope(ICommandPacePolicy pace)
+    public CommandRunScope(ICommandCompressionPolicy pace)
     {
         _pace = pace;
         Token = CancellationToken.None;
@@ -22,7 +22,7 @@ public sealed class CommandRunScope
 
     public bool CommandIsPlaying { get; set; }
 
-    public bool ShouldCompressCommandExecution => _pace.CompressExecution;
+    public bool ShouldCompressCommandExecution => _pace.ShouldCompress;
 
     public void SetCommandIsPlaying(bool busy) => CommandIsPlaying = busy;
     

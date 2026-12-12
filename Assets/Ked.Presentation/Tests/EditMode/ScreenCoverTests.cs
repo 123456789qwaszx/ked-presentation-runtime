@@ -9,10 +9,10 @@ using UnityEngine.UI;
 // 리그의 자리(화면 효과의 맨 아래) · 컨트롤러의 상태 · 커맨드의 전경과 압축 · 문법의 생략값을 고정한다.
 public class ScreenCoverTests
 {
-    private sealed class Pace : ICommandPacePolicy
+    private sealed class Pace : ICommandCompressionPolicy
     {
         public bool Compress;
-        public bool CompressExecution => Compress;
+        public bool ShouldCompress => Compress;
     }
 
     private readonly List<Object> _spawned = new();

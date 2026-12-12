@@ -243,7 +243,7 @@ public partial class SampleBootstrap
 
         commandExecutor.Initialize(factory);
 
-        PresentationSessionContext pacePolicy = new(_playbackState, _seekState);
+        PlaybackCompressionPolicy pacePolicy = new(_playbackState, _seekState);
 
         _presentationScopeSession = new(
             commandExecutor,

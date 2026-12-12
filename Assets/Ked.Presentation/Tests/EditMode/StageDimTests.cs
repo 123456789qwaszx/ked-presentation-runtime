@@ -11,10 +11,10 @@ using UnityEngine.UI;
 // 어느 리그가 어두워지나(무대의 전부 · 슬롯 하나) · 두 출처의 곱 · 나중에 선 리그 · 압축 끝값 · 걷기 · 정지에서 0 · 문법을 고정한다.
 public class StageDimTests
 {
-    private sealed class Pace : ICommandPacePolicy
+    private sealed class Pace : ICommandCompressionPolicy
     {
         public bool Compress;
-        public bool CompressExecution => Compress;
+        public bool ShouldCompress => Compress;
     }
 
     private readonly List<GameObject> _spawned = new();

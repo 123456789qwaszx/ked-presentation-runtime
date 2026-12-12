@@ -7,7 +7,7 @@ public interface ICommandRunScopeProvider
 // "CommandRunScope를 만들고(Start), 멈추고 정리하는(End)" 생애주기뿐이다.
 public sealed class PresentationScopeSession : ICommandRunScopeProvider
 {
-    private readonly ICommandPacePolicy _pace;
+    private readonly ICommandCompressionPolicy _pace;
 
     private readonly CommandExecutor _executor;
 
@@ -18,7 +18,7 @@ public sealed class PresentationScopeSession : ICommandRunScopeProvider
 
     public PresentationScopeSession(
         CommandExecutor executor,
-        ICommandPacePolicy pace)
+        ICommandCompressionPolicy pace)
     {
         _executor = executor;
         _pace = pace;
