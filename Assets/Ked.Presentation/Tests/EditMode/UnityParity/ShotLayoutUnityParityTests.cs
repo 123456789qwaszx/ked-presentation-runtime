@@ -201,38 +201,6 @@ namespace Ked.Presentation.Tests.UnityParity
             Assert.That(_stages.Get("stage02").Role, Is.EqualTo(StageRole.Overlay));
         }
 
-        [Test]
-        public void 중립은_Solve_Default다()
-        {
-            // 샷을 한 번 움직인 뒤에도 중립은 Default의 값이어야 한다.
-            _system.Snap(Intents[4].ToUnity());
-
-            StageRigRefs stage = _stages.Get("stage01");
-            // 카메라 노드의 중립은 전부 항등이다 — 본 무대의 것도(지금 샷이 움직여 놓았다).
-            foreach (StageRigRefs each in _stages.All)
-            if (each.Camera != null)
-            foreach (CameraRigSchema.NodeDef node in CameraRigSchema.Nodes)
-            {
-                Assert.That(_system.TryGetNeutral(each.Camera.Get(node.Id), out Vector2 cameraPos, out Vector3 cameraScale), Is.True, $"{each.StageKey} {node.Id}");
-                Assert.That(cameraPos, Is.EqualTo(Vector2.zero), $"{each.StageKey} {node.Id} 위치");
-                Assert.That(cameraScale, Is.EqualTo(Vector3.one), $"{each.StageKey} {node.Id} 배율");
-            }
-
-            // 리그 루트의 중립은 항등이다 — 본 무대의 것도(지금 샷이 깊이만큼의 반응을 써 놓았다).
-            foreach (StageRigRefs each in _stages.All)
-            foreach (CharacterRigRefs rig in _rigsByStage[each.StageKey])
-            {
-                Assert.That(_system.TryGetNeutral(rig.RigRoot, out Vector2 rootPos, out Vector3 rootScale), Is.True, $"{each.StageKey} 깊이 {rig.Depth}");
-                Assert.That(rootPos, Is.EqualTo(Vector2.zero), $"{each.StageKey} 깊이 {rig.Depth} 위치");
-                Assert.That(rootScale, Is.EqualTo(Vector3.one), $"{each.StageKey} 깊이 {rig.Depth} 배율");
-            }
-
-            // 무대 루트 · 마스크 · 무대 밖은 샷 소유가 아니다.
-            Assert.That(_system.TryGetNeutral(stage.Root, out _, out _), Is.False);
-            Assert.That(_system.TryGetNeutral(stage.MaskRoot, out _, out _), Is.False);
-            Assert.That(_system.TryGetNeutral(_mount, out _, out _), Is.False);
-        }
-
         // ── 축마다 전환 — 커맨드는 제가 적은 축만 다시 조준한다 ─────────
 
         [Test]
@@ -356,18 +324,13 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void 흔들리는_중에_재도_무대는_중립이고_하네스는_남은_흔들림을_잡는다()
+        public void 흔들림이_남은_정착_프레임은_하네스가_잡는다()
         {
             ShotIntentState intent = Intents[4];
             _system.Snap(intent.ToUnity());
 
             RectTransform shake = _stages.Get(StageRoles.MainStageKey).Camera.Shake;
             shake.anchoredPosition = new Vector2(9f, 0f);
-
-            // 측정은 흔들림 노드를 항등으로 본다.
-            Assert.That(_system.TryGetNeutral(shake, out Vector2 pos, out Vector3 scale), Is.True);
-            Assert.That(pos, Is.EqualTo(Vector2.zero));
-            Assert.That(scale, Is.EqualTo(Vector3.one));
 
             // 정착한 프레임에 흔들림이 남아 있으면 불일치다.
             StageStateComparer.Result result = new();
@@ -455,7 +418,6 @@ namespace Ked.Presentation.Tests.UnityParity
             LayerResponse expected = ShotLayoutMath.SolveLayer(in intent, 2f, Curve);
             Assert.That(late.RigRoot.localScale.x, Is.EqualTo(expected.Scale.X).Within(Eps));
             Assert.That(late.RigRoot.anchoredPosition.x, Is.EqualTo(expected.LocalPosition.X).Within(Eps));
-            Assert.That(_system.TryGetNeutral(late.RigRoot, out _, out _), Is.True, "샷이 쓰는 노드로 안다");
 
             // 깊이를 바꾸면(SlotDepthSystem이 하는 일) 다시 쓴 값이 새 깊이의 것이다.
             late.Depth = DepthLevelLabels.Mid;

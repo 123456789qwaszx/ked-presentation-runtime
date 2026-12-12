@@ -183,7 +183,7 @@ stage_mask는 **보이는 범위만** 맡는다. 샷의 뜻(줌하며 열리기 
 ### 2.7 화면 밖 무대 — 촬영소 (2026-11-18)
 
 `StageRigRegistry.BuildOffscreen`은 무대 리그를 하나 세우되 **화면의 무대 목록(`All`)에 넣지 않는다.** 키로는 꺼낼 수 있어(`Get`) 리그가 서지만,
-`All`을 도는 일 — 마스크 지우기 · 어둡게 · 샷의 중립 조회 · 무대 틀 · 장면 경계의 되돌리기 · 하네스의 무대 캡처 — 은 그 무대를 모른다.
+`All`을 도는 일 — 마스크 지우기 · 어둡게 · 무대 틀 · 장면 경계의 되돌리기 · 하네스의 무대 캡처 — 은 그 무대를 모른다.
 쓰는 곳은 대사창 초상의 촬영소 하나다(`PortraitStudio`, 무대 키 `studio`) — 대본의 무대가 아니고, 대본은 이 키를 쓰지 않는다.
 화면 밖 무대의 크기는 화면의 무대와 같아야 한다 — 리그 안의 그림이 무대 크기로 늘어난 rect를 기준으로 자리를 잡는다([docs/PLAN_portrait-capture.md](../../../../../docs/PLAN_portrait-capture.md) §1.3).
 
@@ -269,6 +269,9 @@ json은 다른 프리셋처럼 **런타임 값의 덤프**다(튜닝 덤프 메�
 
 ## 5. 중립 = `Solve(Default)` (D6)
 
+> **2026-12-12 갱신.** 측정 체인과 장부를 걷으면서 중립을 묻는 코드(`IStageViewNeutral` · `TryGetNeutral` · `IsShotOwned`)도 걷었다.
+> 중립의 뜻 — `Solve(Default)`, 곧 항등 — 은 덮는 무대가 고정되는 값으로 남는다. 아래는 그 전의 기록이다.
+
 초점은 무대 좌표로 잰다 — "카메라가 없을 때 리그가 무대의 어디에 있나"(`a9bc19f7`).
 측정 체인(`CharacterPlacementTargetLedger.CaptureSettledChain`)이 샷 소유 노드를 지날 때는 라이브 대신 중립값을 쓴다.
 
@@ -279,7 +282,7 @@ json은 다른 프리셋처럼 **런타임 값의 덤프**다(튜닝 덤프 메�
 `PresentationShotResponseSystem.TryGetNeutral`은 이 목록에서 찾아 `Solve(Default)`를 돌려준다. 종전의 참조 비교 분기와 "바인드 때 잰 기준값"은 없다.
 샷 소유 노드의 중립 회전은 언제나 0이다 — 정착 사슬이 회전도 0으로 본다. 그래서 화면이 기울어 있거나(롤) 흔들리는 중에 재도 값이 같다.
 
-체인 전체에서 이 단계가 어디에 서는지는 [settled-chain.md](../../ShotResponse/Documentation~/settled-chain.md).
+체인 전체에서 이 단계가 어디에 서던지는 [settled-chain.md](../../Character/Placement/Documentation~/settled-chain.md)(기록).
 
 ---
 
@@ -289,7 +292,6 @@ json은 다른 프리셋처럼 **런타임 값의 덤프**다(튜닝 덤프 메�
 조립 (SampleBootstrap.Presentation)
   StageRigRegistry.Build(IStageMount, "stage00"…, 층 다섯)     무대 셋을 세운다
   new PresentationShotResponseSystem(registry, LayerProfileCurve.Default)
-  CharacterRigCommandFactory(…, 샷 시스템 as IStageViewNeutral)   측정이 중립을 묻는 곳 — 배치 커맨드에 주입
 
 slot / bg_spawn
   StageKeyParser          무대 키(문자열, 생략하면 본 무대) · 라벨 → d
@@ -309,10 +311,6 @@ shot_shake
 
 stage_mask
   StageMaskSlot           그 무대의 마스크 모양만. 카메라 · 리그와 무관
-
-초점 측정(진단 뷰 · 보조 계산의 대조 시험)
-  CaptureSettledChain(측정 노드 → rigRefs.Stage.Root)
-    노드마다: 장부(리그 끝값) → 샷 중립(Solve(Default)) → 라이브
 
 어둡게 (dim · stage_dim all) — 2026-12-02부터 리그의 것이다(docs/PLAN_slot-depth.md D14). 층의 판은 쓰지 않는다
   RigDimSystem            무대마다 세기(의도 · 전환)를 들고 그 무대에 선 리그 전부에 쓴다. 슬롯의 세기는 리그가 든다. 밝기 = (1 − 슬롯) × (1 − 무대)
@@ -456,6 +454,6 @@ Shot은 본 무대면 접힌 샷, 덮는 무대면 `Default`(항등)다 — 덮�
 
 ---
 
-관련 문서: [settled-chain.md](../../ShotResponse/Documentation~/settled-chain.md) (장부 · 샷 중립 · 라이브 — 측정 체인),
+관련 문서: [settled-chain.md](../../Character/Placement/Documentation~/settled-chain.md) (걷은 측정 체인의 기록),
 [target-boundary.md](../../../Core/Documentation~/target-boundary.md) (목표 계산 규약),
 [rig-axis-order.md](../../CharacterRig/Documentation~/rig-axis-order.md) (캐릭터 리그가 스키마로 간 이유)

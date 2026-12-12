@@ -1,5 +1,10 @@
 # 정착 체인 — 장부는 시간을 걷어 내고, 샷 중립은 카메라를 걷어 낸다
 
+> **2026-12-12 — 걷었다.** 장부(`CharacterPlacementTargetLedger` · 코어 `PlacementTargetLedger`) · `CaptureSettledChain` ·
+> 샷 중립 조회(`IStageViewNeutral` · `TryGetNeutral` · `IsShotOwned`) · 진단 뷰를 모두 걷었다. 재생 중에 정착 사슬을 읽는 쪽이 없어서다.
+> 정상 재생과 롤백의 일치를 지금 지키는 규칙은 [target-boundary.md](../../../../Core/Documentation~/target-boundary.md)
+> "정상 재생과 롤백이 같은 값을 읽는 규칙"에 있다. 아래는 장부가 왜 필요했는지의 기록이다 — 코드에서 찾지 말 것.
+
 `CharacterPlacementTargetLedger.CaptureSettledChain`이 무엇을 계산하는지, 왜 그 순서인지, 그리고 장부와 샷의 경계가 어디서 갈리는지를 남긴다.
 코드를 읽으면 "세 후보 중 하나를 고른다"까지는 보이지만, 왜 그 셋이고 왜 그 순서인지는 보이지 않는다.
 

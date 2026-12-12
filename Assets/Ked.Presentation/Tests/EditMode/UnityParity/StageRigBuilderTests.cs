@@ -159,18 +159,6 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         [Test]
-        public void 샷_소유는_카메라_리그의_노드뿐이다()
-        {
-            StageRigRefs refs = _builder.Build(_mount, "stage00");
-
-            foreach (CameraRigSchema.NodeDef node in CameraRigSchema.Nodes)
-                Assert.That(refs.IsShotOwned(refs.Camera.Get(node.Id)), node.Id.ToString());
-
-            Assert.That(refs.IsShotOwned(refs.Root), Is.False);
-            Assert.That(refs.IsShotOwned(refs.MaskRoot), Is.False);
-        }
-
-        [Test]
         public void 마스크_숨김_자리는_무대_폭에서_센다_넓은_무대도_비치지_않고_숨은_채_폭이_바뀌어도_따라간다()
         {
             _mount.sizeDelta = new Vector2(2560f, 1080f);

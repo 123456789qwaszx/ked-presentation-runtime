@@ -6,7 +6,7 @@ using UnityEngine;
 /// <summary>
 /// 무대 하나의 노드 참조. 빌더가 만들고 보장한다 — null 검사하지 않는다.
 /// 층은 없다(2026-12-02 — docs/PLAN_slot-depth.md): 리그는 리그 공간의 Mount 아래에 바로 서고,
-/// 깊이에 따른 카메라 반응은 샷이 리그 루트에 쓴다. 이 무대에서 샷이 쓰는 노드는 카메라 리그의 것이다: IsShotOwned.
+/// 깊이에 따른 카메라 반응은 샷이 리그 루트에 쓴다. 이 무대에서 샷이 쓰는 노드는 카메라 리그의 것이다.
 ///
 /// 본 무대 = 마스크 + 카메라 리그 + 리그 공간. 덮는 화면 · 촬영소 = 마스크 + 리그 공간 — 카메라가 없다
 /// (docs/PLAN_overlay-screens.md D4: 샷은 본 무대만 움직인다. 덮는 화면 안의 클로즈업은 리그의 자리 · 크기로 한다).
@@ -37,7 +37,4 @@ public sealed class StageRigRefs
         StageKey = stageKey;
         Root = root;
     }
-
-    /// <summary>샷이 쓰는 이 무대의 노드인가 — 카메라 리그의 노드. 중립값 조회(IStageViewNeutral)의 근거다(중립은 항등).</summary>
-    public bool IsShotOwned(RectTransform rect) => Camera != null && Camera.Owns(rect);
 }

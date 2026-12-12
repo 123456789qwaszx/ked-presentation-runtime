@@ -23,8 +23,8 @@
 | `Grammar/` | `Tokens/` 낱말 해석(시간 · 거리 · 숫자 토큰), 그림 팝업 프리셋(브리지가 그림 리그로 풀 때 읽는다) |
 | `StageRig/` | 무대 리그 — Stage00/01/02 · 카메라 · 깊이 층 · 층의 어둡기 판 · 마운트, 마스크(`Mask/` — stage_mask), 그 커맨드(`Commands/`) |
 | `StageFrame/` | 무대 틀 — 무대 루트 바깥의 창(컷인의 팝 · 회전, `CutIn/`), 그 커맨드. 컷인 판 · 그림 팝업은 무대 안의 리그다 |
-| `Character/` | 캐릭터 리그 — `Rig/` 스키마·빌더·레지스트리 · `Portrait/` 초상 · `Placement/` 정착 장부·초점·배치·깊이 계산 · `Visual/` 비주얼 · `Motion/` 모션 클립 · `Commands/` |
-| `Shot/` | 카메라 Pan·Zoom과 카메라 중립 계약, 샷 커맨드 |
+| `Character/` | 캐릭터 리그 — `Rig/` 스키마·빌더·레지스트리 · `Portrait/` 초상 · `Placement/` 초점·배치·깊이 계산 · 확정 쓰기 · `Visual/` 비주얼 · `Motion/` 모션 클립 · `Commands/` |
+| `Shot/` | 카메라 Pan·Zoom, 샷 커맨드 |
 | `ScreenEffect/` | 화면 효과 리그(덮개 · flash · noise · vignette), 그 커맨드 |
 | `Audio/` | BGM · SFX · 보이스, 그 커맨드 |
 | `Control/` | wait · actor 별칭 |
@@ -53,5 +53,5 @@ Editor ──> Stage
 - `Documentation~/ASSEMBLY-BOUNDARY.md` — 경계를 이렇게 그은 이유
 - `Documentation~/vendoring.md` — 분리본 맞추기
 - `Documentation~/BLUR-DECISIONS.md` — 흐림 효과의 결정 기록
-- `Core/Documentation~/target-boundary.md` — 목표 계산을 순수 함수로 떼어 낸 규약과 이유(값 하나가 장부 · 트윈 · 정지 프레임에 쓰인다)
+- `Core/Documentation~/target-boundary.md` — 목표 계산을 순수 함수로 떼어 낸 규약과 이유(값 하나가 재생과 정지 프레임에 쓰인다 · 정상 재생과 롤백이 같은 값을 읽는 규칙)
 - `Core/Documentation~/transform-math-and-epsilon.md` — 코어 좌표 계산의 규약과 허용 오차

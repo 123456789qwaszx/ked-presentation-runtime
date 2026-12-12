@@ -10,8 +10,7 @@ using UnityEngine;
 // 새 의도가 오면 그 축은 지금 보이는 값에서 다시 조준한다(앞 전환을 완주시키지 않는다).
 // 의도 · 화면은 다섯 축의 값을 합친 한 벌이다. 화면에 쓸 때는 그 한 벌을 통째로 다시 푼다(전환은 의도를 보간한다).
 //
-// 무대에 쓰는 값은 전부 코어 ShotLayoutMath의 출력이다. 이 클래스는 그 출력을 노드에 쓰는 applier이고,
-// 중립(IStageViewNeutral)은 같은 식에 Default를 넣은 값이다 — 따로 적은 정의가 없다.
+// 무대에 쓰는 값은 전부 코어 ShotLayoutMath의 출력이다. 이 클래스는 그 출력을 노드에 쓰는 applier다.
 //
 // 쓰는 노드는 둘이다(docs/PLAN_slot-depth.md):
 //   · 카메라 노드 다섯 — 모든 깊이에 공통인 몫
@@ -20,7 +19,7 @@ using UnityEngine;
 //
 // 카메라 리그는 무대마다 있다(CameraRigSchema). 샷은 본 무대만 움직인다(StageRoles) — 덮는 무대(컷인 · 인서트 · 커튼)의
 // 카메라와 층은 빌더가 세운 항등, 곧 중립에 고정이다(2026-11-06 D2). 무대별 intent가 필요해지면 이 클래스가 무대 키를 받으면 된다.
-public sealed class PresentationShotResponseSystem : IStageViewNeutral
+public sealed class PresentationShotResponseSystem
 {
     private const float SameValueEpsilon = 0.0001f;
 
@@ -307,44 +306,5 @@ public sealed class PresentationShotResponseSystem : IStageViewNeutral
 
         rig.RigRoot.anchoredPosition = response.LocalPosition.ToUnity();
         rig.RigRoot.localScale = new Vector3(response.Scale.X, response.Scale.Y, 1f);
-    }
-
-    // ── 중립 = Solve(Default) ────────────────────────────────────────
-    // 샷 소유는 구조다(무대마다 카메라 리그 · 층 전부). 덮는 무대의 것도 중립을 답한다 — 샷이 쓰지 않으니 라이브도 같은 항등이다.
-    // 카메라 노드의 중립은 전부 항등이다(흔들림도 — 흔들리는 중에 재도 값이 같다). 회전의 중립은 언제나 0이라 내지 않는다.
-
-    public bool TryGetNeutral(RectTransform rect, out Vector2 anchoredPosition, out Vector3 localScale)
-    {
-        anchoredPosition = default;
-        localScale = Vector3.one;
-
-        // 리그 루트 — 샷이 깊이만큼의 반응을 쓰는 노드다. 중립은 항등이다(Solve(Default)는 어느 깊이에서나 항등).
-        if (IsRigRoot(rect))
-            return true;
-
-        IReadOnlyList<StageRigRefs> stages = _stages.All;
-
-        for (int i = 0; i < stages.Count; i++)
-        {
-            // 카메라 노드 — 항등(위에서 넣어 둔 값 그대로).
-            if (stages[i].IsShotOwned(rect))
-                return true;
-        }
-
-        return false;
-    }
-
-    private bool IsRigRoot(RectTransform rect)
-    {
-        _rigBuffer.Clear();
-        _rigs.CollectAliveRigs(_rigBuffer);
-
-        for (int i = 0; i < _rigBuffer.Count; i++)
-        {
-            if (_rigBuffer[i].RigRoot == rect)
-                return true;
-        }
-
-        return false;
     }
 }
