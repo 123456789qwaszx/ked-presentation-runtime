@@ -195,7 +195,8 @@ public sealed class PlaybackFeatureController
         if (!_rollbackController.GetCurrentPoint(out RollbackPoint target))
             return false;
 
-        return RequestRollbackTo(target);
+        // 되감기와 다른 점은 하나 — 닿은 줄의 앞 앵커를 끝값으로 놓지 않고 제 속도로 다시 돌린다(A11의 "도구의 기능").
+        return RequestRollbackTo(target, playsTargetPrelude: true);
     }
 
     // 백로그 다시 듣기 — 장면을 가리지 않는다. 시크 중에는 막는다(시크가 끝나며 보이스를 다시 정한다).
@@ -252,7 +253,7 @@ public sealed class PlaybackFeatureController
     }
 
     // 되감기의 본체. 표적을 정한 뒤의 순서는 한 걸음 롤백과 백점프가 같다.
-    private bool RequestRollbackTo(in RollbackPoint target)
+    private bool RequestRollbackTo(in RollbackPoint target, bool playsTargetPrelude = false)
     {
         // 리플레이를 여는 쪽(장면 루프)이 표적 뒤의 진행 선택 기록을 정리하는 데 사용.
         _rollbackController.MarkRollbackTarget(target);
@@ -262,7 +263,7 @@ public sealed class PlaybackFeatureController
         _backlogRecorder.TruncateFromEnd(_rollbackController.CountPointsAfter(target));
 
         _rollbackController.ClearRollbackPoints();
-        _seekState.Begin(new SeekTarget(SeekKind.Rollback, target.lineId, target.occurrence));
+        _seekState.Begin(new SeekTarget(SeekKind.Rollback, target.lineId, target.occurrence, playsTargetPrelude));
 
         DisablePlaybackModifiers();
 

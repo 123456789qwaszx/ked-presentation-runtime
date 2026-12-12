@@ -78,9 +78,11 @@ public sealed class LinePresentationFlow
 
         // 앞 앵커 — 대사창이 열리기 전. 시크가 지나가는 줄과 시크로 닿은 줄은 기다리지 않고 끝값으로 놓는다(A11).
         // 시크가 살아 있는 동안이라야 명령이 압축된다 — 시크를 끝내기 전에 한다.
+        // 지금 줄 다시 재생(T)으로 닿은 줄은 예외 — 시크를 끝낸 뒤 앞 앵커를 제 속도로 돌린다(아래 Prelude).
         bool hasPrelude = _stageStep.HasLinePrelude;
+        bool snapPrelude = seekPassThrough || (seekArrived && !_seekState.TargetPlaysPrelude);
 
-        if (hasPrelude && (seekPassThrough || seekArrived))
+        if (hasPrelude && snapPrelude)
         {
             _stageStep.PlayLinePreludeSnapped();
             hasPrelude = false;

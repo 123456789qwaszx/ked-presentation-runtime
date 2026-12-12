@@ -28,11 +28,16 @@ public readonly struct SeekTarget
     // 장면 내 등장 순번(1부터). RollbackPoint.occurrence와 같은 좌표계.
     public readonly int Occurrence;
 
-    public SeekTarget(SeekKind kind, string lineId, int occurrence)
+    // 닿은 줄의 앞 앵커를 제 속도로 다시 돌리는가 — 지금 줄 다시 재생(T)만 켠다.
+    // 끄면 앞 앵커는 끝값으로 놓인다(되감기 · 불러오기 — docs/PLAN_line-anchor.md A11).
+    public readonly bool PlaysTargetPrelude;
+
+    public SeekTarget(SeekKind kind, string lineId, int occurrence, bool playsTargetPrelude = false)
     {
         Kind = kind;
         LineId = lineId;
         Occurrence = occurrence < 1 ? 1 : occurrence;
+        PlaysTargetPrelude = playsTargetPrelude;
     }
 }
 
@@ -61,6 +66,9 @@ public sealed class SeekState : ISeekStateQuery
 
     // 마지막으로 관측한 줄이 목표였는가.
     public bool LastObservedIsTarget => _inFlight.LastObservedIsTarget;
+
+    // 목표 줄의 앞 앵커를 제 속도로 돌리는가(SeekTarget.PlaysTargetPrelude). 시크를 끝내기 전에 읽는다.
+    public bool TargetPlaysPrelude => _target.PlaysTargetPrelude;
 
     // 지금 시크가 끝난 사유. 진행 중이면 None.
     public SeekEndReason LastEndReason { get; private set; }
