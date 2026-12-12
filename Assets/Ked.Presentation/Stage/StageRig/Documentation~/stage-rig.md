@@ -14,8 +14,8 @@
 > - 리그는 카메라 리그의 가장 안쪽(`StageRigRefs.RigMount`) 아래에 **바로** 선다. `Layer_{d}` · `_Content` · `_Dim` 노드는 없다.
 > - 깊이에 따른 카메라 반응은 샷 시스템이 **리그 루트**에 쓴다(`SolveLayer(intent, rig.Depth, 곡선)`) — 층 노드에 쓰던 값 그대로다.
 > - 그리는 차례는 깊이 순이다(`RigDrawOrder` — 같은 깊이는 먼저 선 쪽이 뒤). 깊이가 움직이다 엇갈리면 그 순간 뒤집힌다.
-> - 어둡게는 리그마다 곱한다(`RigDimSystem` — `dim 슬롯` · `stage_dim all`). 블러는 `char_visual_*`뿐이다.
-> - `slot` · `bg_spawn`의 자리 라벨(far · back · mid · front · close)은 이제 **처음 깊이**다(0 · 10 · 14 · 16 · 20).
+> - 어둡게는 리그마다 곱한다(`RigDimSystem` — `dim 슬롯` · `stage_dim`). 블러는 `char_visual_*`뿐이다.
+> - `slot`의 셋째 칸 · `bg_spawn`의 넷째 칸은 **처음 깊이**(숫자 — 생략하면 인물 14 · 배경 0)다. 자리 라벨은 2026-12-12에 걷었다(docs/PLAN_slot-depth.md C7). 인물은 처음 깊이의 크기로 선다(C5).
 > - 층이 없던 씬의 무대는 빌더가 스키마와 다르다고 보고 한 번 다시 세운다(경고) — 씬을 저장하면 그 뒤로는 조용하다.
 >
 > 아래에서 "층 d" · `Layer_{d}` · `EnsureLayer` · `StageLayerRefs`를 말하는 대목은 걷기 전의 기록이다. 식(§4)은 d 자리에 리그의 깊이를 넣으면 그대로 맞다.
@@ -113,7 +113,7 @@ StageViewportLayer                       (IStageMount — 무대가 서는 자�
 
 - 역할은 무대 키로 정한다(`StageRoles.Of`). 대본에서 무대를 생략하면 본 무대다(slot · bg_spawn). 런타임 샷 시스템과 코어 하네스가 이 한 곳을 본다.
 - 덮는 무대가 흔들리지 않는다. 종전(모든 무대에 같은 intent)에는 컷인이 열린 채 `shot_zoom`을 하면 패널 안의 내용까지 밀렸다.
-- 덮는 무대의 클로즈업에 카메라가 필요 없다. 그 무대에 세운 리그를 `size` · `place`로 크게 세운다.
+- 덮는 무대의 클로즈업에 카메라가 필요 없다. 그 무대에 세운 리그를 `depth` · `focus_scale` · `place`로 크게 세운다.
 - 포기한 것: 덮는 무대 안의 카메라 연출(켄 번스 같은 천천히 줌). 리그의 move · scale 트윈으로 대신한다. 필요해지면 `shot_*`에 무대 인자를 단다(생략값은 본 무대).
 
 ### 2.2 마스크가 카메라 위로 올라갔다 (동작 변경)
@@ -159,7 +159,7 @@ stage_mask는 **보이는 범위만** 맡는다. 샷의 뜻(줌하며 열리기 
 마스크가 카메라 위라(§2.2) 패널 모양은 화면에 고정이고, 덮는 무대는 카메라도 고정이라(§2.1) 패널 안도 흔들리지 않는다.
 
 ```
-<<slot c1_cut stage01 mid>>                   인서트 리그를 덮는 무대에 새로
+<<slot c1_cut stage01>>                       인서트 리그를 덮는 무대에 새로
 <<cast c1_cut …>>  <<fade_in c1_cut 0s>>     내용은 열기 전에 확정한다
 <<stage_mask slant_in stage01>>                       연다
 …
@@ -200,7 +200,7 @@ stage_mask는 **보이는 범위만** 맡는다. 샷의 뜻(줌하며 열리기 
 - **(2026-12-02) 이 d 눈금과 표(`StageLayerLabels`)는 걷혔다** — 층이 없고, 라벨은 슬롯의 처음 깊이(level 눈금 — 코어 `DepthLevelLabels.TryGetLevelOfSlotLabel`)를 정한다. 런타임 파서(`StageKeyParser.ParseSlotDepth`)와 폴드(`StageReducer.SpawnSlot`)가 같은 표를 본다. `docs/PLAN_slot-depth.md`.
 - 대본은 라벨만 쓴다. 숫자 d는 어휘에 없다(정본화 — 대본은 컴포지터가 낸다). 별칭(`near` · `bg` · `0`~`4` 등)은 걷었다.
 - 모르는 라벨은 데이터 오류다 — 런타임은 경고하고 **mid**로 간다. 종전 slot 경로는 far로 갔었다.
-- **d는 캐릭터 깊이와 다른 축이다(D4).** 캐릭터 깊이(`size`, level 커브)는 리그 배율이고, 층 d는 카메라에 대한 반응 계수다. 같은 낱말(far · close)을 쓰지만 표가 다르다(`DepthLevelLabels` 대 `StageLayerLabels`).
+- **d는 캐릭터 깊이와 다른 축이다(D4).** 캐릭터 깊이(`depth`, level 커브)는 리그 배율이고, 층 d는 카메라에 대한 반응 계수다. 같은 낱말(far · close)을 쓰지만 표가 다르다(`DepthLevelLabels` 대 `StageLayerLabels`).
 
 ---
 
@@ -312,7 +312,7 @@ shot_shake
 stage_mask
   StageMaskSlot           그 무대의 마스크 모양만. 카메라 · 리그와 무관
 
-어둡게 (dim · stage_dim all) — 2026-12-02부터 리그의 것이다(docs/PLAN_slot-depth.md D14). 층의 판은 쓰지 않는다
+어둡게 (dim · stage_dim) — 2026-12-02부터 리그의 것이다(docs/PLAN_slot-depth.md D14). 층의 판은 쓰지 않는다
   RigDimSystem            무대마다 세기(의도 · 전환)를 들고 그 무대에 선 리그 전부에 쓴다. 슬롯의 세기는 리그가 든다. 밝기 = (1 − 슬롯) × (1 − 무대)
   정지                    RigDimSystem.ClearImmediate — 되감기는 정지 → 루트부터 시크라 시크가 다시 세운다
 

@@ -30,7 +30,7 @@ CharacterPortrait_Shake      (캐릭터 리그 — 이 스키마의 것이 아�
 
 ## 2. 자리의 뜻
 
-- **`Emoji_Locator`가 발에 붙는다.** 설 자리 `CharacterPortrait_Shake`는 무대 크기로 늘어난 rect이고, 몸짓이 없을 때 그 아래 가운데가 인물의 발이다 — 서 있는 인물의 기준점은 발이다(`rig-axis-order.md` §3.8). 깊이 밑이라 인물이 커지면(`size` · `depth`) 이모지도 함께 커지고 머리 자리도 따라 올라간다. RootSpace 값(머리가 어디인가)은 그 발에서 잰다 — 깊이의 크기 기준이다.
+- **`Emoji_Locator`가 발에 붙는다.** 설 자리 `CharacterPortrait_Shake`는 무대 크기로 늘어난 rect이고, 몸짓이 없을 때 그 아래 가운데가 인물의 발이다 — 서 있는 인물의 기준점은 발이다(`rig-axis-order.md` §3.8). 깊이 밑이라 인물이 커지면(`depth`) 이모지도 함께 커지고 머리 자리도 따라 올라간다. RootSpace 값(머리가 어디인가)은 그 발에서 잰다 — 깊이의 크기 기준이다.
 - **이모지는 몸짓을 따라간다**(2026-12-03). 설 자리가 연기 노드의 끝이라 `motion`(`Track_Move`) · 기울임 · 흔들림이 이모지에도 전해진다. 그 아래의 `ActingScale`(`char_scale_to`)은 따르지 않는다 — 이모지의 크기는 깊이만 따른다. `Mirror`도 따르지 않는다 — 좌우는 로케이터가 스스로 뒤집는다.
 - **로케이터가 배역 앵커를 되돌린다.** 설 자리와 깊이 사이에 캐릭터별 그림 보정(`CharacterPortrait_VisualOffset` — 자리 o · 배율 s)이 끼어 있다. 로케이터는 자리를 (표 − o) ÷ s, 배율을 1 ÷ s로 써서 그것을 되돌린다(`EmojiLocatorSystem`). 그래서 머리 자리 표의 값은 배역 앵커와 상관없이 "발에서 잰 px"이고, 몸짓이 없을 때의 화면은 깊이 바로 밑에 서던 때와 같다.
 - **`Emoji_Locator`는 `CharacterPortrait_Shake`의 마지막 자식이다.** 초상(`ActingScale` 아래)보다 뒤에 그려 인물 위에 보인다.
