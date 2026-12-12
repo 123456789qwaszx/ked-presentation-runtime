@@ -143,7 +143,7 @@ public sealed class CharacterPlacementTargetLedger : ICommitRelease
         for (int i = _scratchRects.Count - 1; i >= 0; i--)
         {
             RectTransform rect = _scratchRects[i];
-            RectNodeState live = CaptureLive(rect);
+            RectNodeState live = NodeTargetWriter.Capture(rect);
 
             // 소유를 차례로 묻는다: 장부(리그 노드 — 트윈 끝값) → 샷(무대 노드 — 중립값) → 아무도 아니면 라이브.
             // 한 노드를 둘이 소유하는 상태는 없다 — 장부는 리그 노드만, 샷은 무대 노드만 안다. 겹치면 구조가 깨진 것이라 예외.
@@ -183,18 +183,6 @@ public sealed class CharacterPlacementTargetLedger : ICommitRelease
             localScale: localScale.ToCore(),
             // 샷이 움직이는 노드의 중립 회전은 0이다(IStageViewNeutral) — 화면이 기울어 있거나 흔들리는 중에 재도 같은 값이 나온다.
             localEulerAngles: Vec3.Zero);
-    }
-
-    private static RectNodeState CaptureLive(RectTransform rect)
-    {
-        return new RectNodeState(
-            anchoredPosition: rect.anchoredPosition.ToCore(),
-            anchorMin: rect.anchorMin.ToCore(),
-            anchorMax: rect.anchorMax.ToCore(),
-            pivot: rect.pivot.ToCore(),
-            sizeDelta: rect.sizeDelta.ToCore(),
-            localScale: rect.localScale.ToCore(),
-            localEulerAngles: rect.localEulerAngles.ToCore());
     }
 
     /// <summary>
