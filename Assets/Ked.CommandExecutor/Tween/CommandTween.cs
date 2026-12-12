@@ -1,16 +1,13 @@
 using System;
 
 /// <summary>
-/// 트윈 하나 — 값 하나를 시간에 걸쳐 옮기는 일. CommandTweens.Play가 만들고 CommandTweens.Tick이 돌린다.
-///
-/// 아는 것은 진행도(0 → 1, 곧은 시간)뿐이다. 무엇을 어떤 곡선으로 옮기는지는 만든 쪽이 진행도 콜백에서 정한다 —
-/// 실행기는 이징도 무대도 모른다.
-///
-/// 끝나는 길은 셋이다:
-///   - 제 길이를 다 돌았다      → 진행도 1을 쓰고 OnComplete를 부른다
-///   - Complete()              → 지금 바로 위와 같이 끝낸다(앞 트윈을 끝값으로 확정할 때)
-///   - Stop()                  → 아무것도 쓰지 않고, 부르지 않고 내린다(지금 자리에서 멈출 때)
-/// 어느 길이든 한 번 끝난 트윈은 다시 돌지 않는다(IsActive가 false).
+/// 시간에 따른 진행도(0~1)를 제공하는 단일 트윈.
+/// 값의 보간과 이징은 onProgress에 위임한다.
+/// 
+/// 종료 방식:
+/// - 자연 완료: 진행도 1 적용 후 OnComplete 호출
+/// - Complete: 즉시 진행도 1 적용 후 OnComplete 호출
+/// - Stop: 현재 값 유지, 콜백 없이 종료
 /// </summary>
 public sealed class CommandTween
 {
@@ -25,41 +22,39 @@ public sealed class CommandTween
         OnComplete = onComplete;
     }
 
-    /// <summary>이 트윈이 움직이는 것 — CommandTweens.Complete(target) · Stop(target)이 이것으로 가린다(참조 비교).</summary>
+    /// <summary>트윈이 제어하는 대상. 대상별 일괄 제어에 사용한다.</summary>
     public object Target { get; }
 
-    /// <summary>길이(초). 0 이하면 처음 도는 순간에 끝난다.</summary>
+    /// <summary>트윈의 지속 시간(초).</summary>
     public float Duration { get; }
 
-    /// <summary>아직 도는 중인가. 끝났거나 내려졌으면 false — 기다리는 쪽은 이것이 false가 될 때까지 기다린다.</summary>
+    /// <summary>실행 중 여부.</summary>
     public bool IsActive { get; private set; } = true;
 
-    /// <summary>빠르기 배율. 스텝 경계에서 남은 움직임을 서둘러 끝낼 때 올린다(같은 곡선을 이어 간다).</summary>
+    /// <summary>진행 속도 배율.</summary>
     public float Speed { get; set; } = 1f;
 
-    /// <summary>끝값을 쓴 뒤에 한 번 불린다. Stop()으로 내리면 불리지 않는다.</summary>
+    /// <summary>완료 시 호출된다. Stop으로 종료하면 호출되지 않는다.</summary>
     public Action OnComplete { get; set; }
 
-    /// <summary>지금 바로 끝낸다 — 진행도 1을 쓰고 OnComplete를 부른다. 이미 끝난 트윈이면 아무것도 안 한다.</summary>
+    /// <summary>진행도 1을 적용하고 트윈을 완료한다.</summary>
     public void Complete()
     {
         if (!IsActive)
             return;
 
-        // 먼저 내린다 — 콜백 안에서 같은 대상을 다시 Complete해도 이 트윈으로 돌아오지 않는다.
         IsActive = false;
 
         _onProgress?.Invoke(1f);
         OnComplete?.Invoke();
     }
 
-    /// <summary>확정 없이 내린다 — 값은 지금 자리에 남고 OnComplete는 불리지 않는다.</summary>
+    /// <summary>현재 값을 유지하고 트윈을 종료한다.</summary>
     public void Stop()
     {
         IsActive = false;
     }
 
-    // CommandTweens.Tick이 부른다.
     internal void Advance(float deltaSeconds)
     {
         if (!IsActive)
