@@ -27,6 +27,11 @@ Ledger.Publish   트윈 종점        target.ApplyTo(tree)
 하나라도 빠뜨리면 나중에 원인 모를 불일치가 난다.
 (`NodeTargetTests.세_갈래가_같은_값을_본다`가 이 성질을 고정한다.)
 
+② 트윈 종점의 끝 — 확정 쓰기도 같은 타깃을 `NodeTargetWriter.Write`로 쓴다(2026-12-12).
+쓰기가 장부의 예측과 같은 `ApplyTo` 규칙(스케일 z 보존 등)을 지나므로,
+"예약한 끝값 = 확정된 결과"를 커맨드마다의 손 쓰기가 아니라 구조가 보장한다.
+(`NodeTargetWriterUnityParityTests`가 이 성질을 고정한다.)
+
 ## 코어로 가는 것 / 호스트에 남는 것
 
 | | 어디 | 왜 |
@@ -36,7 +41,7 @@ Ledger.Publish   트윈 종점        target.ApplyTo(tree)
 | `CommandBase` · 코루틴 · `WaitForCompletion` | 호스트 | MonoBehaviour 호스트를 문다 |
 | `ResolveRefs` (roleKey → RectTransform) | 호스트 | 유니티 참조 해석이다 |
 | 앞 트윈 확정(`CommandTweens.Complete`) · 트윈 생성/가속 (`OnStepLifetimeFinished`) | 호스트 | 시간의 세계다 |
-| Commit의 트랜스폼 쓰기 · Ledger `Clear` | 호스트 | 유니티에 쓰는 일이다 |
+| Commit의 트랜스폼 쓰기(`NodeTargetWriter.Write`) · Ledger `Clear` | 호스트 | 유니티에 쓰는 일이다. 쓰는 규칙(`ApplyTo`)은 코어의 것이다 |
 | `HasClaimedTarget` 수명 관리 | 호스트 | 실행 수명의 일부다 |
 
 ## 목표 계산의 형태
@@ -71,10 +76,13 @@ protected override void ClaimTarget()
     CommandTweens.Complete(_rect);                         // 호스트: 시간의 세계
     _startPos = _rect.anchoredPosition;                    // 호스트: 현재 상태 읽기
 
-    NodeTarget target = RigTargets.MoveBy(_rect, _spec, _startPos);     // ── 코어 ── (변환은 RigTargets가)
-    _rig.PlacementTargets.Reserve(_rect, target, Releases);               // 호스트: 장부에 게시 (해제는 확정 때 실행기가 — CommitReleases)
-    _destPos = target.Value.XY.ToUnity();                                 // 호스트: 트윈 종점은 타깃에서 읽는다
+    _target = RigTargets.MoveBy(_rect, _spec, _startPos);                // ── 코어 ── (변환은 RigTargets가)
+    _rig.PlacementTargets.Reserve(_rect, _target, Releases);              // 호스트: 장부에 게시 (해제는 확정 때 실행기가 — CommitReleases)
+    _destPos = _target.Value.XY.ToUnity();                                // 호스트: 트윈 종점은 타깃(NodeTarget)에서 읽는다
 }
+
+protected override void OnCommitFinalState()
+    => NodeTargetWriter.Write(_rect, _target);                            // 호스트: 확정도 타깃으로 — 장부의 예측과 같은 ApplyTo 규칙
 
 // 리그 커맨드의 Unity → Core 경계(Stage/Character/Commands/RigTargets.cs).
 // 커맨드는 변환과 Args 조립을 들고 있지 않는다.

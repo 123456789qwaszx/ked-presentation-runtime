@@ -36,6 +36,7 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
 
     private Vector2 _startPos;
     private Vector2 _destPos;
+    private NodeTarget _target;
 
     public override bool WaitForCompletion => _spec.wait;
 
@@ -58,9 +59,9 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
         CommandTweens.Complete(_rect);
         _startPos = _rect.anchoredPosition;
 
-        NodeTarget target = RigTargets.MoveBy(_rect, _spec, _startPos);
-        _rig.PlacementTargets.Reserve(_rect, target, Releases);
-        _destPos = target.Value.XY.ToUnity();
+        _target = RigTargets.MoveBy(_rect, _spec, _startPos);
+        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
+        _destPos = _target.Value.XY.ToUnity();
     }
 
     protected override CommandTween CreateTween(float duration)
@@ -71,6 +72,6 @@ public sealed class MoveByCommandCharR : ClaimTweenCommandBase
     }
 
     protected override void OnCommitFinalState()
-        => _rect.anchoredPosition = _destPos;
+        => NodeTargetWriter.Write(_rect, _target);
 
 }

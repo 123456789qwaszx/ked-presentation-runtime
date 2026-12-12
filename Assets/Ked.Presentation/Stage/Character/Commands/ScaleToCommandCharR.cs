@@ -33,7 +33,7 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
     private RectTransform _rect;
 
     private Vector2 _startScale;
-    private Vector2 _targetScale;
+    private NodeTarget _target;
     private Vector3 _endScale;
 
     public override bool WaitForCompletion => _spec.wait;
@@ -63,15 +63,15 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
         _startScale = new Vector2(currentScale.x, currentScale.y);
 
         // ── 코어: 목표 계산. z는 타깃이 건드리지 않는다 (라이브 z 유지 규약) ──
-        NodeTarget target = RigTargets.ScaleTo(_rect, _spec, _startScale);
+        _target = RigTargets.ScaleTo(_rect, _spec, _startScale);
 
-        _targetScale = target.Value.XY.ToUnity();
+        Vector2 targetScale = _target.Value.XY.ToUnity();
 
         _endScale = currentScale;
-        _endScale.x = _targetScale.x;
-        _endScale.y = _targetScale.y;
+        _endScale.x = targetScale.x;
+        _endScale.y = targetScale.y;
 
-        _rig.PlacementTargets.Reserve(_rect, target, Releases);
+        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
     }
 
     protected override CommandTween CreateTween(float duration)
@@ -82,7 +82,7 @@ public sealed class ScaleToCommandCharR : ClaimTweenCommandBase
     }
 
     protected override void OnCommitFinalState()
-        => ApplyScaleXY(_rect, _targetScale);
+        => NodeTargetWriter.Write(_rect, _target);
 
     private static void ApplyScaleXY(RectTransform rect, Vector2 targetXY)
     {

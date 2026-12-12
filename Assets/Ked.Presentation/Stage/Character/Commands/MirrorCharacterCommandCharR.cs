@@ -30,6 +30,7 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
     private RectTransform _rect;
     private CharacterFacing _facing;
     private Vector3 _targetScale;
+    private NodeTarget _target;
 
     public override bool WaitForCompletion => _spec.wait;
 
@@ -93,7 +94,8 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
         _targetScale = baseScale;
         _targetScale.x = Mathf.Abs(baseScale.x) * _facing.Sign();
 
-        _rig.PlacementTargets.Reserve(_rect, NodeTarget.LocalScaleXY(_rect.name, new Vec2(_targetScale.x, _targetScale.y)), Releases);
+        _target = NodeTarget.LocalScaleXY(_rect.name, new Vec2(_targetScale.x, _targetScale.y));
+        _rig.PlacementTargets.Reserve(_rect, _target, Releases);
     }
 
     protected override CommandTween CreateTween(float duration)
@@ -104,6 +106,6 @@ public sealed class MirrorCharacterCommandCharR : ClaimTweenCommandBase
     }
 
     protected override void OnCommitFinalState()
-        => _rect.localScale = _targetScale;
+        => NodeTargetWriter.Write(_rect, _target);
 
 }

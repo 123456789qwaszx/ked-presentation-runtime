@@ -45,6 +45,8 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
     private bool _movesY;
     private Vector2 _destDepthY;
     private Vector2 _destDepthScale;
+    private NodeTarget _depthYTarget;
+    private NodeTarget _depthScaleTarget;
 
     public override bool WaitForCompletion => _spec.wait;
 
@@ -94,9 +96,13 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
         }
 
         if (_movesY)
-            _rig.PlacementTargets.Reserve(_depthYRect, NodeTarget.AnchoredPosition(_depthYRect.name, _destDepthY.ToCore()), Releases);
+        {
+            _depthYTarget = NodeTarget.AnchoredPosition(_depthYRect.name, _destDepthY.ToCore());
+            _rig.PlacementTargets.Reserve(_depthYRect, _depthYTarget, Releases);
+        }
 
-        _rig.PlacementTargets.Reserve(_depthScaleRect, NodeTarget.LocalScaleXY(_depthScaleRect.name, _destDepthScale.ToCore()), Releases);
+        _depthScaleTarget = NodeTarget.LocalScaleXY(_depthScaleRect.name, _destDepthScale.ToCore());
+        _rig.PlacementTargets.Reserve(_depthScaleRect, _depthScaleTarget, Releases);
     }
 
     /// <summary>
@@ -107,7 +113,8 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
     {
         Vector2 fromY = _depthYRect.anchoredPosition;
         Vector3 fromScale = _depthScaleRect.localScale;
-        Vector3 toScale = new(_destDepthScale.x, _destDepthScale.y, 1f);
+        // z는 라이브 그대로 — 확정(NodeTargetWriter)과 같은 규칙이다.
+        Vector3 toScale = new(_destDepthScale.x, _destDepthScale.y, fromScale.z);
 
         return EasedTween.Play(_depthScaleRect, duration, _spec.ease, t =>
         {
@@ -121,9 +128,9 @@ public sealed class SetDepthCommandCharR : ClaimTweenCommandBase
     protected override void OnCommitFinalState()
     {
         if (_movesY)
-            _depthYRect.anchoredPosition = _destDepthY;
+            NodeTargetWriter.Write(_depthYRect, _depthYTarget);
 
-        _depthScaleRect.localScale = new Vector3(_destDepthScale.x, _destDepthScale.y, 1f);
+        NodeTargetWriter.Write(_depthScaleRect, _depthScaleTarget);
     }
 
 
