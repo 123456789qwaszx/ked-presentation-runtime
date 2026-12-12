@@ -6,7 +6,7 @@ using Ked.Presentation.Core;
 /// 어둡게 — 리그마다 검정을 곱한다(docs/PLAN_slot-depth.md D14). 층의 어둡기 판을 대신한다.
 /// 출처는 둘이고 서로 지우지 않는다 — 리그의 밝기는 (1 − 슬롯의 세기) × (1 − 무대의 세기)다.
 ///   슬롯   dim 슬롯 세기        그 리그 하나. 전환은 리그(RigVisualEffectController)가 갖는다
-///   무대   stage_dim all 세기   그 무대에 선 리그 전부. 의도는 무대마다 여기서 들고, 나중에 선 리그도 같은 세기로 선다
+///   무대   stage_dim 세기   그 무대에 선 리그 전부. 의도는 무대마다 여기서 들고, 나중에 선 리그도 같은 세기로 선다
 /// 커맨드는 의도만 넘기고 전환은 스텝 경계에 묶이지 않는다 — 줄을 넘는다.
 /// </summary>
 public sealed class RigDimSystem

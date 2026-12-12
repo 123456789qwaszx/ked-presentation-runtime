@@ -105,7 +105,7 @@ public class StageCommandParserTests
     [TestCase("screen_cover")]
     [TestCase("screen_cover white 0.3s")]
     [TestCase("screen_cover_clear 0.5s")]
-    [TestCase("stage_dim all 0.4")]
+    [TestCase("stage_dim 0.4")]
     [TestCase("dim c1 0.4")]
     [TestCase("face c1 3")]
     [TestCase("fade_in c1")]

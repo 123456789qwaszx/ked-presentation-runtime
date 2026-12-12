@@ -13,7 +13,7 @@ using Object = UnityEngine.Object;
 // 이 리그의 비주얼(char_visual_* — 어둡게 · 림 · 블러)은 컨트롤러가 의도로 들고 따라간다(IntentTransition) — 커맨드는 목표만 넘긴다.
 // 블러는 리그마다 건다 — 초점 블러(depth_focus_on) · 층 블러(stage_blur)는 걷었다(docs/PLAN_slot-depth.md D15).
 //
-// 어둡게(dim · stage_dim all)는 모양과 다른 축이다 — 그래픽의 색(꼭짓점 색)에 검정을 곱한다. 셰이더가 텍스처에 꼭짓점 색을 곱하므로
+// 어둡게(dim · stage_dim)는 모양과 다른 축이다 — 그래픽의 색(꼭짓점 색)에 검정을 곱한다. 셰이더가 텍스처에 꼭짓점 색을 곱하므로
 // 머티리얼 없이도 듣는다. 출처 둘(슬롯 · 무대)을 곱한다: 밝기 = (1 − 슬롯) × (1 − 무대). RigDimSystem이 쓴다.
 public sealed class RigVisualEffectController : IDisposable
 {

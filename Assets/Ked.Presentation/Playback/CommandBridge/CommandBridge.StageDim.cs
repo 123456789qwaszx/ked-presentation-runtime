@@ -4,23 +4,16 @@ using UnityEngine;
 public sealed partial class StageCommandBridge
 {
     // 어둡게 — 리그마다 검정을 곱한다(docs/PLAN_slot-depth.md D14). 이징을 적지 않으면 Linear.
-    //   <<stage_dim all 세기 [길이] [이징] [무대]>>   그 무대에 선 리그 전부
+    //   <<stage_dim 세기 [길이] [이징] [무대]>>       그 무대에 선 리그 전부
     //   <<dim 슬롯 세기 [길이] [이징]>>               리그 하나 — 배경만 어둡게는 배경 슬롯에 적는다
-    // 층을 골라 어둡게 하던 것(stage_dim far …)은 층과 함께 걷었다.
+    // 층을 골라 어둡게 하던 것(stage_dim far …)은 층과 함께, 뜻이 없어진 첫 칸(all)은 2026-12-12에 걷었다 — 첫 칸이 세기다.
     private void EnqueueStageDimSpec(
         StageCommand c,
         string stageKey,
-        string scopeKey,
         string amountToken,
         string durationToken,
         string easeToken)
     {
-        if (!string.Equals((scopeKey ?? "").Trim(), "all", System.StringComparison.OrdinalIgnoreCase))
-        {
-            Debug.LogWarning($"[StageCommandBridge] <<{c.Name} {scopeKey}>> 층을 골라 어둡게 하는 것은 걷었다. 건너뛴다 — 무대 전부는 all, 리그 하나는 <<dim 슬롯 세기>>.");
-            return;
-        }
-
         if (!TryParseDimAmount(c, amountToken, out float amount))
             return;
 

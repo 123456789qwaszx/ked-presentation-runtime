@@ -101,7 +101,7 @@ public sealed class SetEmojiCommand : CommandBase
             yield return null;
     }
 
-    // 슬롯의 어둡게(dim · stage_dim all)를 이모지도 따른다 — 어두운 무대에서 이모지만 밝게 뜨지 않게.
+    // 슬롯의 어둡게(dim · stage_dim)를 이모지도 따른다 — 어두운 무대에서 이모지만 밝게 뜨지 않게.
     // 그림을 슬롯의 비주얼 컨트롤러에 올리면 지금 밝기로 서고 그 뒤의 변화도 따라간다.
     private void FollowSlotDim(string slotKey, EmojiRefs emoji)
     {

@@ -86,7 +86,7 @@ public sealed class CharacterRigCommandFactory : INodeCommandFactory
             
             CharVisualFocusCommandSpecCharR s => new CharVisualFocusCommandCharR(_stage, s, _characterVisualFocusPresetDb),
 
-            // 어둡게 — 슬롯 하나(dim) · 무대의 리그 전부(stage_dim all)
+            // 어둡게 — 슬롯 하나(dim) · 무대의 리그 전부(stage_dim)
             SlotDimCommandSpecCharR s => new SlotDimCommandCharR(_stage, s, _rigDim),
             StageDimCommandSpec s => new StageDimCommand(s, _rigDim),
 

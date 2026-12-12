@@ -157,7 +157,7 @@ public sealed class SetupCharRigCommand : CommandBase
             sourceMaterial,
             refs.CharacterPortraitSpriteOverlay_Image);
 
-        // 무대가 이미 어두우면(stage_dim all) 새 리그도 그 세기로 선다.
+        // 무대가 이미 어두우면(stage_dim) 새 리그도 그 세기로 선다.
         _rigDim.ApplyTo(refs);
 
         _stage.characterRigs.Register(rigKey, refs, spec.outsideFold);

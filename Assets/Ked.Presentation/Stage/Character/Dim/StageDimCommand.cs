@@ -22,7 +22,7 @@ public sealed class StageDimCommandSpec : CommandSpecBase
 }
 
 /// <summary>
-/// stage_dim all 세기 [길이] [이징] [무대] — 그 무대에 선 리그 전부를 어둡게 한다. stage_dim_reset은 모든 어둡게를 걷는다.
+/// stage_dim 세기 [길이] [이징] [무대] — 그 무대에 선 리그 전부를 어둡게 한다. stage_dim_reset은 모든 어둡게를 걷는다.
 /// 커맨드는 의도만 넘기고 전환은 RigDimSystem이 갖는다 — 스텝 경계에 묶이지 않아 줄을 넘는다. 기다리지 않는다.
 /// 압축(빨리 넘기기 · 스텝 서두르기 · 시크)에서는 끝값을 바로 세운다(OnSkip).
 /// </summary>
