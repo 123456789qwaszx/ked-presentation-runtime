@@ -371,7 +371,7 @@ line-beat §5.2의 I1–I6을 그대로 지킨다. 달라지는 것만 적는다
   R5 뒤로 이 계산(`SettledFocusMath`) · 장부 · 리그 빌더 · 이 시험을 고친 커밋은 없다 — 계층을 바꾼 때부터 나던 실패다.
 - **고친 것** — 시험을 「정착_예약이_겹친_depth_보정은_예약을_실제로_놓은_종전의_답과_같다」로 바꿨다. 코어는 장부의 예약으로 풀고, 오라클은 같은 값을 리그에
   실제로 놓은 뒤 빈 장부로 푼다. 오라클(「고치지 말 것」)은 그대로다.
-- **제안(정하지 않았다)** — `SettledFocusMath.SolveDepthYPreservingFocus`는 프로덕션에서 부르는 곳이 없다(size의 초점 보존을 `0d6c790e`에서 뗐다).
+- **걷었다(2026-12-12 — PLAN_rig-layers.md ⑤와 함께)** — `SettledFocusMath.SolveDepthYPreservingFocus`는 프로덕션에서 부르는 곳이 없었다(size의 초점 보존을 `0d6c790e`에서 뗐다).
   쓰는 곳은 시험 둘(`SettledFocusMathTests` · 이 대조 시험)뿐이다. 걷을지는 [PLAN_rig-layers.md](PLAN_rig-layers.md) §9 ⑤(정착 장부)와 함께 정한다.
 - **데모 대본의 LineId** — 대사 줄 93개에 `#line:ln_…`을 붙였다. 이제 116줄 모두 LineId가 있다 — 연출 고치기 툴(`ked-story-tools`)이 주소로 고칠 수 있다(그 계획서의 U4).
   ID는 예제 대본 15편의 것과 겹치지 않게 새로 지었다. 접힘은 LineId 말고 글자 하나 다르지 않다.
