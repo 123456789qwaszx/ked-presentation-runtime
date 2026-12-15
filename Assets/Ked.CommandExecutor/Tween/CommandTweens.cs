@@ -13,6 +13,8 @@ public static class CommandTweens
 
     private static int _iterationDepth;
 
+    public static bool HasActive => Active.Exists(tween => tween.IsActive);
+
     /// <summary>
     /// 트윈을 생성하고 등록한다.
     /// 진행도 콜백은 다음 Tick부터 호출된다.

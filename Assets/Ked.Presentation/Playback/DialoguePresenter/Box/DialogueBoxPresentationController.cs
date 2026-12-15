@@ -47,6 +47,13 @@ public partial class DialogueBoxPresentationController
     // 줄 흐름이 타자기에 넘길 글을 고른다.
     public bool KeepsCharacterName { get; private set; }
 
+    // 같은 줄의 앞 앵커와 글 구간을 오갈 때 이미 얹은 표면만 가린다. #boxhide는 그대로 둔다.
+    internal void SetPreviewVisible(bool visible)
+    {
+        if (_boxState.IsVisible)
+            _boxState.Box?.SetVisibleImmediate(visible);
+    }
+
     public async Awaitable ShowLineAsync(
         DialogueBoxPresentationContext ctx)
     {

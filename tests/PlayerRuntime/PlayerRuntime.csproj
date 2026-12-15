@@ -27,6 +27,7 @@
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineTimePreview.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePreviewSession.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/ISeekStateQuery.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/SeekState.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/*.cs" />

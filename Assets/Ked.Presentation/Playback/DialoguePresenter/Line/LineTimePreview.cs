@@ -6,7 +6,7 @@ using Ked.Presentation.Core;
 // 대기 명령은 같은 묶음의 뒤 명령과 다음 앵커를 붙잡는다. 타자기는 다음 표지까지 계속 간다.
 public sealed class LineTimePreview
 {
-    private readonly long _targetUs;
+    private long _targetUs;
     private readonly IReadOnlyList<LineAnchor> _anchors;
     private readonly Action<LineAnchor, LineTimePreview> _open;
     private readonly Action<CommandSpecBase> _play;
@@ -23,14 +23,24 @@ public sealed class LineTimePreview
     public LineTimePreview(long targetUs, IReadOnlyList<LineAnchor> anchors,
         Action<LineAnchor, LineTimePreview> open, Action<CommandSpecBase> play, Action<long> tickUs)
     {
-        if (targetUs < 0)
-            throw new ArgumentOutOfRangeException(nameof(targetUs));
-
-        _targetUs = targetUs;
+        Reset(targetUs);
         _anchors = anchors;
         _open = open;
         _play = play;
         _tickUs = tickUs;
+    }
+
+    // 같은 줄을 다시 그릴 때 재사용한다. 이전 시각 뒤로 예약했던 명령도 버린다.
+    internal void Reset(long targetUs)
+    {
+        if (targetUs < 0)
+            throw new ArgumentOutOfRangeException(nameof(targetUs));
+
+        _targetUs = targetUs;
+        _pending.Clear();
+        _next = 0;
+        _cursor = _gate = _commandAt = 0;
+        NowUs = 0;
     }
 
     // 앵커를 열 때 원래 순서대로 부른다. pause는 spec 없이 시간만 예약한다.

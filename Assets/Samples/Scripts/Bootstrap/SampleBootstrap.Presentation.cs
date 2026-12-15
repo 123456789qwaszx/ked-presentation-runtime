@@ -342,6 +342,9 @@ public partial class SampleBootstrap
             inlineCommands,
             lineHurrySpeed);
 
+        _linePresentationFlow.CapturePreviewState =
+            new PreviewStageCapture(_presentationStage, _presentationResponseRig, _rigDim, _screenEffectRig).Capture;
+
         _lineHost = new LinePresentationHost(_linePresentationFlow, _playbackState);
 
         // 타자기가 글을 보이는 동안 부르는 쪽 — 자동 진행, 글자 자리의 앵커.
@@ -626,8 +629,12 @@ public partial class SampleBootstrap
         }
 
         // 지금의 길(유니티 에셋) — 여럿이 바뀌었으면 모두 넘긴 뒤에 한 번만 다시 재생한다.
-        if (ReloadChangedAssets() && replayLineWhenAuthorAssetsChange)
-            ReplayCurrentLine();
+        if (ReloadChangedAssets())
+        {
+            _linePresentationFlow.InvalidateTimePreview();
+            if (replayLineWhenAuthorAssetsChange)
+                ReplayCurrentLine();
+        }
     }
 
     // 지금 줄을 처음부터 다시 재생한다 — T 키와 같은 길이다(AdvanceInputPoller): 표적을 지금 줄로 정하고, 호스트가 장면을 다시 돈다.

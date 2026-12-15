@@ -11,6 +11,23 @@ public sealed class LinePresentationFlow
     // 앞 앵커부터 실행하는 목표 줄만 기록 후보로 보낸다. 실제 수집 여부는 호스트가 고른다.
     public Func<string, LinePlaybackTrace> BeginPreviewTrace { private get; set; }
     public long? PreviewTimeUs { get; set; }
+    public Func<CommandSpecBase, Action> CapturePreviewState { private get; set; }
+    private LinePreviewSession _heldPreview;
+    private (float Speed, float Multiplier) _previewSpeed;
+
+    public void InvalidateTimePreview() => _heldPreview = null;
+
+    public bool TrySeekPreview(string lineId, long us)
+    {
+        // 설정에서 글자 속도를 바꾼 뒤에는 글 표지가 열리는 시각도 달라진다.
+        if (!PreviewTimeUs.HasValue || _heldPreview == null ||
+            _previewSpeed != (_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier) ||
+            !_heldPreview.TrySeek(lineId, us))
+            return false;
+
+        PreviewTimeUs = us;
+        return true;
+    }
 
     private readonly LineBoundary _lineBoundary;
     private readonly LineDisplayState _lineDisplayState;
@@ -49,6 +66,7 @@ public sealed class LinePresentationFlow
         Func<LinePresentationRun> beginRun,
         Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
+        InvalidateTimePreview();
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
         _lineDisplayState.MarkLineEntered();
@@ -104,14 +122,24 @@ public sealed class LinePresentationFlow
         if (seekArrived && PreviewTimeUs is long timeUs)
         {
             ctx.Run = beginRun();
-            await ShowAtTimeAsync(ctx, timeUs);
-            if (!ctx.Run.IsValid)
-                return;
+            var session = _inlineCommands.CreateTimePreview(meta.lineId, ctx.Run.VisualToken, CapturePreviewState);
+            _heldPreview = session;
+            _previewSpeed = (_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier);
+            try
+            {
+                await ShowAtTimeAsync(ctx, session, timeUs);
+                if (!ctx.Run.IsValid)
+                    return;
 
-            SetPhase(ctx, LinePresentationPhase.PreviewHeld);
-            Debug.Log($"[시각 미리 보기] {meta.lineId} {timeUs}us");
-            // 입력과 자동 진행은 막고, 다른 요청이나 종료가 줄 수명을 풀어 주기를 기다린다.
-            await waitForAdvance(ctx.Token);
+                SetPhase(ctx, LinePresentationPhase.PreviewHeld);
+                Debug.Log($"[시각 미리 보기] {meta.lineId} {timeUs}us (장면 재구성)");
+                await waitForAdvance(ctx.Token);
+            }
+            finally
+            {
+                if (ReferenceEquals(_heldPreview, session))
+                    InvalidateTimePreview();
+            }
             return;
         }
 
@@ -229,14 +257,19 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
     
-    private async Awaitable ShowAtTimeAsync(LinePresentationContext ctx, long timeUs)
+    private async Awaitable ShowAtTimeAsync(LinePresentationContext ctx, LinePreviewSession session, long timeUs)
     {
-        LineTimePreview preview = _inlineCommands.CreateTimePreview(timeUs);
+        LineTimePreview preview = session.Begin(timeUs);
         if (_stageStep.HasLinePrelude)
             await _boxPresentation.HideForStageStepAsync(ctx.Run, immediate: true);
 
-        if (!ctx.Run.IsValid || !preview.RunToStart())
+        if (!ctx.Run.IsValid)
             return;
+        if (!preview.RunToStart())
+        {
+            session.Hold(null, _boxPresentation.SetPreviewVisible);
+            return;
+        }
 
         // 대사창 자체의 UI 페이드는 재생 시간에 속하지 않는다.
         await _boxPresentation.ShowLineAsync(new DialogueBoxPresentationContext(
@@ -244,14 +277,18 @@ public sealed class LinePresentationFlow
         if (!ctx.Run.IsValid)
             return;
 
+        Action<LineTimePreview> sample;
         if (_boxPresentation.UsesTypewriter && _boxPresentation.LineTextTarget != null)
         {
             _typewriter.SetTextView(_boxPresentation.LineTextTarget);
             _typewriter.PrepareForContent(_boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body);
-            _typewriter.SampleAt(preview);
+            sample = _typewriter.PrepareTimePreview();
         }
         else
-            preview.RunText(Array.Empty<double>(), null);
+            sample = time => time.RunText(Array.Empty<double>(), null);
+
+        sample(preview);
+        session.Hold(sample, _boxPresentation.SetPreviewVisible);
     }
 
     private void RunSeekPassThrough(LinePresentationContext ctx)

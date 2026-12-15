@@ -523,6 +523,10 @@ public partial class SampleBootstrap
             reloaded = true;
         bool progressionChanged = ReloadChangedProgression();
 
+        // 바뀐 파일과 새 시각 요청이 같은 박자에 와도 옛 무대를 다시 쓰지 않는다.
+        if (reloaded || progressionChanged)
+            _linePresentationFlow.InvalidateTimePreview();
+
         if (TryFollowRequestFile())
             return;
 

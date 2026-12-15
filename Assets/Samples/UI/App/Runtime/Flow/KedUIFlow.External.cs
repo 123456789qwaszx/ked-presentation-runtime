@@ -22,6 +22,10 @@ namespace Ked.Samples.UI
         // 진행 JSON을 다시 읽었을 때 챕터 카드의 바탕(시나리오)을 바꿔 든다. 열려 있는 챕터 카드는 다시 열어야 새 목록이다.
         public void UseStory(ScenarioDefinition story) => _story = story;
 
+        // 메뉴를 닫거나 숨긴 HUD를 다시 열어야 하면 기존 GoTo를 따른다.
+        public bool TrySeekPreview(string lineId, long us, Func<string, long, bool> seek) =>
+            _launcher != null && !UiOwnsInput && _launcher.TrySeekPreview(lineId, us, seek);
+
         // 줄로 가기 · 이야기 고르기(툴의 요청 · 명령줄 — SampleBootstrap.Request.cs).
         // 열린 화면을 닫고 새 회차나 저장하지 않는 줄 미리 보기를 연다.
         // 재생 화면은 재생이 시작될 때 본체가 연다(GoToPresentationView). 인자의 뜻은 ProgressionLauncher.StartAtAsync.

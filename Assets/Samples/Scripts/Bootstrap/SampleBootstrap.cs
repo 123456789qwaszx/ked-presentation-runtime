@@ -546,6 +546,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
     private void OnPreviewTimeChanged(long? atUs)
     {
         CommandTweens.StopAll();
+        _linePresentationFlow.InvalidateTimePreview();
         _linePresentationFlow.PreviewTimeUs = atUs;
         _playbackFeatureController.SetTimePreview(atUs.HasValue);
         // 정지 화면에서 나갈 때도 장면이 쌓아 둔 곡과 Hold를 비운다.

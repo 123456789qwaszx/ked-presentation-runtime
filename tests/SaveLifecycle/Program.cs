@@ -227,6 +227,35 @@ internal static class Program
                 Check(!launcher.IsPreview && changes.SequenceEqual(new long?[] { 400000, 0, 0, null, 32, null }), "시각 변경 순서가 틀렸다");
             });
 
+            await Test("런처: 정지한 줄의 시각만 바꾸면 회차와 장면 시작 예약을 건드리지 않는다", async () =>
+            {
+                var rig = new PresentationRig();
+                var store = new LocalFileSaveStore(Dir());
+                var launcher = Launcher(store, new ProgressionDriver(), rig);
+                var chapter = Scenario().StartChapter;
+                var changes = new List<long?>();
+                launcher.PreviewTimeChanged += changes.Add;
+                int calls = 0;
+                bool Seek(string id, long us)
+                {
+                    calls++;
+                    return id == "line:x" && us == 800000;
+                }
+
+                Check(!launcher.TrySeekPreview("line:x", 800000, Seek), "재생 전에 시각을 바꿨다");
+                await launcher.StartAtAsync(chapter, "scene1", null, "line:x", previewLine: true, atUs: 0);
+                Check(rig.OpenAndTakeResume()?.LineId == "line:x", "장면 시작 예약이 없다");
+                Check(!launcher.TrySeekPreview("line:x", -1, Seek) && calls == 0, "음수 시각이 넘어갔다");
+                Check(!launcher.TrySeekPreview("line:y", 800000, Seek) && launcher.PreviewTimeUs == 0, "다른 줄이 시각을 덮었다");
+                Check(launcher.TrySeekPreview("line:x", 800000, Seek) && launcher.PreviewTimeUs == 800000, "시각을 갱신하지 않았다");
+                Check(launcher.IsLinePreview && launcher.IsRunning && changes.SequenceEqual(new long?[] { 0 }), "장면이 다시 열렸다");
+                Check(rig.OpenAndTakeResume() == null, "장면에 시크를 다시 예약했다");
+
+                await launcher.StartAtAsync(chapter, "scene1", null, "line:x", previewLine: true);
+                Check(!launcher.TrySeekPreview("line:x", 800000, Seek) && calls == 2, "일반 줄 재생이 정지 화면을 재사용했다");
+                await launcher.ExitAsync();
+            });
+
             await Test("런처: 재생 계획이 없으면 장면 루트에서 이어한다", () => Run(() =>
             {
                 var store = new LocalFileSaveStore(Dir());

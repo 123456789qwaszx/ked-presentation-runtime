@@ -24,7 +24,7 @@ using UnityEngine;
 //   켤 때 이미 있던 요청 파일은 따르지 않는다 — 어제의 요청으로 시작하지 않는다.
 //   결과(갔다 · 그런 줄이 없다)는 로그로 낸다 — 기록 파일(player.log)에 남고, 못 간 것은 화면의 알림에도 뜬다.
 //
-//   줄로 가는 방식: 그 줄이 든 장면을 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
+//   같은 줄의 시각만 바뀌면 정지 화면에서 그 줄을 다시 그린다. 그 밖에는 그 줄이 든 장면을 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
 //   (LineLocator가 자리를 찾고 → KedUIFlow.GoTo → ProgressionLauncher.StartAtAsync).
 //   line은 새 회차로 열어 이어하기 저장을 덮는다. previewLine은 저장하지 않는다. 둘 다 챕터의 초기 스탯으로 시작한다.
 //
@@ -200,6 +200,13 @@ public partial class SampleBootstrap
         // 줄 ID는 .yarn의 #line: 값 그대로다("line:"까지). "line:"을 빼고 준 것도 받는다.
         if (!_scripts.TryFindLine(lineId, out _) && _scripts.TryFindLine("line:" + lineId, out _))
             lineId = "line:" + lineId;
+
+        if (previewLine && !trace && atUs is long us &&
+            _kedUI.Flow.TrySeekPreview(lineId, us, _linePresentationFlow.TrySeekPreview))
+        {
+            Debug.Log($"[시각 미리 보기] {lineId} {us}us (줄 재사용)");
+            return true;
+        }
 
         if (!LineLocator.TryFind(_scenarioDef, _scripts, lineId, out LinePlace place, out string why))
         {

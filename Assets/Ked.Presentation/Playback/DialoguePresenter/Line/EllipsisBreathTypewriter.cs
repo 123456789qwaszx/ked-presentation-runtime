@@ -73,7 +73,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
     // 실시간 재생과 같은 TMP 글자 단위, 문장 부호와 첫 글자 감속을 사용한다.
     // 프레임을 기다리는 대신 각 글자 뒤에 흐를 시간을 넘긴다. ...는 마지막 점 뒤에서만 기다린다.
-    internal void SampleAt(LineTimePreview preview)
+    internal Action<LineTimePreview> PrepareTimePreview()
     {
         ++_runId;
         TMP_TextInfo info = _typewriterText.textInfo;
@@ -86,7 +86,16 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                 info, info.characterCount, seconds, 0f);
             delays[counts[unit] - 1] = Math.Max(0.0, Math.Min(delay, GetCurrentDelayCap()));
         }
-        preview.RunText(delays, visible => _typewriterText.maxVisibleCharacters = visible);
+        // 글자 수와 대기는 이 줄을 여는 한 번만 계산하고, 표시는 요청마다 한 번만 쓴다.
+        TMP_Text target = _typewriterText;
+        int visible = 0;
+        Action<int> reveal = count => visible = count;
+        return preview =>
+        {
+            visible = 0;
+            preview.RunText(delays, reveal);
+            target.maxVisibleCharacters = visible;
+        };
     }
 
     // 줄 하나의 글을 한 글자씩 보인다.

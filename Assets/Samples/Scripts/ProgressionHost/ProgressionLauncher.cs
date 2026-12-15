@@ -56,13 +56,24 @@ public sealed class ProgressionLauncher : IPlaybackHost
     public long? PreviewTimeUs { get; private set; }
     public event Action<long?> PreviewTimeChanged;
 
+    // 같은 줄에 멈춰 있으면 장면이나 저장 상태를 건드리지 않고 시각만 바꾼다.
+    public bool TrySeekPreview(string lineId, long us, Func<string, long, bool> seek)
+    {
+        if (_isTransitioning || !IsRunning || !IsLinePreview || !PreviewTimeUs.HasValue ||
+            us < 0 || string.IsNullOrWhiteSpace(lineId) || !seek(lineId, us))
+            return false;
+
+        PreviewTimeUs = us;
+        return true;
+    }
+
     private void SetPreview(PreviewKind kind, long? atUs = null)
     {
         _preview = kind;
         if (!PreviewTimeUs.HasValue && !atUs.HasValue)
             return;
 
-        // 같은 시각을 다시 요청해도 앞 장면의 트윈을 정리하고 처음부터 재구성한다.
+        // 장면을 다시 여는 경로는 같은 시각이어도 앞 트윈과 복원 목록을 정리한다.
         PreviewTimeUs = atUs;
         PreviewTimeChanged?.Invoke(atUs);
     }

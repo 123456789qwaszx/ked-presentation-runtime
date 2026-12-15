@@ -38,7 +38,9 @@ public sealed class CommandPlaybackDriver
     }
 
     // 정지 화면에서 시작한 트윈은 시각 미리 보기를 나갈 때 호스트가 한꺼번에 멈춘다.
-    public void ApplyPreview(CommandSpecBase spec)
+    public void ApplyPreview(CommandSpecBase spec) => TryApplyPreview(spec);
+
+    internal bool TryApplyPreview(CommandSpecBase spec)
     {
         if (!_unitOpened)
         {
@@ -48,14 +50,17 @@ public sealed class CommandPlaybackDriver
 
         try
         {
-            if (!_executor.TryApplyImmediate(spec, CurrentScope))
-                UnityEngine.Debug.LogWarning($"[시각 미리 보기] 동기 실행할 수 없는 스펙 {spec.GetType().Name}");
+            if (_executor.TryApplyImmediate(spec, CurrentScope))
+                return true;
+
+            UnityEngine.Debug.LogWarning($"[시각 미리 보기] 동기 실행할 수 없는 스펙 {spec.GetType().Name}");
         }
         catch (System.Exception error)
         {
             // 한 명령의 대상이 없어도 남은 명령과 글자는 계속 처리한다.
             UnityEngine.Debug.LogException(error);
         }
+        return false;
     }
 
     private void Play(List<CommandSpecBase> specs, ICommandBatchObserver observer)

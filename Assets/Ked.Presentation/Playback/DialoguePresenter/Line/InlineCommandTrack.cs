@@ -213,11 +213,12 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // 앵커 실행
     // ----------------------------------------------------------------
 
-    internal LineTimePreview CreateTimePreview(long atUs) =>
-        new(atUs, _anchors, OpenPreviewAnchor, _playbackDriver.ApplyPreview, CommandTweens.TickMicroseconds);
+    internal LinePreviewSession CreateTimePreview(string lineId, CancellationToken lifetime,
+        System.Func<CommandSpecBase, System.Action> capture) =>
+        new(lineId, lifetime, _anchors, ReadPreviewAnchor, capture, _playbackDriver.TryApplyPreview);
 
     // 앵커 하나를 통째로 해석해야 같은 묶음의 slot과 cast가 뒤 명령의 대상 판정에 쓰인다.
-    private void OpenPreviewAnchor(LineAnchor anchor, LineTimePreview preview)
+    private List<(CommandSpecBase Spec, float Wait)> ReadPreviewAnchor(LineAnchor anchor)
     {
         var specs = new List<CommandSpecBase>();
         foreach (AtCommand at in anchor.Commands)
@@ -242,19 +243,21 @@ public sealed class InlineCommandTrack : ILineRevealHandler
             }
         }
 
+        var cues = new List<(CommandSpecBase, float)>(specs.Count);
         foreach (CommandSpecBase spec in specs)
         {
             if (spec is WaitCommandSpec pause)
-                preview.Schedule(null, pause.duration);
+                cues.Add((null, pause.duration));
             else if (spec is ScreenCoverCommandSpec cover && cover.wait)
             {
                 // 덮개의 트윈만 시작한다. 뒤 명령을 늦추는 일은 시간표가 맡는다.
                 cover.wait = false;
-                preview.Schedule(cover, cover.duration);
+                cues.Add((cover, cover.duration));
             }
             else
-                preview.Schedule(spec);
+                cues.Add((spec, 0f));
         }
+        return cues;
     }
 
     /// <summary>

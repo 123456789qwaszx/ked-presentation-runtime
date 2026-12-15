@@ -99,7 +99,7 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line line:db01_023
 | 다시 읽기 | 0.5초마다 다시 훑는다 — 바뀐 것을 다시 읽고 지금 줄을 다시 튼다. 새 파일 · 없어진 파일 · 바뀐 진행 JSON도 따라온다 |
 | 알림 | 오류는 화면에 뜨고(`F3`으로 닫는다), `<프로젝트>/player.log`에 정보 · 경고 · 오류가 모두 남는다 |
 | 줄 미리 보기 | `--preview-line` 또는 `player-request.json`의 `{ "previewLine": "line:db01_023" }`로 앞 앵커부터 재생한다. 이어하기와 슬롯을 보존한다. [지원 범위와 시크 계획](docs/PLAN_playback-preview.md) |
-| 줄의 정지 화면 | 줄 미리 보기에 `--at-us 400000` 또는 `"atUs": 400000`을 더하면 첫 앵커에서 0.4초 시점의 화면을 소리 없이 확인한다. [견본과 지원 명령](docs/PLAN_playback-preview.md#한-줄의-특정-시각에서-멈추기) |
+| 줄의 정지 화면 | 줄 미리 보기에 `--at-us 400000` 또는 `"atUs": 400000`을 더하면 첫 앵커에서 0.4초 시점의 화면을 소리 없이 확인한다. 같은 줄은 가능한 경우 시작 상태를 재사용한다. [견본과 지원 명령](docs/PLAN_playback-preview.md#한-줄의-특정-시각에서-멈추기) |
 | 줄의 실행 시각 기록 | 줄 미리 보기에 `--trace-line` 또는 `"trace": true`를 더하면 `player-trace.json`에 앵커·명령·글자·줄 준비 시각을 남긴다. [PowerShell에서 확인하기](docs/PLAN_playback-preview.md#한-줄의-실제-실행-시각을-확인하는-법) |
 | 줄로 가기 | 새 회차를 시작하고 이어하기를 바꾼다. 켤 때는 `--line` · `--story`, 켜진 뒤에는 `<프로젝트>/player-request.json`에 `{ "line": "<줄 ID>" }`를 쓴다 |
 | 켜져 있음 | 프로젝트 폴더를 읽는 동안 `<프로젝트>/player.lock`을 쥔다 — 같은 프로젝트로는 하나만 뜬다(에디터의 재생도 센다). 툴은 그 파일이 쓰기로 열리는지로 안다 |
