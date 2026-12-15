@@ -8,6 +8,7 @@ using Newtonsoft.Json.Linq;
 /// <code>
 /// { "line": "line:g020_evl1" }                         그 줄로 간다
 /// { "previewLine": "line:g020_evl1" }                  저장하지 않고 앞 앵커부터 미리 본다
+/// { "previewLine": "line:g020_evl1", "trace": true }   미리 보기의 실행 순서와 시각도 기록한다
 /// { "story": "leafia" }                                그 이야기의 첫 챕터를 처음부터 — line이 없을 때만 본다
 /// { "stand": { "character": "maru", "outfit": "a", "expression": "01",
 ///              "background": "dune_day",
@@ -25,6 +26,7 @@ public sealed class PlayerRequestFile
     public string Line;
     public string Story;
     public string PreviewLine;
+    public bool Trace;
 
     /// <summary>세워 보기. 없으면 null.</summary>
     public StandRequest Stand;
@@ -57,6 +59,17 @@ public sealed class PlayerRequestFile
             !TryText(root, "story", "story", out string story, out problem))
             return false;
 
+        bool trace = false;
+        if (root.TryGetValue("trace", out JToken traceToken))
+        {
+            if (traceToken.Type != JTokenType.Boolean || root["previewLine"] == null)
+            {
+                problem = "trace는 previewLine과 함께 true 또는 false로 지정한다.";
+                return false;
+            }
+            trace = (bool)traceToken;
+        }
+
         // 별도 키를 쓴다. 옛 Player가 모르는 옵션만 무시하고 일반 line의 저장 경로로 들어가면 안 된다.
         if (root.TryGetValue("previewLine", out JToken preview))
         {
@@ -66,7 +79,7 @@ public sealed class PlayerRequestFile
                 problem = "previewLine은 비어 있지 않은 줄 ID 하나만 받는다. line · story · stand와 함께 쓸 수 없다.";
                 return false;
             }
-            request = new PlayerRequestFile { PreviewLine = id };
+            request = new PlayerRequestFile { PreviewLine = id, Trace = trace };
             return true;
         }
 

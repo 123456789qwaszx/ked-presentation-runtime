@@ -87,7 +87,7 @@
 ```
 <프로젝트>/
   ked-project.json                 프로젝트 파일 — 이 폴더가 프로젝트임을 알린다(§4.1)
-  .gitignore                       player.log · player-request.json · player.lock을 올리지 않는다
+  .gitignore                       player.log · player-request.json · player-trace.json · player.lock을 올리지 않는다
   stories/<이야기>/                 지금의 이야기 폴더 그대로
     <이야기>.vnproject.json · story/   Story Director의 프로젝트
     exported/                       Story Director가 저장할 때마다 다시 쓴다
@@ -103,7 +103,7 @@
   game/                            플레이어가 읽는 자리 — 툴이 쓴다. 손대지 않는다
     story/<이야기>/                 진행 JSON · 게임용 Yarn(대사 + 연출) · 그 이야기의 샷 모션
     motions.json · emojis.json     어휘 몸짓 · 이모지
-  player.log · player-request.json · player.lock   플레이어와 툴이 주고받는 것(§5.2 · §5.3 · §5.5) — Git에 올리지 않는다
+  player.log · player-request.json · player-trace.json · player.lock   플레이어와 툴이 주고받는 것(§5.2 · §5.3 · §5.5) — Git에 올리지 않는다
 ```
 
 | 폴더 | 쓰는 것 | 읽는 것 |
@@ -145,7 +145,7 @@
 ```
 KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야기>]
 KedPlayer.exe --project <프로젝트 폴더> --stand <인물>[:<옷>[:<표정>]] [--background <배경>] [--beside <인물>[:<옷>[:<표정>]]]
-KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID>
+KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID> [--trace-line]
 ```
 
 - 셋째 꼴은 줄 미리 보기다. 첫째 · 둘째 꼴의 다른 재생 요청과 섞으면 거부한다.
@@ -254,6 +254,7 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID>
 | 칸 | 뜻 |
 |---|---|
 | `previewLine` | 저장하지 않고 줄의 앞 앵커부터 재생한다. 다른 재생 요청과 함께 쓰지 않는다. [줄 미리 보기와 시간 시크](PLAN_playback-preview.md) |
+| `trace` | `previewLine`과 함께 `true`로 주면 실행 시각을 프로젝트의 `player-trace.json`에 남긴다. 켤 때는 `--preview-line <줄 ID> --trace-line`으로 요청한다 |
 | `line` | 갈 줄의 ID — `.yarn`의 `#line:` 값 그대로(`line:`까지). `line:`을 빼고 준 것도 받는다 |
 | `story` | `line`이 없을 때만 본다 — 그 이야기(`game/story/<이야기>`)의 첫 챕터(ChapterId 순)를 처음부터 튼다 |
 
@@ -263,7 +264,7 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID>
 - 결과는 로그로 낸다(`[요청] … 줄 '…'로 간다` · `가지 못했다: …`) — `player.log`에 남고, 못 간 것은 화면의 알림에도 뜬다.
 - **`line`과 `story`는 새 회차다** — 그 줄이 든 장면을 새 회차로 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다(불러오기 · 되감기와 같은 길). 그래서 그 프로젝트의 이어하기 저장을 덮고, 스탯은 챕터의 초기값이며, 백로그는 빈 채로 시작한다.
 - **두 가지 줄 이동 모두 그 줄에 닿는 데 필요한 조건만 맞은 것으로 치고 연다**(12-10 — §7.4의 0). 그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 그 에피소드와 거기까지 들르는 에피소드의 조건을 묻지 않는다. **스탯은 지어내지 않는다** — 초기값 그대로다. 그래서 그 줄에는 언제나 서지만, 그 뒤의 다른 조건 · 선택지의 잠김은 초기값의 스탯으로 판정된다(스탯과 화면이 어긋날 수 있다 — 플레이의 재현이 아니다). 무엇을 열었는지는 `player.log`에 남는다. 열어 둔 것은 그 회차 동안 남고(되감기가 장면을 다시 쌓아도 같은 줄에 선다), 다른 길로 회차를 열면(새로 시작 · 이어하기 · 불러오기) 닫힌다. 상태를 정해 놓고 봐야 할 일이 생기면 요청 파일에 칸을 더한다(예: `stats`) — 아직 없다.
-- `player.log` · `player-request.json`은 프로젝트의 Git에 올리지 않는다 — 프로젝트의 틀을 만들 때(P2) `.gitignore`에 넣는다.
+- `player.log` · `player-request.json` · `player-trace.json`은 프로젝트의 Git에 올리지 않는다 — 프로젝트의 틀을 만들 때(P2) `.gitignore`에 넣는다.
 
 **세워 보기 — `stand`** (0.4부터 · 낸 판으로는 0.5부터 — M2b. 재료를 맞추는 툴 Story Assets가 인물의 배율 · 자리를 고치며 무대를 본다)
 

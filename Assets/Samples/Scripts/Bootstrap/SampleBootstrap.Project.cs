@@ -664,8 +664,12 @@ public partial class SampleBootstrap
 
         int shown = _rollbackHistory.Points.Count;
 
-        if (shown > 0 && GoToLine(_rollbackHistory.Points[shown - 1].lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview))
-            return;
+        if (shown > 0)
+        {
+            string lineId = _rollbackHistory.Points[shown - 1].lineId;
+            if (GoToLine(lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview, trace: lineId == _tracedPreviewLineId))
+                return;
+        }
 
         _kedUI.Flow.ExitToTitle();
     }

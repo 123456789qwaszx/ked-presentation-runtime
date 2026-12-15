@@ -40,7 +40,7 @@ public static class PlayerPackager
     private const string Platform = "win-x64";
 
     // 견본 프로젝트에서 묶음에 넣지 않는 것 — 플레이어와 툴이 주고받는 파일(PC마다의 것)과 그림을 내는 스크립트(저장소 안에서만 뜻이 있다).
-    private static readonly string[] SkippedSampleFiles = { "player.log", "player-request.json", "player.lock" };
+    private static readonly string[] SkippedSampleFiles = { "player.log", "player-request.json", "player-trace.json", "player.lock" };
     private static readonly string[] SkippedSampleFolders = { "art-src" };
     private const string TemporarySuffix = ".tmp";
 

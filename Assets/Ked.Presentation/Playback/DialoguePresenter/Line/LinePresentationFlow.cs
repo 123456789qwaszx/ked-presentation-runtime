@@ -8,6 +8,9 @@ public sealed class LinePresentationFlow
 {
     public event Action LineDisplayed;
 
+    // 앞 앵커부터 실행하는 목표 줄만 기록 후보로 보낸다. 실제 수집 여부는 호스트가 고른다.
+    public Func<string, LinePlaybackTrace> BeginPreviewTrace { private get; set; }
+
     private readonly LineBoundary _lineBoundary;
     private readonly LineDisplayState _lineDisplayState;
     private readonly SeekState _seekState;
@@ -74,7 +77,10 @@ public sealed class LinePresentationFlow
         // 줄에 들어선다 — 앞 줄의 서두르기와 보이스가 끝나고, 글의 표지와 쌓인 <<at>>이 이 줄의 앵커가 된다.
         // 여기서부터 이 줄이 제 연출을 모두 실행한다: 앞 앵커 → start → 글 표지 → end(docs/PLAN_line-anchor.md §4).
         _stepHead.Enter();
-        _inlineCommands.Begin(ctx.Line, ctx.Token.HurryUpToken);
+        LinePlaybackTrace trace = seekArrived && _seekState.TargetPlaysPrelude
+            ? BeginPreviewTrace?.Invoke(meta.lineId)
+            : null;
+        _inlineCommands.Begin(ctx.Line, ctx.Token.HurryUpToken, trace);
 
         // 앞 앵커 — 대사창이 열리기 전. 시크가 지나가는 줄과 시크로 닿은 줄은 기다리지 않고 끝값으로 놓는다(A11).
         // 시크가 살아 있는 동안이라야 명령이 압축된다 — 시크를 끝내기 전에 한다.
@@ -155,6 +161,8 @@ public sealed class LinePresentationFlow
             _typewriter.PrepareForContent(ctx.Text);
             SetPhase(ctx, LinePresentationPhase.TypewriterReady);
 
+            trace?.TypingStarted(_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier, _boxPresentation.KeepsCharacterName);
+
             // Phase: TypewriterCompleted
             try
             {
@@ -162,7 +170,7 @@ public sealed class LinePresentationFlow
                     .RunTypewriter(
                         ctx.Token.HurryUpToken,
                         ctx.Token.NextContentToken,
-                        _lineHurrySpeed.Enter)
+                        _lineHurrySpeed.Enter, trace)
                     .SuppressCancellationThrow();
             }
             finally
@@ -170,6 +178,7 @@ public sealed class LinePresentationFlow
                 _lineHurrySpeed.Exit();
             }
 
+            trace?.TypingEnded();
             SetPhase(ctx, LinePresentationPhase.TypewriterCompleted);
 
             if (!ctx.Run.IsValid) {
@@ -194,6 +203,7 @@ public sealed class LinePresentationFlow
 
         SetPhase(ctx, LinePresentationPhase.DisplayCommitted);
 
+        trace?.Displayed(ctx.Run.VisualToken, ctx.Token.HurryUpToken);
         LineDisplayed?.Invoke();
 
         // Phase: WaitingForAdvance -> Completed

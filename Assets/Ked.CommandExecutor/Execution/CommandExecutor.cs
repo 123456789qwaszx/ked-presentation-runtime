@@ -27,7 +27,8 @@ public class CommandExecutor : MonoBehaviour
         _factory = factory;
     }
     
-    public void PlaySpecs(IReadOnlyList<CommandSpecBase> specs, CommandRunScope scope)
+    public void PlaySpecs(IReadOnlyList<CommandSpecBase> specs, CommandRunScope scope,
+        ICommandBatchObserver observer = null)
     {
         // 세션(scope)이 없을 때 스텝이 오는 것은 호출 순서의 잘못이다 — 막는 척하지 않고 드러낸다.
         if (scope == null)
@@ -50,18 +51,19 @@ public class CommandExecutor : MonoBehaviour
         _stepRoutines.Clear();
         _activeStepRuns = 0;
 
-        StartStepRun(commands, runId, stepId);
+        StartStepRun(commands, runId, stepId, observer);
     }
 
     // 지금 스텝에 덧붙여 실행한다 — 스텝 경계를 치지 않는다(앞 실행의 배경 커맨드를 마무리하지 않는다).
     // 덧붙은 커맨드의 배경 수명은 같은 스텝에 묶여 다음 스텝 경계에서 같이 정리된다.
     // 진행 표시(CommandIsPlaying)와 토큰은 이 스텝의 실행이 모두 끝날 때 내린다.
     // 이 세션에 열린 스텝이 없으면 새 스텝을 연다.
-    public void PlaySpecsInStep(IReadOnlyList<CommandSpecBase> specs, CommandRunScope scope)
+    public void PlaySpecsInStep(IReadOnlyList<CommandSpecBase> specs, CommandRunScope scope,
+        ICommandBatchObserver observer = null)
     {
         if (scope == null || !ReferenceEquals(scope, _activeScope) || scope.IsCancelled)
         {
-            PlaySpecs(specs, scope);
+            PlaySpecs(specs, scope, observer);
             return;
         }
 
@@ -73,14 +75,15 @@ public class CommandExecutor : MonoBehaviour
 
         _activeScope.Token = _cts.Token;
 
-        StartStepRun(commands, _runId, _stepId);
+        StartStepRun(commands, _runId, _stepId, observer);
     }
 
-    private void StartStepRun(List<ISequenceCommand> commands, int runId, int stepId)
+    private void StartStepRun(List<ISequenceCommand> commands, int runId, int stepId,
+        ICommandBatchObserver observer)
     {
         _activeStepRuns++;
 
-        Coroutine routine = StartCoroutine(RunNode(commands, _activeScope, runId, stepId));
+        Coroutine routine = StartCoroutine(RunNode(commands, _activeScope, runId, stepId, observer));
 
         // 한 프레임 안에 끝난 실행은 null이거나 이미 끝난 코루틴이다 — 멈출 것이 없다.
         if (routine != null)
@@ -93,10 +96,8 @@ public class CommandExecutor : MonoBehaviour
 
         for (int i = 0; i < specs.Count; i++)
         {
-            if (!_factory.TryCreate(specs[i], out ISequenceCommand command))
-                continue;
-
-            list.Add(command);
+            // 만들지 못한 자리는 비워 둔다. 뒤 명령의 스펙 번호가 당겨지지 않는다.
+            list.Add(_factory.TryCreate(specs[i], out ISequenceCommand command) ? command : null);
         }
 
         return list;
@@ -106,7 +107,8 @@ public class CommandExecutor : MonoBehaviour
         List<ISequenceCommand> commands,
         CommandRunScope scope,
         int runId,
-        int stepId)
+        int stepId,
+        ICommandBatchObserver observer)
     {
         scope.SetCommandIsPlaying(true);
 
@@ -115,7 +117,8 @@ public class CommandExecutor : MonoBehaviour
             yield return _sequencePlayer.PlayCommands(
                 commands,
                 scope,
-                isValid: () => runId == _runId);
+                isValid: () => runId == _runId,
+                observer: observer);
         }
         finally
         {
@@ -129,6 +132,13 @@ public class CommandExecutor : MonoBehaviour
                 scope.Token = CancellationToken.None;
                 scope.SetCommandIsPlaying(false);
             }
+        }
+
+        // 정지로 폐기한 실행은 완료로 알리지 않는다. 배경 연출의 수명은 묶음보다 길 수 있다.
+        if (observer != null && runId == _runId && stepId == _stepId && !scope.IsCancelled)
+        {
+            try { observer.OnBatchFinished(); }
+            catch (System.Exception error) { Debug.LogException(error); }
         }
     }
 

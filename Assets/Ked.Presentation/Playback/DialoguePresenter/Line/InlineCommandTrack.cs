@@ -34,6 +34,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     private readonly ICommandRunScopeProvider _scopeProvider;
     private readonly PlaybackRuntimeState _playbackState;
     private readonly PlaybackClock _clock;
+    private LinePlaybackTrace _trace;
 
     // 현재 줄의 앵커 — 열리는 차례: Pre → Start → 글 표지 → End
     private IReadOnlyList<LineAnchor> _anchors = new List<LineAnchor>();
@@ -81,8 +82,10 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     /// 새 줄의 앵커와 진행 상태를 설정한다.
     /// 이전 줄에서 진행 중이던 비동기 작업은 세대 번호가 바뀌어 무효화된다.
     /// </summary>
-    public void Begin(EpisodeLine line, CancellationToken hurryToken)
+    public void Begin(EpisodeLine line, CancellationToken hurryToken, LinePlaybackTrace trace = null)
     {
+        _trace?.Cancel();
+        _trace = trace;
         _lineSerial++;
         _hurryToken = hurryToken;
 
@@ -216,12 +219,16 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     /// </summary>
     private void OpenAnchor(LineAnchor anchor)
     {
-        foreach (AtCommand at in anchor.Commands)
+        LinePlaybackTrace.Batch observed = _trace?.Open(anchor);
+        for (int i = 0; i < anchor.Commands.Count; i++)
         {
+            AtCommand at = anchor.Commands[i];
+            int before = _batch.Count;
             _bridge.TryParseInline(at.Command, at.ToString(), _batch);
+            observed?.Bind(at.Command.Name, i, _batch.Count - before);
         }
 
-        PlayCommandBatch();
+        PlayCommandBatch(observed);
 
         _openedAt = _clock.Now;
         _gap = anchor.Gap;
@@ -230,12 +237,12 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     /// <summary>
     /// 모아 둔 명령을 현재 스텝에 전달한다.
     /// </summary>
-    private void PlayCommandBatch()
+    private void PlayCommandBatch(ICommandBatchObserver observer)
     {
         if (_batch.Count == 0)
             return;
 
-        _playbackDriver.PlayInStep(_batch);
+        _playbackDriver.PlayInStep(_batch, observer);
         _batch.Clear();
     }
 

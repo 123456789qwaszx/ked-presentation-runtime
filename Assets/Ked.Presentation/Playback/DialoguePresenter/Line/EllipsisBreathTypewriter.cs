@@ -77,7 +77,8 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     public async Awaitable RunTypewriter(
         CancellationToken hurryToken,
         CancellationToken hardCancelToken,
-        Action onHurryStarted)
+        Action onHurryStarted,
+        LinePlaybackTrace trace = null)
     {
         if (_typewriterText == null)
             return;
@@ -186,6 +187,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         return;
 
                     _typewriterText.maxVisibleCharacters = visibleCount + 1;
+                    trace?.Reveal(visibleCount + 1);
                 }
 
                 prevVisibleCount = targetVisibleCount;
@@ -240,7 +242,9 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         {
             Debug.LogException(ex);
 
-            if (_typewriterText != null)
+            // 예외로 글을 한꺼번에 보인 실행은 정상적인 시간표로 내보내지 않는다.
+            trace?.Cancel();
+            if (myRunId == _runId && _typewriterText != null)
             {
                 _typewriterText.maxVisibleCharacters = int.MaxValue;
                 InvokeHandlers(h => h.OnLineDisplayComplete());

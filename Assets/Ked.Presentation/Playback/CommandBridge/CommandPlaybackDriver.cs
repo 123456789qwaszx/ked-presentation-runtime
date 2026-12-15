@@ -32,12 +32,12 @@ public sealed class CommandPlaybackDriver
     public bool UnitHasWaits => _unitHasWaits;
 
     // 앵커 하나의 명령을 실행한다. 이 줄의 첫 묶음이면 실행기의 스텝을 열고, 그 뒤의 묶음은 덧붙는다.
-    public void PlayInStep(IReadOnlyList<CommandSpecBase> specs)
+    public void PlayInStep(IReadOnlyList<CommandSpecBase> specs, ICommandBatchObserver observer = null)
     {
-        Play(new List<CommandSpecBase>(specs));
+        Play(new List<CommandSpecBase>(specs), observer);
     }
 
-    private void Play(List<CommandSpecBase> specs)
+    private void Play(List<CommandSpecBase> specs, ICommandBatchObserver observer)
     {
         for (int i = 0; i < specs.Count && !_unitHasWaits; i++)
             _unitHasWaits = specs[i] != null && specs[i].wait;
@@ -47,11 +47,11 @@ public sealed class CommandPlaybackDriver
         if (_unitOpened)
         {
             // 스텝 경계를 치지 않는다 — 앞 묶음의 아직 도는 전환을 마무리하지 않는다.
-            _executor.PlaySpecsInStep(specs, scope);
+            _executor.PlaySpecsInStep(specs, scope, observer);
             return;
         }
 
         _unitOpened = true;
-        _executor.PlaySpecs(specs, scope);
+        _executor.PlaySpecs(specs, scope, observer);
     }
 }

@@ -15,13 +15,24 @@ public sealed class SequencePlayer
     }
 
     public IEnumerator PlayCommands(
-        IReadOnlyList<ISequenceCommand> commands, CommandRunScope scope, Func<bool> isValid)
+        IReadOnlyList<ISequenceCommand> commands, CommandRunScope scope, Func<bool> isValid,
+        ICommandBatchObserver observer = null)
     {
         int total = commands.Count;
 
         for (int i = 0; i < total; i++)
         {
             ISequenceCommand command = commands[i];
+            if (command == null)
+                continue;
+
+            // 앞의 전경 명령이 끝난 뒤, 이 명령에 실제로 진입하는 시각이다.
+            if (observer != null && isValid() && !scope.IsCancelled)
+            {
+                try { observer.OnCommandStarting(i, scope.ShouldCompressCommandExecution); }
+                catch (Exception error) { Debug.LogException(error); }
+            }
+
             IEnumerator routine = command.Execute(scope);
 
             // 첫 진입(압축이면 OnSkip까지)이 던져도 그 커맨드만 빠지고 나머지는 돈다 —

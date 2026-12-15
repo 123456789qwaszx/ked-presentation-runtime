@@ -9,7 +9,7 @@ using UnityEngine;
 // 요청 — 바깥(툴 · 런처)이 플레이어에게 "이 줄로 가라"고 말하는 길(docs/PLAN_player.md §5.1 · §5.3).
 //
 //   켤 때      명령줄의 --line <줄 ID> · --story <이야기>            → FollowStartRequest(Start에서 한 번)
-//              명령줄의 --preview-line <줄 ID>    저장하지 않는 줄 미리 보기
+//              명령줄의 --preview-line <줄 ID> [--trace-line]    줄 미리 보기. --trace-line이면 실행 시각도 남긴다.
 //              명령줄의 --stand <인물[:옷[:표정]]> [--background <배경>] [--beside <인물[:옷[:표정]]>]
 //   켜진 뒤    요청 파일 <프로젝트>/player-request.json              → TryFollowRequestFile(살피기가 0.5초마다)
 //                { "line": "line:g020_evl1" }   그 줄로 간다
@@ -37,6 +37,8 @@ public partial class SampleBootstrap
 
     private const string LineArgument = "--line";
     private const string PreviewLineArgument = "--preview-line";
+    private const string TraceLineArgument = "--trace-line";
+    private string _tracedPreviewLineId;
     private const string StoryArgument = "--story";
     private const string StandArgument = "--stand";
     private const string BackgroundArgument = "--background";
@@ -52,6 +54,12 @@ public partial class SampleBootstrap
         // 값이 없는 --preview-line도 먼저 잡는다. 다른 옵션을 따라 새 회차를 시작하면 안 된다.
         string[] args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, PreviewLineArgument);
+        bool trace = Array.IndexOf(args, TraceLineArgument) >= 0;
+        if (trace && index < 0)
+        {
+            Debug.LogError($"{RequestTag} {TraceLineArgument}는 {PreviewLineArgument}와 함께 지정한다.");
+            return;
+        }
         if (index >= 0)
         {
             string preview = index + 1 < args.Length ? args[index + 1].Trim() : "";
@@ -61,7 +69,7 @@ public partial class SampleBootstrap
                     || arg == BackgroundArgument || arg == BesideArgument))
                 Debug.LogError($"{RequestTag} {PreviewLineArgument}는 줄 ID 하나를 지정하고 다른 재생 요청과 함께 쓰지 않는다.");
             else
-                GoToLine(preview, "명령줄", previewLine: true);
+                GoToLine(preview, "명령줄", previewLine: true, trace: trace);
             return;
         }
 
@@ -133,7 +141,7 @@ public partial class SampleBootstrap
         }
 
         if (request.PreviewLine != null)
-            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true);
+            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace);
 
         if (request.Stand != null)
             return FollowStand(request.Stand, RequestFileName);
@@ -155,7 +163,33 @@ public partial class SampleBootstrap
         return false;
     }
 
-    private bool GoToLine(string lineId, string from, bool previewLine = false)
+    private LinePlaybackTrace BeginPreviewTrace(string lineId)
+    {
+        if (_tracedPreviewLineId == null || lineId != _tracedPreviewLineId || !ReadsProjectFolder
+            || !_progressionLauncher.IsLinePreview || !_rollbackHistory.GetCurrentPoint(out RollbackPoint point)
+            || point.lineId != lineId)
+            return null;
+
+        return new LinePlaybackTrace(_playbackClock, lineId, point.occurrence, WritePreviewTrace);
+    }
+
+    private void WritePreviewTrace(LinePlaybackTrace.Report report)
+    {
+        try
+        {
+            PlayerTraceFile.Write(Path.GetDirectoryName(_gameFolder), report);
+            long readyUs = report.events[report.events.Count - 1].atUs;
+            Debug.Log($"{RequestTag} '{report.lineId}'의 줄 준비까지 {readyUs / 1000000d:F3}초. " +
+                $"실행 기록 {PlayerTraceFile.Name} ({report.traceId})");
+        }
+        catch (Exception error)
+        {
+            // 진단 파일을 쓸 수 없어도 줄 표시와 다음 입력은 계속 처리한다.
+            Debug.LogWarning($"{RequestTag} {PlayerTraceFile.Name}을 쓰지 못했다. ({error.Message})");
+        }
+    }
+
+    private bool GoToLine(string lineId, string from, bool previewLine = false, bool trace = false)
     {
         // 줄 ID는 .yarn의 #line: 값 그대로다("line:"까지). "line:"을 빼고 준 것도 받는다.
         if (!_scripts.TryFindLine(lineId, out _) && _scripts.TryFindLine("line:" + lineId, out _))
@@ -188,6 +222,7 @@ public partial class SampleBootstrap
             $"{RequestTag} {from} — 줄 '{lineId}'로 간다 {(previewLine ? "[미리 보기]" : "[새 회차]")} " +
             $"(챕터 {place.Chapter.ChapterId} · 장면의 루트 {place.SceneRootEpisodeId} · 간선 {place.Path.Count}개).");
 
+        _tracedPreviewLineId = previewLine && trace ? lineId : null;
         _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes, previewLine);
         return true;
     }

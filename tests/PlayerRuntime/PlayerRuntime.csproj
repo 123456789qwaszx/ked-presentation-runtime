@@ -21,7 +21,10 @@
           CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
-    <Compile Include="../../Assets/Ked.CommandExecutor/Tween/CommandTween*.cs" />
+    <Compile Include="../../Assets/Ked.CommandExecutor/**/*.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
+    <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/ISeekStateQuery.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/SeekState.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/*.cs" />

@@ -444,6 +444,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 툴의 시간표는 글자 사이 무작위 편차를 넣지 않는다. 일반 회차의 Inspector 값은 유지한다.
         ellipsisBreathTypewriter.SuppressJitter = () => _progressionLauncher.IsLinePreview;
+        _linePresentationFlow.BeginPreviewTrace = BeginPreviewTrace;
 
         // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);

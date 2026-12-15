@@ -25,6 +25,57 @@
 - 미리 보기에서 진행 파일을 다시 읽어 보던 줄을 열 때도 저장 금지를 유지한다. 다른 일반 회차를 열면 일반 저장 정책과 글자 편차를 다시 쓴다.
 - 줄 미리 보기는 도착 후 계속 재생하고 소리도 난다. 임의 시각에 멈추기, 드래그 연동, 양방향 응답은 다음 단계다. 현재의 요청 파일 감시는 약 0.5초 간격이다.
 
+## 한 줄의 실제 실행 시각을 확인하는 법
+
+```powershell
+.\KedPlayer.exe --project ".\sample-project" --preview-line line:db01_023 --trace-line
+```
+
+이미 켜진 Player에는 프로젝트 뿌리의 `player-request.json`으로 요청한다.
+
+```json
+{ "previewLine": "line:db01_023", "trace": true }
+```
+
+`--trace-line`은 `--preview-line`과 함께 사용한다. 파일 요청의 `trace`도 `previewLine`에만 허용한다. 기록을 켜지 않으면 기존 미리 보기처럼 재생한다.
+
+목표 줄의 표시와 전경 대기가 모두 끝나면 프로젝트 뿌리에 **`player-trace.json`**이 생긴다. 다음처럼 PowerShell에서 시각 순서대로 읽을 수 있다.
+
+```powershell
+$trace = Get-Content -Raw -Encoding UTF8 .\sample-project\player-trace.json | ConvertFrom-Json
+$trace.events | Format-Table @{Label="초"; Expression={$_.atUs / 1000000}}, kind, anchor, command, commandIndex, specIndex, visible
+```
+
+- 해당 줄에 도착하기 전의 압축 재생은 기록에서 제외한다. 같은 줄을 T로 다시 틀면 새로운 기록을 만든다. 일반 재생과 이후에 넘어간 다른 줄은 기록하지 않는다.
+- 실행 중에는 메모리에서만 모은다. 완료한 한 줄을 임시 파일에 쓴 뒤 교체한다. 중단하거나 쓰기에 실패하면 이전 파일이 남을 수 있다. `player.log`에 남은 `traceId`와 파일의 값이 같은지 확인한다.
+- `version`은 기록 형식의 판(1), `lineId`와 `occurrence`는 줄 ID와 장면 안에서 같은 줄이 등장한 순번(1부터)이다. 대사 원문과 명령 인자는 기록하지 않는다.
+- `events`의 `atUs`는 첫 앞 앵커부터 지난 **재생 시간**을 정수 마이크로초로 나타낸 값이다. 앞 앵커가 없으면 `start`가 0이다. 실제 측정 해상도는 Player가 시계를 갱신하는 프레임에 따른다. 같은 시각은 배열 순서로 읽는다.
+
+| 이벤트 | 관측 지점 | 확인할 값 |
+|---|---|---|
+| `anchor` | 앵커를 열고 커맨드를 해석하기 직전 | `anchor`와 `anchorKind` |
+| `command` | 전경 대기를 마친 실행기가 각각의 명령에 진입하는 순간 | `command`, 앵커 내 명령 순번 `commandIndex`, 해당 명령에서 나온 스펙 순번 `specIndex`. 두 값 모두 0부터 센다 |
+| `noSpec` | 해석 결과 스펙이 하나도 생기지 않음 | `player.log`에서 인자와 대상 경고를 확인한다 |
+| `typingStart` / `typingEnd` | 타자기 진입과 반환 | 타자기를 쓰지 않는 표면에서는 생략한다 |
+| `reveal` | 앵커 대기 후 TMP의 표시 글자 수를 변경한 직후 | `visible`은 TMP 기준 누적 개수다. `includesSpeaker`가 참이면 화자 이름도 센다. 실제 화면 출력 시점은 GPU와 디스플레이에 따라 달라진다 |
+| `displayed` | 줄 표시를 확정한 순간 | 마지막 앵커의 간격을 포함한다 |
+| `ready` | 표시가 끝났고 이 줄의 전경 대기도 모두 끝난 순간 | 배경 트윈 종료, 입력 쿨다운, 자동 넘김의 추가 대기는 포함하지 않는다 |
+
+### 시간표와 대조할 때
+
+예를 들어 `end`에 `pause`와 `face`가 차례로 있다면 `displayed` 뒤에도 `face`의 진입이 남을 수 있다. 아래는 0.125초씩 진행하는 테스트에서 얻은 일부 기록이다. Unity 기기 실측값은 별도로 확인한다.
+
+| 초 | 이벤트 | 의미 |
+|---:|---|---|
+| 0.125 | `reveal` | 첫 글자 |
+| 0.250 | `anchor a` → `command face` → `reveal` | 표정 명령에 진입한 다음 둘째 글자를 보인다 |
+| 0.375 | `typingEnd` → `anchor end` → `command pause` → `displayed` | 표시를 확정하고 전경을 기다린다 |
+| 0.500 | `command face` → `ready` | 전경 뒤의 명령에 진입하고 줄이 준비된다 |
+
+Story Tools의 `LineTimetable.Steps.Open`, `Commands.Start`, `Reveals`, `Ready`를 각각 `anchor`, `command`, `reveal`, `ready`와 맞댄다. 한 명령에서 여러 스펙이 나올 때는 첫 진입을 명령 시작으로 보고 나머지는 세부 기록으로 둔다. 말줄임표처럼 동시에 공개되는 글자들은 같은 시각에 기록된 마지막 `visible`을 비교한다.
+
+기준 속도 비교에는 `initialRate`, `unitsPerSecond`, `speedMultiplier`가 같은 실행을 사용하고 중간에 배속을 바꾸지 않는다. `hurried`, `compressed`, `noSpec`, 양수인 `unstartedSpecs`가 있으면 해당 실행을 먼저 점검한다. `unstartedSpecs`는 팩토리가 거절한 경우처럼 스펙이 생겼으나 진입하지 못한 개수다. 명령 진입 기록은 효과의 성공이나 종료까지 보증하지 않는다.
+
 ## 릴리스 전 점검 결과
 
 | 관찰한 문제 | 반영한 조치 | 검사 위치 |
@@ -45,7 +96,7 @@
 
 - 한 줄의 0초는 첫 앞 앵커가 열리는 시각이다. 앞 앵커가 없으면 `start`가 0초다. 앞 장면과 앞 줄을 재구성하는 시간은 포함하지 않는다.
 - Story Tools의 `LineTimetable`은 기준 속도의 시간표다. `Reveals`와 앵커별 `Open`을 계산하며 글자 의존 시각은 추정치다. Player는 실제 글자 표시와 최소 간격을 기다린다. 무작위 편차를 꺼도 프레임 대기, 글꼴 처리, 프로젝트별 글자 속도로 차이가 날 수 있다.
-- 먼저 Player에서 앵커 개방, 명령 시작, 표시한 글자 수, 넘김 가능 시각을 기록한다. 툴 계산과 비교할 때 프로젝트의 속도·문장 부호·모션 길이·언어를 함께 고정한다. 실제 Player가 확정한 시각을 툴에 돌려줘 추정값과 구분한다.
+- Player의 실행 기록을 기준으로 실제 시각과 시간표의 추정 시각 사이의 차이를 측정한다. 툴 계산과 비교할 때 프로젝트의 속도·문장 부호·모션 길이·언어를 함께 고정한다. 실제 Player가 확정한 시각을 툴에 돌려줘 추정값과 구분한다.
 - `LineTimeline.End`는 보이는 막대에 따라 달라진다. 필터를 바꿔도 요청 시각이 바뀌지 않도록 **줄 기준 절대 시간**을 보낸다. 눈금은 현행 30fps에서 반올림하며 전송은 정수 마이크로초로 제안한다. 넘김 가능 시각과 마지막 연출 종료 시각을 따로 둔다. 길이를 모르는 클립은 명시한다.
 
 ### 2. Player만으로 특정 시각을 재현한다
