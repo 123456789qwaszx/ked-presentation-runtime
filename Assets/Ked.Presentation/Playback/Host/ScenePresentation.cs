@@ -107,12 +107,13 @@ public sealed class ScenePresentation : IPlaybackStage
     
     // 표적 줄까지 시크한다. 로드 시크는 백로그를 다시 적는다(LineRecordPolicy).
     // 루트부터의 재생은 줄 좌표만으로 결정된다.
-    void IPlaybackStage.BeginResume(LineTarget target)
+    void IPlaybackStage.BeginResume(LineTarget target, bool playPrelude)
     {
         _seekState.Begin(new SeekTarget(
             SeekKind.Load,
             target.LineId,
-            target.Occurrence));
+            target.Occurrence,
+            playsTargetPrelude: playPrelude));
     }
 
     bool IPlaybackStage.IsSeeking => _seekState.IsSeeking;

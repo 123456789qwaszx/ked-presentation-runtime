@@ -10,7 +10,7 @@
 ## 정한 것
 
 1. **빠르게 재생(S)과 따로 둔다.** 그쪽은 글을 빨리 내고 연출을 바로 넘기는 장치이고, 이쪽은 모든 것을 같은 비율로 늘이는 장치다. 함께 켜지지 않는다 — 한쪽을 켜면 다른 쪽이 꺼진다.
-2. **시계는 `PlaybackClock`(Stage) 하나다.** 배율을 바꾸는 곳은 `PlaybackFeatureController` 한 군데. 트윈은 `DOTween.unscaledTimeScale`로 맞춘다. 유니티의 `Time.timeScale`은 쓰지 않는다. 읽는 곳 없던 `PlaybackRuntimeState.TimeScale`은 걷었다.
+2. **시계는 `PlaybackClock`(Stage) 하나다.** 배율을 바꾸는 곳은 `PlaybackFeatureController` 한 군데. 호스트가 `Update`에서 `AdvanceFrame(Time.unscaledDeltaTime, Time.maximumDeltaTime)`을 한 번 부른다. 배율은 다음 프레임부터 적용한다. 직접 런타임을 조립하는 호스트도 이 호출이 필요하다.
 3. **소리의 빠르기는 건드리지 않는다**(음높이가 함께 내려간다). BGM · 목소리의 페이드 길이만 시계를 따른다.
 4. **키는 D**(`AdvanceInputBindings.slowToggle`) — 누를 때마다 보통 → 0.5 → 0.25 → 보통(`PlaybackSettings.slowRateChoices`). 되감기 · 지금 줄 다시 재생 · 작가 자산을 다시 읽은 뒤의 다시 재생은 배율을 지킨다. 에피소드 건너뛰기는 보통으로 돌린다. 저장하지 않는다. 화면의 버튼은 시계를 확인한 뒤에 따로 정한다.
 
@@ -18,23 +18,16 @@
 
 ## 재생의 시간이 닿는 곳
 
-| 시계 | 무엇 | 어디 | 단계 |
-|---|---|---|---|
-| DOTween(`SetUpdate(true)`) | 자리 · 크기 · 회전 · 페이드 · 뒤집기 · depth | `ClaimTweenCommandBase`와 그것을 잇는 커맨드 | 1 |
-| | 모션 · 표정 넘김 · 기다림(`pause`) | `MotionCommandCharR` · `SetEmotionPortraitWipeCommandCharR` · `WaitCommand` | 1 |
-| | 카메라 · 블러 · 초점 · 덮개 · 비네트 · 노이즈 세기 | `IntentTransition` | 1 |
-| | 섬광 · 카메라 흔들림 · 컷인 · 마스크 | `ScreenFlashEffectController` · `CameraShakePlayer` · `StageCutInSlot` · `StageMaskSlot` | 1 |
-| `Time.unscaled…` | 줄 안의 간격(`<<gap>>`) | `InlineCommandTrack` | 2 |
-| | `#auto=길이`의 머무름 | `LineDisplayState` | 2 |
-| | BGM · 목소리의 페이드 | `BgmPlayer` · `VoicePlayer` | 3 |
-| `Time.time` · `deltaTime` | 타자기의 글자 사이 기다림 | `EllipsisBreathTypewriter` | 2 |
-| | 이모지 | 조립 루트 → `EmojiPlaybackSystem.Tick` | 2 |
-| | 대사창 페이드(0.25 · 0.1초) | 예제 `KedDialogueBoxView` → Yarn `Effects.FadeAlphaAsync` | 잇지 않는다 — 거슬리면 그때 |
-| | 노이즈가 흐르는 빠르기 | `SG_UIScreenNoise`의 Time 노드 | 잇지 않는다 |
+`PlaybackClock`은 0초에서 시작한다. `DeltaTime`은 프레임 경과 시간에 상한과 배율을 한 번씩 적용한 값이다. `Now`는 그 값을 누적한다. 긴 프레임을 만났을 때 글자와 트윈이 서로 다른 시간을 건너뛰는 문제를 막는다.
 
-- 프로젝트의 DOTween은 전부 무대 연출이다 — UI(`Samples/UI` · `UIPresentationFlow`)는 DOTween을 쓰지 않는다.
-- 스텝 끝의 서두르기는 트윈마다 배율을 곱한다(30 · 20 · 1.5배). 전체 배율과 곱해져 함께 느려진다 — 그대로 둔다.
-- 시크(되감기 · 다시 재생이 표적 줄까지 가는 길)와 빨리 넘기기는 시간을 줄이지 않고 커맨드를 끝 상태로 바로 보낸다(`CommandBase.Execute` — 압축). 배율과 무관하다.
+| 기준 | 대상 |
+|---|---|
+| `Now` | `InlineCommandTrack`의 앵커 간격, `LineDisplayState`의 줄 머무름, `EllipsisBreathTypewriter`의 글자 사이 대기 |
+| `DeltaTime` | `CommandTweens.Tick`의 무대 연출, `EmojiPlaybackSystem.Tick`, BGM과 목소리의 페이드 |
+| 별도 시간 | 입력 제한, UI, 저장, 실제 음원 재생, 셰이더의 시간 |
+
+스텝 종료 시 개별 트윈의 가속은 유지한다. 시크로 지나가는 줄은 커맨드를 끝 상태로 바로 보낸다.
+줄 안에서 임의 시각으로 이동하려면 [줄 미리 보기와 시간 시크](PLAN_playback-preview.md)의 별도 단계가 필요하다.
 
 ## 단계
 

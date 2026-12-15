@@ -33,7 +33,8 @@ public sealed class PlaybackUnit
     private Task _stopTask = Task.CompletedTask;
     private bool _stopIssued;
 
-    private LineTarget _pendingResume;
+    // 앞 앵커를 보여 줄지는 이번 실행의 정책이다. 저장되는 LineTarget에는 싣지 않는다.
+    private (LineTarget Target, bool PlayPrelude) _pendingResume;
 
     internal PlaybackUnit(
         IPlaybackStage stage,
@@ -64,7 +65,8 @@ public sealed class PlaybackUnit
     public void AbandonSeek() => _stage.AbandonSeek();
 
     /// <summary>다음에 열리는 단위가 이 재개 지점까지 시크한다. null이면 예약을 지운다.</summary>
-    internal void StageResume(LineTarget resume) => _pendingResume = resume;
+    internal void StageResume(LineTarget resume, bool playPrelude = false)
+        => _pendingResume = (resume, playPrelude);
 
     /// <summary>새 단위를 연다. 이전 단위가 남긴 무대를 먼저 정리한다.</summary>
     public async Task OpenAsync(CancellationToken cancellationToken = default)
@@ -80,11 +82,11 @@ public sealed class PlaybackUnit
         _stage.BeginScene();
         _backlog.MarkSceneBoundary();
 
-        LineTarget resume = _pendingResume;
-        _pendingResume = null;
+        var (resume, playPrelude) = _pendingResume;
+        _pendingResume = default;
 
         if (resume != null)
-            _stage.BeginResume(resume);
+            _stage.BeginResume(resume, playPrelude);
     }
 
     /// <summary>이 단위에서 노드 하나를 재생한다. 정지되면 끝난다.</summary>

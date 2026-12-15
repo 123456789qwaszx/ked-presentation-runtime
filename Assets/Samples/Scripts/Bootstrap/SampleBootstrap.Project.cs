@@ -659,12 +659,12 @@ public partial class SampleBootstrap
         }
 
         // 세워 보기는 진행 JSON과 상관없는 장면이다 — 그대로 세워 둔다(세워 보기의 줄은 새 진행에 없다).
-        if (_progressionLauncher.IsPreview)
+        if (_progressionLauncher.IsStandPreview)
             return;
 
         int shown = _rollbackHistory.Points.Count;
 
-        if (shown > 0 && GoToLine(_rollbackHistory.Points[shown - 1].lineId, "진행을 다시 읽음"))
+        if (shown > 0 && GoToLine(_rollbackHistory.Points[shown - 1].lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview))
             return;
 
         _kedUI.Flow.ExitToTitle();

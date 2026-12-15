@@ -8,7 +8,7 @@ using Ked.Progression.Save;
 // 연출 기억(줄 위치 · 백로그)은 이 자리에서 같은 시점의 문자열로 꺼내 싣고,
 // SaveCoordinator는 그 문자열이 무엇인지 모른 채 저장 정책만 수행한다.
 // 이 브리지도 문자열의 생김새를 모른다 — PlaybackMemory가 꺼내 준 것을 나를 뿐이다.
-// 미리 보기 회차(세워 보기 — ProgressionLauncher.IsPreview)의 장면은 싣지 않는다 — 회차 파일을 만들거나 고치지 않는다.
+// 미리 보기 회차(세워 보기 · 줄 미리 보기 — ProgressionLauncher.IsPreview)의 장면은 싣지 않는다 — 회차 파일을 만들거나 고치지 않는다.
 public sealed class ProgressionSaveBridge : IScenePersistence
 {
     private readonly SaveCoordinator _saveCoordinator;

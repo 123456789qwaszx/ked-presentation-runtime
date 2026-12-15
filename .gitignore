@@ -107,6 +107,7 @@ EquivalenceReports/
 # Maintained standalone harnesses — *.csproj 규칙보다 뒤에 와야 예외가 먹는다
 !tests/SaveLifecycle/SaveLifecycle.csproj
 !tests/ProgressionCore/ProgressionCore.csproj
+!tests/PlayerRuntime/PlayerRuntime.csproj
 tests/**/bin/
 tests/**/obj/
 

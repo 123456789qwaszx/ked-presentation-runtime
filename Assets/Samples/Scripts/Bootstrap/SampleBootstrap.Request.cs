@@ -9,9 +9,11 @@ using UnityEngine;
 // 요청 — 바깥(툴 · 런처)이 플레이어에게 "이 줄로 가라"고 말하는 길(docs/PLAN_player.md §5.1 · §5.3).
 //
 //   켤 때      명령줄의 --line <줄 ID> · --story <이야기>            → FollowStartRequest(Start에서 한 번)
+//              명령줄의 --preview-line <줄 ID>    저장하지 않는 줄 미리 보기
 //              명령줄의 --stand <인물[:옷[:표정]]> [--background <배경>] [--beside <인물[:옷[:표정]]>]
 //   켜진 뒤    요청 파일 <프로젝트>/player-request.json              → TryFollowRequestFile(살피기가 0.5초마다)
 //                { "line": "line:g020_evl1" }   그 줄로 간다
+//                { "previewLine": "line:g020_evl1" }   저장을 바꾸지 않고 앞 앵커부터 미리 본다
 //                { "story": "leafia" }          그 이야기(game/story/<이야기>)의 첫 챕터를 처음부터 튼다 — line이 없을 때만 본다
 //                { "stand": { "character": "maru", "outfit": "a", "expression": "01",
 //                             "background": "dune_day", "beside": { "character": "dain" } } }
@@ -22,11 +24,11 @@ using UnityEngine;
 //   켤 때 이미 있던 요청 파일은 따르지 않는다 — 어제의 요청으로 시작하지 않는다.
 //   결과(갔다 · 그런 줄이 없다)는 로그로 낸다 — 기록 파일(player.log)에 남고, 못 간 것은 화면의 알림에도 뜬다.
 //
-//   줄로 가는 방식: 그 줄이 든 장면을 새 회차로 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
+//   줄로 가는 방식: 그 줄이 든 장면을 열고, 장면 루트부터 빠르게 쌓아 그 줄에 선다 — 불러오기 · 되감기와 같은 길이다
 //   (LineLocator가 자리를 찾고 → KedUIFlow.GoTo → ProgressionLauncher.StartAtAsync).
-//   새 회차라서 그 프로젝트의 이어하기 저장을 덮고, 스탯은 챕터의 초기값이다.
+//   line은 새 회차로 열어 이어하기 저장을 덮는다. previewLine은 저장하지 않는다. 둘 다 챕터의 초기 스탯으로 시작한다.
 //
-//   줄로 가기는 미리 보기다 — 그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 닿는 데 필요한 조건만 맞은 것으로 치고 연다
+//   그 줄이 조건이 붙은 에피소드(분기 카드) 안이면, 닿는 데 필요한 조건만 맞은 것으로 치고 연다
 //   (LinePlace.ConditionedEpisodes → EpisodeScriptRunner.OpenConditions). 스탯은 지어내지 않는다 — 초기값 그대로다.
 //   그래서 그 줄에는 언제나 서지만, 그 뒤의 다른 조건 · 선택지의 잠김은 초기값의 스탯으로 판정된다.
 public partial class SampleBootstrap
@@ -34,6 +36,7 @@ public partial class SampleBootstrap
     private const string RequestTag = "[요청]";
 
     private const string LineArgument = "--line";
+    private const string PreviewLineArgument = "--preview-line";
     private const string StoryArgument = "--story";
     private const string StandArgument = "--stand";
     private const string BackgroundArgument = "--background";
@@ -43,9 +46,25 @@ public partial class SampleBootstrap
     // 요청 파일의 자리 — 프로젝트 폴더 바로 아래(기록 파일 곁). game/ 안이 아니다 — 그곳은 Git에 올리는 자리다.
     private string RequestFilePath() => Path.Combine(Path.GetDirectoryName(_gameFolder), RequestFileName);
 
-    // 명령줄의 --line · --story. 타이틀을 띄운 바로 뒤에 한 번 본다 — 있으면 그리로 간다.
+    // 명령줄의 재생 요청. 타이틀을 띄운 바로 뒤에 한 번 본다 — 있으면 그리로 간다.
     private void FollowStartRequest()
     {
+        // 값이 없는 --preview-line도 먼저 잡는다. 다른 옵션을 따라 새 회차를 시작하면 안 된다.
+        string[] args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, PreviewLineArgument);
+        if (index >= 0)
+        {
+            string preview = index + 1 < args.Length ? args[index + 1].Trim() : "";
+            if (preview.Length == 0 || preview.StartsWith("--", StringComparison.Ordinal)
+                || Array.LastIndexOf(args, PreviewLineArgument) != index
+                || Array.Exists(args, arg => arg == LineArgument || arg == StoryArgument || arg == StandArgument
+                    || arg == BackgroundArgument || arg == BesideArgument))
+                Debug.LogError($"{RequestTag} {PreviewLineArgument}는 줄 ID 하나를 지정하고 다른 재생 요청과 함께 쓰지 않는다.");
+            else
+                GoToLine(preview, "명령줄", previewLine: true);
+            return;
+        }
+
         string line = ReadCommandLineArgument(LineArgument);
         string story = ReadCommandLineArgument(StoryArgument);
 
@@ -89,7 +108,8 @@ public partial class SampleBootstrap
     {
         string path = RequestFilePath();
 
-        if (!HasGameFileChanged(path))
+        // 전환 중에는 파일 시각을 소비하지 않는다. 다음 살피기에서 가장 최근 요청을 읽는다.
+        if (_progressionLauncher == null || _progressionLauncher.IsTransitioning || !HasGameFileChanged(path))
             return false;
 
         string text;
@@ -112,6 +132,9 @@ public partial class SampleBootstrap
             return false;
         }
 
+        if (request.PreviewLine != null)
+            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true);
+
         if (request.Stand != null)
             return FollowStand(request.Stand, RequestFileName);
 
@@ -132,7 +155,7 @@ public partial class SampleBootstrap
         return false;
     }
 
-    private bool GoToLine(string lineId, string from)
+    private bool GoToLine(string lineId, string from, bool previewLine = false)
     {
         // 줄 ID는 .yarn의 #line: 값 그대로다("line:"까지). "line:"을 빼고 준 것도 받는다.
         if (!_scripts.TryFindLine(lineId, out _) && _scripts.TryFindLine("line:" + lineId, out _))
@@ -162,10 +185,10 @@ public partial class SampleBootstrap
         }
 
         Debug.Log(
-            $"{RequestTag} {from} — 줄 '{lineId}'로 간다 " +
+            $"{RequestTag} {from} — 줄 '{lineId}'로 간다 {(previewLine ? "[미리 보기]" : "[새 회차]")} " +
             $"(챕터 {place.Chapter.ChapterId} · 장면의 루트 {place.SceneRootEpisodeId} · 간선 {place.Path.Count}개).");
 
-        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes);
+        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes, previewLine);
         return true;
     }
 

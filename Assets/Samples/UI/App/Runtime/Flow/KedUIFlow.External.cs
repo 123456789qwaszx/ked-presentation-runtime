@@ -23,14 +23,15 @@ namespace Ked.Samples.UI
         public void UseStory(ScenarioDefinition story) => _story = story;
 
         // 줄로 가기 · 이야기 고르기(툴의 요청 · 명령줄 — SampleBootstrap.Request.cs).
-        // 열린 화면을 닫고 그 자리에서 새 회차로 연다 — 불러오기와 같은 차례다(LoadFromSlot).
+        // 열린 화면을 닫고 새 회차나 저장하지 않는 줄 미리 보기를 연다.
         // 재생 화면은 재생이 시작될 때 본체가 연다(GoToPresentationView). 인자의 뜻은 ProgressionLauncher.StartAtAsync.
         public async void GoTo(
             ChapterDefinition chapter,
             string sceneRootEpisodeId,
             IReadOnlyList<ScenePathStep> path,
             string lineId,
-            IReadOnlyCollection<string> openEpisodes = null)
+            IReadOnlyCollection<string> openEpisodes = null,
+            bool previewLine = false)
         {
             if (_launcher == null)
                 return;
@@ -40,7 +41,7 @@ namespace Ked.Samples.UI
                 StopFastForward();
                 CloseAllPanels();
 
-                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId, openEpisodes);
+                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId, openEpisodes, previewLine);
             }
             catch (Exception error)
             {

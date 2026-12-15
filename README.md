@@ -86,10 +86,11 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 
 이 프로젝트를 빌드한 실행 파일(**플레이어**)은 유니티 에셋 대신 **프로젝트 폴더**의 `game/`을 디스크에서 읽을 수 있다 —
 툴만 깐 사람도 자기가 만든 것을 본다. 계획과 약속은 [docs/PLAN_player.md](docs/PLAN_player.md)(§5), 시험용 폴더는
-[sample-project/](sample-project/README.md)다. 지금 바깥에서 읽는 것은 글(진행 JSON · 대본 · 모션 · 이모지)이고, 그림 · 소리는 아직 안에 구운 것을 쓴다.
+[sample-project/](sample-project/README.md)다. 대본과 진행은 `game/`에서, 그림과 소리는 `assets/`에서 읽는다.
 
 ```
 KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야기>]
+KedPlayer.exe --project <프로젝트 폴더> --preview-line line:db01_023
 ```
 
 | | |
@@ -97,7 +98,8 @@ KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야
 | 읽는 것 | `<프로젝트>/game/` 아래의 `*.progression.json` · `*.yarn` · `motions.json` + `*.motions.json` · `emojis.json` |
 | 다시 읽기 | 0.5초마다 다시 훑는다 — 바뀐 것을 다시 읽고 지금 줄을 다시 튼다. 새 파일 · 없어진 파일 · 바뀐 진행 JSON도 따라온다 |
 | 알림 | 오류는 화면에 뜨고(`F3`으로 닫는다), `<프로젝트>/player.log`에 정보 · 경고 · 오류가 모두 남는다 |
-| 줄로 가기 | 켤 때는 `--line` · `--story`, 켜진 뒤에는 `<프로젝트>/player-request.json`에 `{ "line": "<줄 ID>" }`를 쓴다 |
+| 줄 미리 보기 | `--preview-line` 또는 `player-request.json`의 `{ "previewLine": "line:db01_023" }`로 앞 앵커부터 재생한다. 이어하기와 슬롯을 보존한다. [지원 범위와 시크 계획](docs/PLAN_playback-preview.md) |
+| 줄로 가기 | 새 회차를 시작하고 이어하기를 바꾼다. 켤 때는 `--line` · `--story`, 켜진 뒤에는 `<프로젝트>/player-request.json`에 `{ "line": "<줄 ID>" }`를 쓴다 |
 | 켜져 있음 | 프로젝트 폴더를 읽는 동안 `<프로젝트>/player.lock`을 쥔다 — 같은 프로젝트로는 하나만 뜬다(에디터의 재생도 센다). 툴은 그 파일이 쓰기로 열리는지로 안다 |
 | 자리 | 켜질 때마다 실행 파일의 경로를 `%LOCALAPPDATA%\Ked\programs\player.txt`에 적는다 — 툴이 읽어 플레이어를 켠다 |
 

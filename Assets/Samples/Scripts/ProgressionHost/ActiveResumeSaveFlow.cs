@@ -24,7 +24,7 @@ public sealed class ActiveResumeSaveFlow
         if (!_progressionLauncher.IsRunning)
             return;
 
-        // 세워 보기는 회차가 아니다 — 이어하기 지점을 덮지 않는다.
+        // 세워 보기와 줄 미리 보기에서는 이어하기 지점을 덮지 않는다.
         if (_progressionLauncher.IsPreview)
             return;
 

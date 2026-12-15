@@ -11,7 +11,7 @@ public static class CommandTweens
     private static readonly List<CommandTween> Active = new();
     private static readonly Predicate<CommandTween> IsFinished = tween => !tween.IsActive;
 
-    private static bool _ticking;
+    private static int _iterationDepth;
 
     /// <summary>
     /// 트윈을 생성하고 등록한다.
@@ -27,11 +27,12 @@ public static class CommandTweens
     /// <summary>도는 트윈을 모두 deltaSeconds만큼 민다. 호스트의 Update가 프레임마다 한 번 부른다.</summary>
     public static void Tick(float deltaSeconds)
     {
-        // Tick 시작 시점의 트윈만 실행한다.
+        // 호스트만 시간을 전진시킨다. 콜백 중에는 같은 프레임을 다시 밀지 않는다.
+        if (_iterationDepth != 0 || deltaSeconds < 0f || float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds))
+            return;
+
         int count = Active.Count;
-        
-        // 순회 중 목록 변경을 방지하고, 종료된 트윈은 Tick 이후 정리한다.
-        _ticking = true;
+        _iterationDepth++;
 
         try
         {
@@ -62,10 +63,9 @@ public static class CommandTweens
         }
         finally
         {
-            _ticking = false;
+            _iterationDepth--;
+            RemoveFinished();
         }
-
-        Active.RemoveAll(IsFinished);
     }
 
     /// <summary>
@@ -80,15 +80,21 @@ public static class CommandTweens
         // 콜백이 새 트윈을 만들 수 있으므로 기존 트윈만 처리한다.
         int count = Active.Count;
 
-        for (int i = 0; i < count; i++)
+        _iterationDepth++;
+        try
         {
-            CommandTween tween = Active[i];
-
-            if (tween.IsActive && ReferenceEquals(tween.Target, target))
-                tween.Complete();
+            for (int i = 0; i < count; i++)
+            {
+                CommandTween tween = Active[i];
+                if (tween.IsActive && ReferenceEquals(tween.Target, target))
+                    tween.Complete();
+            }
         }
-
-        RemoveFinished();
+        finally
+        {
+            _iterationDepth--;
+            RemoveFinished();
+        }
     }
 
     /// <summary>대상의 모든 트윈을 현재 상태에서 중단한다.</summary>
@@ -117,8 +123,8 @@ public static class CommandTweens
 
     private static void RemoveFinished()
     {
-        // Tick 순회 중에는 목록을 변경하지 않는다.
-        if (!_ticking)
+        // Tick과 Complete의 콜백은 다시 Complete나 Stop을 부를 수 있다. 가장 바깥 순회가 끝나야 지운다.
+        if (_iterationDepth == 0)
             Active.RemoveAll(IsFinished);
     }
 
@@ -129,6 +135,6 @@ public static class CommandTweens
     private static void ClearOnPlay()
     {
         Active.Clear();
-        _ticking = false;
+        _iterationDepth = 0;
     }
 }

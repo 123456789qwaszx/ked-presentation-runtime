@@ -28,7 +28,7 @@ public readonly struct SeekTarget
     // 장면 내 등장 순번(1부터). RollbackPoint.occurrence와 같은 좌표계.
     public readonly int Occurrence;
 
-    // 닿은 줄의 앞 앵커를 제 속도로 다시 돌리는가 — 지금 줄 다시 재생(T)만 켠다.
+    // 닿은 줄의 앞 앵커를 제 속도로 다시 돌리는가 — 지금 줄 다시 재생(T)과 줄 미리 보기에서 켠다.
     // 끄면 앞 앵커는 끝값으로 놓인다(되감기 · 불러오기 — docs/PLAN_line-anchor.md A11).
     public readonly bool PlaysTargetPrelude;
 

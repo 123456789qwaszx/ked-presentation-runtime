@@ -71,7 +71,7 @@ internal sealed class FakePresentation : IPlaybackStage
         SeekUntilNode = null;
     }
 
-    public void BeginResume(LineTarget resume)
+    public void BeginResume(LineTarget resume, bool playPrelude)
     {
         ResumeCount++;
         LastResume = resume;

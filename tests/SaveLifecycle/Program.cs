@@ -74,7 +74,7 @@ internal static class Program
     private static SceneCommitResult Completion() => new(State("scene2"), Array.Empty<CommittedChoice>(), Array.Empty<string>());
 
     private static ProgressionLauncher Launcher(ILocalSaveStore store, ProgressionDriver driver, PresentationRig presentation) =>
-        new(driver, Scenario(), Coordinator(store), presentation.Memory);
+        new(driver, Scenario(), Coordinator(store), presentation.Memory, new EpisodeScriptRunner());
 
     public static async Task<int> Main()
     {
@@ -120,7 +120,7 @@ internal static class Program
                 var store = new LocalFileSaveStore(Dir());
                 var presentation = new PresentationRig();
                 var save = Coordinator(store);
-                var bridge = new ProgressionSaveBridge(save, presentation.Memory);
+                var bridge = new ProgressionSaveBridge(save, presentation.Memory, () => false);
 
                 presentation.Show("old-line");
                 presentation.OpenAndTakeResume();
@@ -143,6 +143,59 @@ internal static class Program
             #endregion
 
             #region 런처
+
+            await Test("런처: 줄 미리 보기는 저장을 보존하고 목표 줄 앞 앵커를 한 번만 재생한다", async () =>
+            {
+                var store = new LocalFileSaveStore(Dir());
+                store.Create(Save("A"));
+                store.SetActive("A");
+                var save = Coordinator(store);
+                var rig = new PresentationRig();
+                var scenario = Scenario();
+                var episodes = new EpisodeScriptRunner();
+                var launcher = new ProgressionLauncher(new ProgressionDriver(), scenario, save, rig.Memory, episodes);
+                var bridge = new ProgressionSaveBridge(save, rig.Memory, () => launcher.IsPreview);
+                var manual = new ManualSaveFlow(save, null, null, launcher, rig.Memory);
+                string Active() => Newtonsoft.Json.JsonConvert.SerializeObject(store.LoadActive());
+                launcher.Resume();
+                string before = Active();
+
+                await launcher.StartAtAsync(scenario.StartChapter, "scene1", Array.Empty<ScenePathStep>(),
+                    "line:x", new[] { "node" }, previewLine: true);
+                Check(launcher.IsPreview && launcher.IsLinePreview && !launcher.IsStandPreview && !manual.CanSave, "줄 미리 보기에서 슬롯 저장이 열렸다");
+                Check(episodes.Opened.Single() == "node", "조건을 열지 않았다");
+                bridge.EnterScene("chapter", State());
+                LineTarget target = rig.OpenAndTakeResume();
+                Check(target?.LineId == "line:x" && target.Occurrence == 1 && rig.Stage.PlaysPrelude, "줄 시작 연출이 빠졌다");
+                rig.Show("line:x");
+                new ActiveResumeSaveFlow(save, launcher, rig.Memory).Update();
+                bridge.CommitScene("chapter", Completion(), SceneRunOutcome.SceneEnded);
+                Check(before == Active(), "미리 보기가 기존 회차를 바꿨다");
+                Check(rig.OpenAndTakeResume() == null, "다음 장면에 미리 보기 예약이 남았다");
+
+                await launcher.StartAtAsync(scenario.StartChapter, "scene1", null, "line:y");
+                Check(!launcher.IsPreview && !launcher.IsLinePreview && manual.CanSave && episodes.Opened == null, "일반 회차에 미리 보기 설정이 남았다");
+                Check(rig.OpenAndTakeResume()?.LineId == "line:y" && !rig.Stage.PlaysPrelude, "일반 줄 이동이 앞 앵커를 다시 틀었다");
+                bridge.EnterScene("chapter", State());
+                Check(store.LoadActive().PlaythroughId != "A", "기존 줄 이동이 새 회차를 만들지 않았다");
+            });
+
+            await Test("런처: 세워 보기와 줄 미리 보기를 구분하고 유효하지 않은 줄은 전환 전에 거부한다", async () =>
+            {
+                var store = new LocalFileSaveStore(Dir());
+                var launcher = Launcher(store, new ProgressionDriver(), new PresentationRig());
+                var chapter = Scenario().StartChapter;
+                await launcher.StartPreviewAsync(chapter);
+                try
+                {
+                    await launcher.StartAtAsync(chapter, "scene1", null, " ", previewLine: true);
+                    throw new Exception("빈 줄을 받았다");
+                }
+                catch (ArgumentException) { }
+                Check(launcher.IsRunning && launcher.IsStandPreview && !launcher.IsLinePreview && launcher.IsPreview, "세워 보기가 중단되었다");
+                await launcher.ExitAsync();
+                Check(!launcher.IsPreview && !launcher.IsRunning, "미리 보기가 끝나지 않았다");
+            });
 
             await Test("런처: 재생 계획이 없으면 장면 루트에서 이어한다", () => Run(() =>
             {
@@ -253,7 +306,7 @@ internal static class Program
                 var store = new LocalFileSaveStore(Dir());
                 var presentation = new PresentationRig();
                 var save = Coordinator(store);
-                var bridge = new ProgressionSaveBridge(save, presentation.Memory);
+                var bridge = new ProgressionSaveBridge(save, presentation.Memory, () => false);
 
                 // 장면 1: 줄 0,1 — 장면 2: 줄 2
                 save.BeginNewPlaythrough();

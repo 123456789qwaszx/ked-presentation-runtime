@@ -14,8 +14,9 @@ internal interface IPlaybackStage
 
     /// <summary>
     /// 재개 지점으로 시크를 연다 — 표적 줄까지 빨리 감는다. BeginScene 바로 뒤에만 부른다.
+    /// playPrelude가 켜져 있으면 도착한 줄의 앞 앵커를 제 속도로 재생한다.
     /// </summary>
-    void BeginResume(LineTarget target);
+    void BeginResume(LineTarget target, bool playPrelude);
 
     /// <summary>지금 줄 시크(되감기 또는 재개) 중인가.</summary>
     bool IsSeeking { get; }

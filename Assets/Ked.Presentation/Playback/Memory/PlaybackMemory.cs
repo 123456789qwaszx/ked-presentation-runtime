@@ -106,10 +106,10 @@ public sealed class PlaybackMemory
     /// 저장에서 꺼낸 재개 지점이 아니라 줄 ID만 아는 쪽이 쓴다(툴의 요청 — docs/PLAN_player.md §5.3).
     /// 가는 길은 이어하기와 같다 — 표적 줄까지는 줄 시크가 데려간다.
     /// </summary>
-    public void StartAt(string lineId)
+    public void StartAt(string lineId, bool playPrelude = false)
     {
         _backlog.Restore(null);
-        _unit.StageResume(new LineTarget { LineId = lineId, Occurrence = 1 });
+        _unit.StageResume(new LineTarget { LineId = lineId, Occurrence = 1 }, playPrelude);
     }
 
     /// <summary>

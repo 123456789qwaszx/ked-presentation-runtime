@@ -1,0 +1,40 @@
+name: Player runtime
+on:
+  push:
+    branches: [dev, main]
+    paths:
+      - 'Assets/Ked.Presentation/**'
+      - 'Assets/Ked.CommandExecutor/Tween/**'
+      - 'sample-project/game/**/*.yarn'
+      - 'tests/PlayerRuntime/**'
+      - '.github/workflows/player-runtime.yml'
+  pull_request:
+    paths:
+      - 'Assets/Ked.Presentation/**'
+      - 'Assets/Ked.CommandExecutor/Tween/**'
+      - 'sample-project/game/**/*.yarn'
+      - 'tests/PlayerRuntime/**'
+      - '.github/workflows/player-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  player-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Assets/Ked.Presentation/Core
+            Assets/Ked.Presentation/Playback
+            Assets/Ked.Presentation/Stage
+            Assets/Ked.Presentation/Tests/EditMode
+            Assets/Ked.CommandExecutor/Tween
+            sample-project/game
+            tests/PlayerRuntime
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Test core, sample scripts, player clock and requests
+        run: dotnet test tests/PlayerRuntime/PlayerRuntime.csproj --configuration Release

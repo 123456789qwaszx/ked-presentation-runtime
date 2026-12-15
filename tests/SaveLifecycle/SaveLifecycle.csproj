@@ -23,12 +23,12 @@
              Exclude="../../Assets/Ked.Progression/Tests/**/*.cs;../../Assets/Ked.Progression/Core/ProgressionDriver.cs" />
     <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionLauncher.cs" />
     <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ProgressionSaveBridge.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ActiveResumeSaveFlow.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/ManualSaveFlow.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/IPlaybackHost.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/IPlaybackStage.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/PlaybackUnit.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Memory/**/*.cs" />
-    <Compile Include="../../Assets/Ked.Presentation/Playback/Memory/BacklogRecorder.cs" />
-    <Compile Include="../../Assets/Ked.Presentation/Playback/Memory/RollbackHistory.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/DialoguePresenter/Line/LineTarget.cs" />
     <Compile Include="Stubs.cs" />
     <Compile Include="Program.cs" />

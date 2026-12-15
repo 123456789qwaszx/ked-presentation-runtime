@@ -7,6 +7,7 @@ using Newtonsoft.Json.Linq;
 ///
 /// <code>
 /// { "line": "line:g020_evl1" }                         그 줄로 간다
+/// { "previewLine": "line:g020_evl1" }                  저장하지 않고 앞 앵커부터 미리 본다
 /// { "story": "leafia" }                                그 이야기의 첫 챕터를 처음부터 — line이 없을 때만 본다
 /// { "stand": { "character": "maru", "outfit": "a", "expression": "01",
 ///              "background": "dune_day",
@@ -23,6 +24,7 @@ public sealed class PlayerRequestFile
 {
     public string Line;
     public string Story;
+    public string PreviewLine;
 
     /// <summary>세워 보기. 없으면 null.</summary>
     public StandRequest Stand;
@@ -54,6 +56,19 @@ public sealed class PlayerRequestFile
         if (!TryText(root, "line", "line", out string line, out problem) ||
             !TryText(root, "story", "story", out string story, out problem))
             return false;
+
+        // 별도 키를 쓴다. 옛 Player가 모르는 옵션만 무시하고 일반 line의 저장 경로로 들어가면 안 된다.
+        if (root.TryGetValue("previewLine", out JToken preview))
+        {
+            string id = preview.Type == JTokenType.String ? StandRequest.Clean((string)preview) : null;
+            if (id == null || root["line"] != null || root["story"] != null || root["stand"] != null)
+            {
+                problem = "previewLine은 비어 있지 않은 줄 ID 하나만 받는다. line · story · stand와 함께 쓸 수 없다.";
+                return false;
+            }
+            request = new PlayerRequestFile { PreviewLine = id };
+            return true;
+        }
 
         StandRequest stand = null;
         JToken standToken = root["stand"];
@@ -94,7 +109,7 @@ public sealed class PlayerRequestFile
 
     /// <summary>알림에 함께 적는 꼴.</summary>
     public const string Shape =
-        "{ \"line\": \"줄 ID\" } · { \"story\": \"이야기\" } · { \"stand\": { \"character\": \"인물\" } } 가운데 하나다.";
+        "{ \"line\": \"줄 ID\" } · { \"previewLine\": \"줄 ID\" } · { \"story\": \"이야기\" } · { \"stand\": { \"character\": \"인물\" } } 가운데 하나다.";
 
     private static bool TryFigure(JObject json, string where, out StandFigure figure, out string problem)
     {

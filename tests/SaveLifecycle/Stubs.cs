@@ -42,6 +42,7 @@ internal sealed class FakeStage : IPlaybackStage
     private TaskCompletionSource<bool> _playing;
 
     public LineTarget Resumed;
+    public bool PlaysPrelude;
     public int Resumes;
     public int Plays;
 
@@ -52,8 +53,9 @@ internal sealed class FakeStage : IPlaybackStage
 
     public void BeginScene() => IsSeeking = false;
 
-    public void BeginResume(LineTarget resume)
+    public void BeginResume(LineTarget resume, bool playPrelude)
     {
+        PlaysPrelude = playPrelude;
         Resumes++;
         Resumed = resume;
         IsSeeking = true;
@@ -115,3 +117,13 @@ internal sealed class PresentationRig
         return Stage.Resumed;
     }
 }
+
+// 조건 강제 개방과 퇴장 시 자원 정리는 Unity 쪽의 경계다.
+public sealed class EpisodeScriptRunner
+{
+    public IEnumerable<string> Opened { get; private set; }
+    public void OpenConditions(IEnumerable<string> episodeNames) => Opened = episodeNames;
+}
+
+public static class ProjectPictures { public static void ReleaseAll() { } }
+public static class ProjectSounds { public static void ReleaseAll() { } }

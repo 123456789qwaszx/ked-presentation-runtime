@@ -1,40 +1,36 @@
-using UnityEngine;
+using System;
 
-// 재생의 시계 — 연출 · 글 · 줄의 간격 · 이모지가 함께 읽는 배율 하나(docs/PLAN_playback-clock.md).
-// 보통은 1이다. 느린 배속(0.5 · 0.25)은 이 배율을 낮춰, 재생 전체를 같은 비율로 늘여 보인다.
-//
-// 재생의 시간은 유니티의 시간 배율(Time.timeScale)과 떨어져 있다 — 게임이 그것을 무엇에 쓰든 재생은 제 박자로 돈다.
-// 그래서 배율도 여기 따로 둔다. 바꾸는 곳은 한 군데다(PlaybackFeatureController).
-//
-// 연출의 트윈도 이 시계로 돈다 — 호스트의 Update가 프레임마다 CommandTweens.Tick(DeltaTime)을 부른다.
-// 배율은 넘기는 초에 이미 들어 있어, 트윈을 만드는 곳마다 배율을 넘기지 않는다. 재생 밖의 것(게임의 UI)은 느려지지 않는다.
+// 호스트가 프레임마다 한 번 전진시킨다. 글 · 간격 · 트윈 · 이모지는 같은 경과 시간을 쓴다.
+// 게임의 UI와 입력은 이 시계를 쓰지 않는다(docs/PLAN_playback-clock.md).
 public sealed class PlaybackClock
 {
     public const float NormalRate = 1f;
-
-    // 0에 가까운 배율은 재생을 세운다 — 멈춤은 이 시계의 일이 아니다.
     private const float MinRate = 0.05f;
 
-    // 배율을 마지막으로 바꾼 때의 재생 시각과 실제 시각 — 지금의 재생 시각은 거기서부터 배율만큼 흐른 것이다.
-    private double _nowAtRateChange;
-    private double _realAtRateChange;
-
     public float Rate { get; private set; } = NormalRate;
-
     public bool IsSlowed => Rate < NormalRate;
 
-    // 재생의 시각(초) — 배율만큼 느리게 흐른다. 줄의 간격 · 머무름 · 글자 사이의 기다림을 이것으로 잰다.
-    public double Now => _nowAtRateChange + (Time.unscaledTimeAsDouble - _realAtRateChange) * Rate;
+    /// <summary>지금까지 흘러간 재생 시간(초).</summary>
+    public double Now { get; private set; }
 
-    // 이번 프레임에 재생의 시간이 흐른 만큼(초). 프레임이 오래 멈췄다 돌아오면 유니티의 상한까지만 흐른다.
-    public float DeltaTime => Mathf.Min(Time.unscaledDeltaTime, Time.maximumDeltaTime) * Rate;
+    /// <summary>이번 프레임의 재생 시간(초). 트윈과 이모지에 그대로 전달한다.</summary>
+    public float DeltaTime { get; private set; }
 
+    // 새 배율은 다음 프레임부터 적용한다.
     public void SetRate(float rate)
     {
-        // 지금까지 흐른 시각을 먼저 굳힌다 — 새 배율은 여기서부터만 걸린다.
-        _nowAtRateChange = Now;
-        _realAtRateChange = Time.unscaledTimeAsDouble;
-
-        Rate = Mathf.Clamp(rate, MinRate, NormalRate);
+        if (IsFinite(rate))
+            Rate = Math.Max(MinRate, Math.Min(rate, NormalRate));
     }
+
+    // 긴 프레임의 상한도 한 번만 적용한다. 시각을 읽는 쪽만 앞서 가면 앵커와 연출이 어긋난다.
+    public void AdvanceFrame(float unscaledSeconds, float maximumSeconds)
+    {
+        DeltaTime = IsFinite(unscaledSeconds) && IsFinite(maximumSeconds) && unscaledSeconds > 0 && maximumSeconds > 0
+            ? Math.Min(unscaledSeconds, maximumSeconds) * Rate
+            : 0f;
+        Now += DeltaTime;
+    }
+
+    private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
 }

@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>9.0</LangVersion>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.5.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+  </ItemGroup>
+  <PropertyGroup>
+    <Presentation>../../Assets/Ked.Presentation</Presentation>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="*.cs" />
+    <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
+    <Compile Include="../../Assets/Ked.CommandExecutor/Tween/CommandTween*.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/ISeekStateQuery.cs" />
+    <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/SeekState.cs" />
+    <Compile Include="$(Presentation)/Playback/Stand/*.cs" />
+    <Compile Include="$(Presentation)/Core/**/*.cs" />
+    <!-- Unity 실행 없이 검증할 수 있는 원본 EditMode 테스트 -->
+    <Compile Include="$(Presentation)/Tests/EditMode/AutoAdvanceTagTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/BackgroundTargetTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/DurationTokenTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/EmojiSideTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/EpisodeScriptReaderTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/EquivalenceHarnessCoreTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/FiveLayerSamples.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/FocusStageTargetTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/LineBeatScheduleTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/MotionMathTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/MotionPlayTokenTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/MotionRulesTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/NodeTargetTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/NumberTokenTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/PlacementBundleTargetTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/PopupTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/PortraitDimensionsTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/PrimitivesTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/RectChainMathTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/RectNodeTreeTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/RigSchemaLoaderTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/SettledFocusMathTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/ShotCameraAxesTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/ShotIntentTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/ShotLayoutMathTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/StageReducerTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/StageStateTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/StagingBundleTargetTests.cs" />
+    <Compile Include="$(Presentation)/Tests/EditMode/UnitTokenTests.cs" />
+  </ItemGroup>
+</Project>

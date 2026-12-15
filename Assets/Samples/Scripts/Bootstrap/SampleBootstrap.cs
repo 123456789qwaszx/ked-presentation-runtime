@@ -442,6 +442,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             _runtime.Memory,
             _episodeScriptRunner);
 
+        // 툴의 시간표는 글자 사이 무작위 편차를 넣지 않는다. 일반 회차의 Inspector 값은 유지한다.
+        ellipsisBreathTypewriter.SuppressJitter = () => _progressionLauncher.IsLinePreview;
+
         // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);
         _episodeScriptRunner.UseStatReader(statFunction.Read);
@@ -539,6 +542,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 연출의 트윈과 이모지는 재생의 시계로 돈다 — 느린 배속이면 넘기는 초가 그만큼 줄어든다.
         // 트윈은 여기서 밀지 않으면 아무것도 움직이지 않는다(CommandTweens).
+        _playbackClock.AdvanceFrame(Time.unscaledDeltaTime, Time.maximumDeltaTime);
         CommandTweens.Tick(_playbackClock.DeltaTime);
         _emojiPlayback?.Tick(_playbackClock.DeltaTime);
 

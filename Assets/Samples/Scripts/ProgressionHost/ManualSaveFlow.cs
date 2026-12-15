@@ -21,7 +21,7 @@ public sealed class ManualSaveFlow
     private readonly ProgressionLauncher _progressionLauncher;
     private readonly PlaybackMemory _memory;
 
-    // 세워 보기(미리 보기 회차)는 저장하지 않는다 — 장면이 대본에 없다.
+    // 세워 보기와 줄 미리 보기에서는 슬롯 저장을 막는다.
     public bool CanSave => _progressionLauncher.IsRunning && !_progressionLauncher.IsPreview;
 
     public ManualSaveFlow(

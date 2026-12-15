@@ -43,6 +43,9 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
     private float _speedMultiplier = 1f;
     private int _runId;
 
+    // 같은 줄을 거듭 검토할 때는 글자마다 기다리는 시간의 무작위 편차를 끌 수 있다.
+    public Func<bool> SuppressJitter { private get; set; }
+
     public float SpeedMultiplier => _speedMultiplier;
 
     public void SetSpeedMultiplier(float multiplier) =>
@@ -80,6 +83,7 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
             return;
 
         int myRunId = ++_runId;
+        float lineJitter = SuppressJitter?.Invoke() == true ? 0f : jitterRatio;
         int totalLineCharacterCount = 0;
 
         bool hurryActive = false;
@@ -196,7 +200,8 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
                         revealCounts,
                         textInfo,
                         totalLineCharacterCount,
-                        secondPerChar);
+                        secondPerChar,
+                        lineJitter);
 
                     double cap = GetCurrentDelayCap();
                     delay = Math.Max(0.0, Math.Min(delay, cap));
@@ -280,7 +285,8 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         List<int> revealCounts,
         TMP_TextInfo textInfo,
         int totalLineCharacterCount,
-        double secondPerChar)
+        double secondPerChar,
+        float lineJitter)
     {
         double delay = secondPerChar;
 
@@ -326,9 +332,9 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
 
         delay *= multiplier;
 
-        if (jitterRatio > 0f)
+        if (lineJitter > 0f)
         {
-            float jitter = Random.Range(-jitterRatio, jitterRatio);
+            float jitter = Random.Range(-lineJitter, lineJitter);
             delay *= 1.0 + jitter;
         }
 

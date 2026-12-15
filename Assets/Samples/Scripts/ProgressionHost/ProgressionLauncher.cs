@@ -44,9 +44,15 @@ public sealed class ProgressionLauncher : IPlaybackHost
 
     public bool IsRunning => _driver.IsRunning;
 
-    // 지금 회차가 미리 보기인가 — 세워 보기(StartPreviewAsync)가 연 회차다. 저장하는 쪽(ProgressionSaveBridge · ActiveResumeSaveFlow ·
+    private enum PreviewKind { None, Stand, Line }
+    private PreviewKind _preview;
+
+    // 미리 보기에서는 저장하는 쪽(ProgressionSaveBridge · ActiveResumeSaveFlow ·
     // ManualSaveFlow)이 보고 아무것도 쓰지 않는다. 다른 길로 회차를 열면 내려간다.
-    public bool IsPreview { get; private set; }
+    public bool IsPreview => _preview != PreviewKind.None;
+    public bool IsStandPreview => _preview == PreviewKind.Stand;
+    public bool IsLinePreview => _preview == PreviewKind.Line;
+    public bool IsTransitioning => _isTransitioning;
 
     // 진행 JSON을 다시 읽었을 때 새 시나리오로 바꿔 든다(플레이어의 다시 훑기 — docs/PLAN_player.md §5.2).
     // 돌고 있는 챕터는 옛 정의로 돈다 — 부른 쪽이 그 뒤에 장면을 다시 연다(StartAtAsync)거나 타이틀로 보낸다.
@@ -127,15 +133,19 @@ public sealed class ProgressionLauncher : IPlaybackHost
     //   openEpisodes        조건을 묻지 않고 돌 에피소드 — 그 줄에 닿는 데 필요한 것(LineLocator). 없으면 null
     // 재생 중이면 먼저 멈춘다(불러오기와 같은 차례). 스탯은 챕터의 초기값이다 — 앞 장면의 선택은 모른다.
     // 줄까지 가는 길은 이어하기와 같다: 장면을 루트부터 열고, 진행 선택은 path로 자동 응답하고, 줄 시크가 그 줄에 세운다.
-    // 줄로 가기는 미리 보기다 — 그 줄이 조건이 붙은 에피소드 안이면 그 조건만 맞은 것으로 치고 연다. 스탯을 지어내지 않는다.
+    // previewLine은 저장을 건드리지 않고 목표 줄의 앞 앵커부터 재생한다. 기존 line · story는 새 회차를 연다.
     // 열어 둔 것은 이 회차 동안 남는다(되감기가 장면을 다시 쌓아도 같은 줄에 선다) — 다른 길로 회차를 열면 닫힌다.
     public async Task StartAtAsync(
         ChapterDefinition chapterDef,
         string sceneRootEpisodeId,
         IReadOnlyList<ScenePathStep> path,
         string lineId,
-        IReadOnlyCollection<string> openEpisodes = null)
+        IReadOnlyCollection<string> openEpisodes = null,
+        bool previewLine = false)
     {
+        if (previewLine && string.IsNullOrWhiteSpace(lineId))
+            throw new ArgumentException("미리 볼 줄 ID가 필요하다.", nameof(lineId));
+
         if (_isTransitioning)
             return;
 
@@ -145,9 +155,10 @@ public sealed class ProgressionLauncher : IPlaybackHost
         {
             await _driver.StopAsync();
 
-            _saveCoordinator.BeginNewPlaythrough();
+            if (!previewLine)
+                _saveCoordinator.BeginNewPlaythrough();
 
-            IsPreview = false;
+            _preview = previewLine ? PreviewKind.Line : PreviewKind.None;
             CurrentChapter = chapterDef;
 
             // 저장된 스탯이 없다 — 모두 초기값으로 서고, 자리는 그 장면의 루트다.
@@ -157,7 +168,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             if (lineId == null)
                 _memory.Forget();
             else
-                _memory.StartAt(lineId);
+                _memory.StartAt(lineId, playPrelude: previewLine);
 
             _episodes.OpenConditions(openEpisodes);
 
@@ -187,7 +198,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         {
             await _driver.StopAsync();
 
-            IsPreview = true;
+            _preview = PreviewKind.Stand;
             CurrentChapter = chapterDef;
 
             _memory.Forget();
@@ -217,7 +228,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
         {
             await _driver.StopAsync();
 
-            IsPreview = false;
+            _preview = PreviewKind.None;
 
             ProjectPictures.ReleaseAll();
             ProjectSounds.ReleaseAll();
@@ -236,7 +247,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
     
     private void LaunchNewGame(ChapterDefinition chapterDef)
     {
-        IsPreview = false;
+        _preview = PreviewKind.None;
         CurrentChapter = chapterDef;
 
         ChapterState chapterState =
@@ -283,7 +294,7 @@ public sealed class ProgressionLauncher : IPlaybackHost
             return;
         }
 
-        IsPreview = false;
+        _preview = PreviewKind.None;
         CurrentChapter = chapterDef;
 
         // 평소의 회차 — 줄로 가기가 열어 둔 조건이 있었으면 닫는다.
