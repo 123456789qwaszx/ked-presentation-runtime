@@ -218,8 +218,9 @@ public sealed class InlineCommandTrack : ILineRevealHandler
         new(lineId, lifetime, _anchors, ReadPreviewAnchor, capture, _playbackDriver.TryApplyPreview);
 
     // 앵커 하나를 통째로 해석해야 같은 묶음의 slot과 cast가 뒤 명령의 대상 판정에 쓰인다.
-    private List<(CommandSpecBase Spec, float Wait)> ReadPreviewAnchor(LineAnchor anchor)
+    private LinePreviewSession.Batch ReadPreviewAnchor(LineAnchor anchor)
     {
+        bool partial = false;
         var specs = new List<CommandSpecBase>();
         foreach (AtCommand at in anchor.Commands)
         {
@@ -235,9 +236,11 @@ public sealed class InlineCommandTrack : ILineRevealHandler
                 case "bg_spawn": case "bg_sprite": case "bg_move": case "bg_fade_in": case "bg_fade_out":
                 case "shot_reset": case "shot_reset_all": case "shot_dolly": case "shot_track":
                 case "pause": case "screen_cover": case "screen_cover_clear":
-                    _bridge.TryParseInline(at.Command, at.ToString(), specs);
+                    if (!_bridge.TryParseInline(at.Command, at.ToString(), specs))
+                        partial = true;
                     break;
                 default:
+                    partial = true;
                     Debug.LogWarning($"[시각 미리 보기] 지원하지 않는 명령을 건너뛴다. {at}");
                     break;
             }
@@ -257,7 +260,7 @@ public sealed class InlineCommandTrack : ILineRevealHandler
             else
                 cues.Add((spec, 0f));
         }
-        return cues;
+        return new LinePreviewSession.Batch(cues, partial);
     }
 
     /// <summary>

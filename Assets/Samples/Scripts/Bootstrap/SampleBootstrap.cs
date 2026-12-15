@@ -244,6 +244,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _lineHost?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
+        StopLivePreview();
         ReleaseProjectLock();
 
         // 읽은 그림을 모두 놓는다(SampleBootstrap.Project.cs — ProjectPictures).
@@ -539,12 +540,15 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _kedUI.Flow.GoToTitle();
 
         // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
+        StartLivePreview();
         FollowStartRequest();
     }
 
     // 런처가 앞 회차를 멈춘 뒤, 새 장면을 열기 전에 호출한다.
     private void OnPreviewTimeChanged(long? atUs)
     {
+        if (!atUs.HasValue)
+            _livePreview?.Release();
         CommandTweens.StopAll();
         _linePresentationFlow.InvalidateTimePreview();
         _linePresentationFlow.PreviewTimeUs = atUs;
@@ -574,6 +578,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
         WatchAuthorAssets();
+        PumpLivePreview();
     }
 
     [ContextMenu("Save/Log current snapshot")]

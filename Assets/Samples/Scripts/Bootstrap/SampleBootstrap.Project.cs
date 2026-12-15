@@ -508,24 +508,7 @@ public partial class SampleBootstrap
     /// </summary>
     private void WatchProjectFolder()
     {
-        bool reloaded = ReloadChangedProjectFiles();
-
-        // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
-        if (ProjectPictures.Rescan())
-            reloaded = true;
-
-        // 소리 — 바뀐 소리는 그것 하나만 다시 읽는다. 흐르는 배경 음악은 다음에 부를 때부터 새 소리다.
-        if (ProjectSounds.Rescan())
-            reloaded = true;
-
-        // 인물의 설정 — character.json이 바뀌었으면 표 둘을 다시 채운다.
-        if (ReloadChangedCharacters())
-            reloaded = true;
-        bool progressionChanged = ReloadChangedProgression();
-
-        // 바뀐 파일과 새 시각 요청이 같은 박자에 와도 옛 무대를 다시 쓰지 않는다.
-        if (reloaded || progressionChanged)
-            _linePresentationFlow.InvalidateTimePreview();
+        ReloadProjectContent(out bool reloaded, out bool progressionChanged);
 
         if (TryFollowRequestFile())
             return;
@@ -538,6 +521,29 @@ public partial class SampleBootstrap
 
         if (reloaded && replayLineWhenAuthorAssetsChange)
             ReplayCurrentLine();
+    }
+
+    // 연결 직후와 편집 직후에는 다음 감시 주기까지 기다리지 않고 같은 경로로 읽는다.
+    private void ReloadProjectContent(out bool reloaded, out bool progressionChanged)
+    {
+        reloaded = ReloadChangedProjectFiles();
+
+        // 그림 — 바뀐 그림은 그것 하나만 다시 읽는다. 새 그림 · 지워진 그림은 목록에 더하고 뺀다.
+        if (ProjectPictures.Rescan())
+            reloaded = true;
+
+        // 소리 — 바뀐 소리는 그것 하나만 다시 읽는다. 흐르는 배경 음악은 다음에 부를 때부터 새 소리다.
+        if (ProjectSounds.Rescan())
+            reloaded = true;
+
+        // 인물의 설정 — character.json이 바뀌었으면 표 둘을 다시 채운다.
+        if (ReloadChangedCharacters())
+            reloaded = true;
+        progressionChanged = ReloadChangedProgression();
+
+        // 바뀐 파일과 새 시각 요청이 같은 박자에 와도 옛 무대를 다시 쓰지 않는다.
+        if (reloaded || progressionChanged)
+            _linePresentationFlow.InvalidateTimePreview();
     }
 
     // 모션 · 이모지 · 대본 — 바뀐 것을 다시 읽어 넘긴다. 하나라도 넘겼으면 true.

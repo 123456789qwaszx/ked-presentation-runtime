@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed class LinePresentationFlow
 {
     public event Action LineDisplayed;
+    // (줄, 시각, 일부 명령 누락). 장면을 새로 열든 멈춘 줄을 다시 쓰든 적용이 끝난 뒤 한 번 알린다.
+    public event Action<string, long, bool> TimePreviewApplied;
 
     // 앞 앵커부터 실행하는 목표 줄만 기록 후보로 보낸다. 실제 수집 여부는 호스트가 고른다.
     public Func<string, LinePlaybackTrace> BeginPreviewTrace { private get; set; }
@@ -26,6 +28,7 @@ public sealed class LinePresentationFlow
             return false;
 
         PreviewTimeUs = us;
+        TimePreviewApplied?.Invoke(lineId, us, _heldPreview.Partial);
         return true;
     }
 
@@ -132,6 +135,8 @@ public sealed class LinePresentationFlow
                     return;
 
                 SetPhase(ctx, LinePresentationPhase.PreviewHeld);
+                if (ReferenceEquals(_heldPreview, session))
+                    TimePreviewApplied?.Invoke(meta.lineId, timeUs, session.Partial);
                 Debug.Log($"[시각 미리 보기] {meta.lineId} {timeUs}us (장면 재구성)");
                 await waitForAdvance(ctx.Token);
             }

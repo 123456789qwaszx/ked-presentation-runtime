@@ -38,16 +38,17 @@ public sealed class LinePreviewSessionTests
             Session = new LinePreviewSession("line:x", token, anchors, Read, Capture, Play);
         }
 
-        private List<(CommandSpecBase, float)> Read(LineAnchor anchor)
+        private LinePreviewSession.Batch Read(LineAnchor anchor)
         {
             ReadCount++;
-            return anchor.Name switch
+            List<(CommandSpecBase, float)> cues = anchor.Name switch
             {
                 "in" => new() { (new Spec { Delta = 10 }, 0f) },
                 "start" => new() { (null, 0.125f), (new Spec { Fade = true }, 0f) },
                 "a" => new() { (new Spec { Delta = -5 }, 0f) },
                 _ => new()
             };
+            return new LinePreviewSession.Batch(cues, anchor.Name == "a");
         }
 
         private Action Capture(CommandSpecBase spec)
@@ -98,6 +99,18 @@ public sealed class LinePreviewSessionTests
 
     [SetUp, TearDown]
     public void Clear() => CommandTweens.StopAll();
+
+    [Test]
+    public void 생략된_명령이_있는_앵커_앞으로_돌아가면_일부_반영_표시가_사라진다()
+    {
+        var stage = new Stage();
+        stage.Open(800000);
+        Assert.That(stage.Session.Partial, Is.True);
+        Assert.That(stage.Session.TrySeek("line:x", 250000), Is.True);
+        Assert.That(stage.Session.Partial, Is.False);
+        Assert.That(stage.Session.TrySeek("line:x", 800000), Is.True);
+        Assert.That(stage.Session.Partial, Is.True);
+    }
 
     [Test]
     public void 같은_대상을_다시_움직여도_앞뒤_왕복이_장면_재구성과_같다()

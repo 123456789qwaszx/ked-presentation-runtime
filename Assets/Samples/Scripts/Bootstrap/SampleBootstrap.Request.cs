@@ -146,6 +146,8 @@ public partial class SampleBootstrap
             return false;
         }
 
+        _liveServer?.Disconnect();
+        _livePreview?.Release();
         if (request.PreviewLine != null)
             return GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace, atUs: request.AtUs);
 
@@ -204,7 +206,8 @@ public partial class SampleBootstrap
         if (previewLine && !trace && atUs is long us &&
             _kedUI.Flow.TrySeekPreview(lineId, us, _linePresentationFlow.TrySeekPreview))
         {
-            Debug.Log($"[시각 미리 보기] {lineId} {us}us (줄 재사용)");
+            if (_livePreview?.Pending != true)
+                Debug.Log($"[시각 미리 보기] {lineId} {us}us (줄 재사용)");
             return true;
         }
 

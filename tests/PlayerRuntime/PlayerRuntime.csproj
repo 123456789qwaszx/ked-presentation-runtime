@@ -24,6 +24,8 @@
     <Compile Include="$(Presentation)/Stage/Audio/BgmPlayer.cs" />
     <Compile Include="../../Assets/Ked.CommandExecutor/**/*.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewServer.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewPump.cs" />
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineTimePreview.cs" />

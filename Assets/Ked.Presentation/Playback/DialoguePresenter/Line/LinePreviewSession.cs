@@ -8,24 +8,37 @@ using UnityEngine;
 // 원래 값을 한 번만 읽는다. 장면을 다시 여는 기존 경로가 언제나 대체할 수 있어야 한다.
 internal sealed class LinePreviewSession
 {
+    internal readonly struct Batch
+    {
+        public readonly List<(CommandSpecBase Spec, float Wait)> Cues;
+        public readonly bool Partial;
+
+        public Batch(List<(CommandSpecBase Spec, float Wait)> cues, bool partial)
+        {
+            Cues = cues;
+            Partial = partial;
+        }
+    }
+
     private readonly string _lineId;
     private readonly CancellationToken _lifetime;
     private readonly LineTimePreview _preview;
-    private readonly Func<LineAnchor, List<(CommandSpecBase Spec, float Wait)>> _read;
+    private readonly Func<LineAnchor, Batch> _read;
     private readonly Func<CommandSpecBase, Action> _capture;
     private readonly Func<CommandSpecBase, bool> _play;
-    private readonly Dictionary<LineAnchor, List<(CommandSpecBase Spec, float Wait)>> _batches = new();
+    private readonly Dictionary<LineAnchor, Batch> _batches = new();
     private readonly List<(CommandSpecBase Spec, Action Restore)> _initial = new();
     private int _played;
     private bool _reusable;
     private bool _held;
     private bool _failed;
+    public bool Partial { get; private set; }
     private Action<LineTimePreview> _text;
     private Action<bool> _setVisible;
     private bool _showing;
 
     public LinePreviewSession(string lineId, CancellationToken lifetime, IReadOnlyList<LineAnchor> anchors,
-        Func<LineAnchor, List<(CommandSpecBase Spec, float Wait)>> read,
+        Func<LineAnchor, Batch> read,
         Func<CommandSpecBase, Action> capture, Func<CommandSpecBase, bool> play)
     {
         _lineId = lineId;
@@ -40,6 +53,7 @@ internal sealed class LinePreviewSession
 
     public LineTimePreview Begin(long us)
     {
+        Partial = false;
         _preview.Reset(us);
         return _preview;
     }
@@ -52,7 +66,9 @@ internal sealed class LinePreviewSession
             _batches.Add(anchor, batch);
         }
 
-        foreach (var cue in batch)
+        // 되감았을 때 아직 열리지 않은 앵커의 경고가 남지 않도록 매번 다시 모은다.
+        Partial |= batch.Partial;
+        foreach (var cue in batch.Cues)
             preview.Schedule(cue.Spec, cue.Wait);
     }
 
@@ -63,6 +79,7 @@ internal sealed class LinePreviewSession
 
         if (!_play(spec))
         {
+            Partial = true;
             _failed = true;
             _reusable = false;
         }
