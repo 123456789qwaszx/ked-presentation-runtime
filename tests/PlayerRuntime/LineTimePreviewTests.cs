@@ -114,6 +114,50 @@ public sealed class LineTimePreviewTests
             Assert.That(Sample(i * 62500), Is.EqualTo(frames[i]), $"frame {i}");
     }
 
+    // 기준 실행은 명령이 한 프레임 중간에 시작하면 그 뒤의 시간만 새 트윈에 준다.
+    // Unity의 NextFrameAsync를 흉내 내는 시험은 아니다. 그 경로도 앞으로 이 기준에 맞춘다.
+    [TestCase(24)]
+    [TestCase(30)]
+    [TestCase(60)]
+    [TestCase(120)]
+    [TestCase(144)]
+    public void 프레임_사이에_시작한_명령은_남은_시간만큼_진행한_결과와_시크가_같다(int fps)
+    {
+        const long fadeAt = 375000; // 앞 앵커 0.25초 + start의 pause 0.125초
+        var move = new Channel { Duration = 1f };
+        var fade = new Channel { Duration = 0.5f };
+        _driver.PlayInStep(new[] { move });
+
+        var reference = new List<(long us, float x, float alpha, int visible)>();
+        long previous = 0;
+        for (int frame = 0; frame <= fps; frame++)
+        {
+            long now = (long)Math.Round(frame * 1000000d / fps, MidpointRounding.AwayFromZero);
+            if (previous < fadeAt && now >= fadeAt)
+            {
+                CommandTweens.Tick((fadeAt - previous) / 1000000f);
+                _driver.PlayInStep(new[] { fade });
+                previous = fadeAt;
+            }
+
+            if (now > previous)
+                CommandTweens.Tick((now - previous) / 1000000f);
+            _executor.NextFrame();
+            previous = now;
+            int visible = now < 250000 ? 0 : now < 500000 ? 1 : now < 625000 ? 2 : 3;
+            reference.Add((now, move.Value, fade.Value, visible));
+        }
+
+        // 임의 접근은 순차 실행의 이전 프레임에 의존하지 않아야 한다.
+        foreach (var expected in Enumerable.Reverse(reference))
+        {
+            var actual = Sample(expected.us);
+            Assert.That(actual.x, Is.EqualTo(expected.x).Within(0.00001f), $"x at {expected.us} us");
+            Assert.That(actual.alpha, Is.EqualTo(expected.alpha).Within(0.00001f), $"alpha at {expected.us} us");
+            Assert.That(actual.visible, Is.EqualTo(expected.visible), $"visible at {expected.us} us");
+        }
+    }
+
     [Test]
     public void 경계_직전과_정각을_구별하고_왕복해도_결과가_같다()
     {
