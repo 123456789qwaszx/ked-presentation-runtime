@@ -213,6 +213,50 @@ public sealed class InlineCommandTrack : ILineRevealHandler
     // 앵커 실행
     // ----------------------------------------------------------------
 
+    internal LineTimePreview CreateTimePreview(long atUs) =>
+        new(atUs, _anchors, OpenPreviewAnchor, _playbackDriver.ApplyPreview, CommandTweens.TickMicroseconds);
+
+    // 앵커 하나를 통째로 해석해야 같은 묶음의 slot과 cast가 뒤 명령의 대상 판정에 쓰인다.
+    private void OpenPreviewAnchor(LineAnchor anchor, LineTimePreview preview)
+    {
+        var specs = new List<CommandSpecBase>();
+        foreach (AtCommand at in anchor.Commands)
+        {
+            switch (at.Command.Name)
+            {
+                case "voice": case "stop_voice": case "sfx": case "stop_all_sfx": case "bgm": case "stop_bgm":
+                    continue;
+                case "actor": case "slot": case "cast": case "pose": case "face": case "face_swap":
+                case "place": case "char_move_to": case "left": case "right": case "up": case "down": case "move_reset":
+                case "focus_move": case "focus_scale": case "focus_reset":
+                case "dim": case "stage_dim": case "stage_dim_reset":
+                case "fade": case "fade_in": case "fade_out":
+                case "bg_spawn": case "bg_sprite": case "bg_move": case "bg_fade_in": case "bg_fade_out":
+                case "shot_reset": case "shot_reset_all": case "shot_dolly": case "shot_track":
+                case "pause": case "screen_cover": case "screen_cover_clear":
+                    _bridge.TryParseInline(at.Command, at.ToString(), specs);
+                    break;
+                default:
+                    Debug.LogWarning($"[시각 미리 보기] 지원하지 않는 명령을 건너뛴다. {at}");
+                    break;
+            }
+        }
+
+        foreach (CommandSpecBase spec in specs)
+        {
+            if (spec is WaitCommandSpec pause)
+                preview.Schedule(null, pause.duration);
+            else if (spec is ScreenCoverCommandSpec cover && cover.wait)
+            {
+                // 덮개의 트윈만 시작한다. 뒤 명령을 늦추는 일은 시간표가 맡는다.
+                cover.wait = false;
+                preview.Schedule(cover, cover.duration);
+            }
+            else
+                preview.Schedule(spec);
+        }
+    }
+
     /// <summary>
     /// 앵커의 명령을 해석해 현재 줄의 스텝에 추가한다.
     /// 이후 다음 앵커가 열릴 수 있는 시각과 Gap을 갱신한다.

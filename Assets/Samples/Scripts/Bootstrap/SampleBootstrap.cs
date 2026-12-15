@@ -237,6 +237,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 재생을 떠날 때 배율을 보통으로 되돌린다.
         _playbackClock.SetRate(PlaybackClock.NormalRate);
 
+        if (_progressionLauncher != null)
+            _progressionLauncher.PreviewTimeChanged -= OnPreviewTimeChanged;
+        if (_linePresentationFlow?.PreviewTimeUs != null)
+            CommandTweens.StopAll();
         _lineHost?.Dispose();
 
         // 프로젝트 폴더의 잠금을 놓는다 — 이 뒤로 툴은 꺼진 것으로 본다(SampleBootstrap.Project.cs).
@@ -445,6 +449,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         // 툴의 시간표는 글자 사이 무작위 편차를 넣지 않는다. 일반 회차의 Inspector 값은 유지한다.
         ellipsisBreathTypewriter.SuppressJitter = () => _progressionLauncher.IsLinePreview;
         _linePresentationFlow.BeginPreviewTrace = BeginPreviewTrace;
+        _progressionLauncher.PreviewTimeChanged += OnPreviewTimeChanged;
 
         // 에피소드의 조건이 스탯을 읽는 길. 드라이버가 선 뒤에 꽂아야 람다가 null을 잡지 않는다.
         ProgressionStatFunction statFunction = new(() => _progressionDriver.CurrentState);
@@ -537,15 +542,34 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         FollowStartRequest();
     }
 
+    // 런처가 앞 회차를 멈춘 뒤, 새 장면을 열기 전에 호출한다.
+    private void OnPreviewTimeChanged(long? atUs)
+    {
+        CommandTweens.StopAll();
+        _linePresentationFlow.PreviewTimeUs = atUs;
+        _playbackFeatureController.SetTimePreview(atUs.HasValue);
+        // 정지 화면에서 나갈 때도 장면이 쌓아 둔 곡과 Hold를 비운다.
+        audioSystem.Bgm.SilenceForPreview();
+        if (atUs.HasValue)
+        {
+            _playbackClock.AdvanceFrame(0f, Time.maximumDeltaTime);
+            audioSystem.Voice.Stop();
+            audioSystem.Sfx.StopAll();
+        }
+    }
+
     private void Update()
     {
         _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
 
         // 연출의 트윈과 이모지는 재생의 시계로 돈다 — 느린 배속이면 넘기는 초가 그만큼 줄어든다.
         // 트윈은 여기서 밀지 않으면 아무것도 움직이지 않는다(CommandTweens).
-        _playbackClock.AdvanceFrame(Time.unscaledDeltaTime, Time.maximumDeltaTime);
-        CommandTweens.Tick(_playbackClock.DeltaTime);
-        _emojiPlayback?.Tick(_playbackClock.DeltaTime);
+        if (!_playbackState.IsTimePreview)
+        {
+            _playbackClock.AdvanceFrame(Time.unscaledDeltaTime, Time.maximumDeltaTime);
+            CommandTweens.Tick(_playbackClock.DeltaTime);
+            _emojiPlayback?.Tick(_playbackClock.DeltaTime);
+        }
 
         // 저작 툴이 저장한 모션 · 이모지 · 대본을 재생 중에 다시 읽는다(SampleBootstrap.Presentation.cs "작가 자산 다시 읽기").
         WatchAuthorAssets();

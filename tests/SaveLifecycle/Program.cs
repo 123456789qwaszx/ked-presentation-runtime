@@ -197,6 +197,36 @@ internal static class Program
                 Check(!launcher.IsPreview && !launcher.IsRunning, "미리 보기가 끝나지 않았다");
             });
 
+            await Test("런처: 같은 시각도 새로 구성하고 일반 미리 보기와 종료 때 시각을 해제한다", async () =>
+            {
+                var rig = new PresentationRig();
+                var store = new LocalFileSaveStore(Dir());
+                var launcher = Launcher(store, new ProgressionDriver(), rig);
+                var chapter = Scenario().StartChapter;
+                var manual = new ManualSaveFlow(Coordinator(store), null, null, launcher, rig.Memory);
+                var changes = new List<long?>();
+                launcher.PreviewTimeChanged += changes.Add;
+
+                foreach (long us in new long[] { 400000, 0, 0 })
+                {
+                    await launcher.StartAtAsync(chapter, "scene1", null, "line:x", previewLine: true, atUs: us);
+                    Check(launcher.IsLinePreview && launcher.PreviewTimeUs == us && !manual.CanSave, "정지 화면에서 회차 저장이 열렸다");
+                    Check(rig.OpenAndTakeResume()?.LineId == "line:x" && rig.Stage.PlaysPrelude, "앞 앵커가 빠졌다");
+                }
+                try
+                {
+                    await launcher.StartAtAsync(chapter, "scene1", null, "line:x", atUs: 1);
+                    throw new Exception("일반 이동에서 시각을 받았다");
+                }
+                catch (ArgumentException) { }
+                Check(launcher.IsRunning && launcher.PreviewTimeUs == 0, "잘못된 이동이 정지 화면을 바꿨다");
+                await launcher.StartAtAsync(chapter, "scene1", null, "line:x", previewLine: true);
+                Check(launcher.IsLinePreview && launcher.PreviewTimeUs == null, "일반 미리 보기로 돌아오지 않았다");
+                await launcher.StartAtAsync(chapter, "scene1", null, "line:x", previewLine: true, atUs: 32);
+                await launcher.ExitAsync();
+                Check(!launcher.IsPreview && changes.SequenceEqual(new long?[] { 400000, 0, 0, null, 32, null }), "시각 변경 순서가 틀렸다");
+            });
+
             await Test("런처: 재생 계획이 없으면 장면 루트에서 이어한다", () => Run(() =>
             {
                 var store = new LocalFileSaveStore(Dir());

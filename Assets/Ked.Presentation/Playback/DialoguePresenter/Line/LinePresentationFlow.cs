@@ -10,6 +10,7 @@ public sealed class LinePresentationFlow
 
     // 앞 앵커부터 실행하는 목표 줄만 기록 후보로 보낸다. 실제 수집 여부는 호스트가 고른다.
     public Func<string, LinePlaybackTrace> BeginPreviewTrace { private get; set; }
+    public long? PreviewTimeUs { get; set; }
 
     private readonly LineBoundary _lineBoundary;
     private readonly LineDisplayState _lineDisplayState;
@@ -97,6 +98,21 @@ public sealed class LinePresentationFlow
         if (seekArrived)
         {
             _seekState.End(SeekEndReason.Arrived);
+        }
+
+        // 루트에서 목표 줄 직전까지는 기존 시크가 무대를 만든다. 이 줄만 지정 시각에 멈춘다.
+        if (seekArrived && PreviewTimeUs is long timeUs)
+        {
+            ctx.Run = beginRun();
+            await ShowAtTimeAsync(ctx, timeUs);
+            if (!ctx.Run.IsValid)
+                return;
+
+            SetPhase(ctx, LinePresentationPhase.PreviewHeld);
+            Debug.Log($"[시각 미리 보기] {meta.lineId} {timeUs}us");
+            // 입력과 자동 진행은 막고, 다른 요청이나 종료가 줄 수명을 풀어 주기를 기다린다.
+            await waitForAdvance(ctx.Token);
+            return;
         }
 
         if (hasPrelude)
@@ -213,6 +229,31 @@ public sealed class LinePresentationFlow
         SetPhase(ctx, LinePresentationPhase.Completed);
     }
     
+    private async Awaitable ShowAtTimeAsync(LinePresentationContext ctx, long timeUs)
+    {
+        LineTimePreview preview = _inlineCommands.CreateTimePreview(timeUs);
+        if (_stageStep.HasLinePrelude)
+            await _boxPresentation.HideForStageStepAsync(ctx.Run, immediate: true);
+
+        if (!ctx.Run.IsValid || !preview.RunToStart())
+            return;
+
+        // 대사창 자체의 UI 페이드는 재생 시간에 속하지 않는다.
+        await _boxPresentation.ShowLineAsync(new DialogueBoxPresentationContext(
+            ctx.Line, ctx.Tags, ctx.Run, useImmediateTransition: true));
+        if (!ctx.Run.IsValid)
+            return;
+
+        if (_boxPresentation.UsesTypewriter && _boxPresentation.LineTextTarget != null)
+        {
+            _typewriter.SetTextView(_boxPresentation.LineTextTarget);
+            _typewriter.PrepareForContent(_boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body);
+            _typewriter.SampleAt(preview);
+        }
+        else
+            preview.RunText(Array.Empty<double>(), null);
+    }
+
     private void RunSeekPassThrough(LinePresentationContext ctx)
     {
         SetPhase(ctx, LinePresentationPhase.SeekPassThrough);

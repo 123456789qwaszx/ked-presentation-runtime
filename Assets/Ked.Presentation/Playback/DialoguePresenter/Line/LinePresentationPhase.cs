@@ -50,6 +50,9 @@ public enum LinePresentationPhase
     // At this point, the line has already been visually processed.
     WaitingForAdvance = 90,
 
+    // 시간 미리 보기 — 자동 진행이나 줄 표시 완료를 알리지 않는다.
+    PreviewHeld = 100,
+
     // The line transaction completed normally.
     Completed = 900,
 

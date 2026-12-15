@@ -145,7 +145,7 @@
 ```
 KedPlayer.exe --project <프로젝트 폴더> [--line <줄 ID>] [--story <이야기>]
 KedPlayer.exe --project <프로젝트 폴더> --stand <인물>[:<옷>[:<표정>]] [--background <배경>] [--beside <인물>[:<옷>[:<표정>]]]
-KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID> [--trace-line]
+KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID> [--trace-line | --at-us <마이크로초>]
 ```
 
 - 셋째 꼴은 줄 미리 보기다. 첫째 · 둘째 꼴의 다른 재생 요청과 섞으면 거부한다.
@@ -254,6 +254,7 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line <줄 ID> [--trace-l
 | 칸 | 뜻 |
 |---|---|
 | `previewLine` | 저장하지 않고 줄의 앞 앵커부터 재생한다. 다른 재생 요청과 함께 쓰지 않는다. [줄 미리 보기와 시간 시크](PLAN_playback-preview.md) |
+| `atUs` | `previewLine`과 함께 0 이상의 정수 마이크로초를 지정하면 그 줄의 해당 시각에 멈춘다. `trace: true`와 함께 쓸 수 없다. [견본과 지원 명령](PLAN_playback-preview.md#한-줄의-특정-시각에서-멈추기) |
 | `trace` | `previewLine`과 함께 `true`로 주면 실행 시각을 프로젝트의 `player-trace.json`에 남긴다. 켤 때는 `--preview-line <줄 ID> --trace-line`으로 요청한다 |
 | `line` | 갈 줄의 ID — `.yarn`의 `#line:` 값 그대로(`line:`까지). `line:`을 빼고 준 것도 받는다 |
 | `story` | `line`이 없을 때만 본다 — 그 이야기(`game/story/<이야기>`)의 첫 챕터(ChapterId 순)를 처음부터 튼다 |

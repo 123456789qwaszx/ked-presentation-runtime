@@ -71,6 +71,24 @@ public sealed class EllipsisBreathTypewriter : MonoBehaviour
         _typewriterText.ForceMeshUpdate(true, true);
     }
 
+    // 실시간 재생과 같은 TMP 글자 단위, 문장 부호와 첫 글자 감속을 사용한다.
+    // 프레임을 기다리는 대신 각 글자 뒤에 흐를 시간을 넘긴다. ...는 마지막 점 뒤에서만 기다린다.
+    internal void SampleAt(LineTimePreview preview)
+    {
+        ++_runId;
+        TMP_TextInfo info = _typewriterText.textInfo;
+        List<int> counts = BuildRevealCountsFromTMP(info, info.characterCount);
+        var delays = new double[info.characterCount];
+        double seconds = CalculateSecondPerChar();
+        for (int unit = 0; unit < counts.Count; unit++)
+        {
+            double delay = CalculateDelayForRevealUnit(unit, counts[unit], counts,
+                info, info.characterCount, seconds, 0f);
+            delays[counts[unit] - 1] = Math.Max(0.0, Math.Min(delay, GetCurrentDelayCap()));
+        }
+        preview.RunText(delays, visible => _typewriterText.maxVisibleCharacters = visible);
+    }
+
     // 줄 하나의 글을 한 글자씩 보인다.
     // hurryToken — 첫 클릭. 남은 글을 줄 끝까지 빠르게 찍는다(그때 onHurryStarted를 한 번 부른다).
     // hardCancelToken — 이 줄의 표시가 무효가 됐다. 남은 글을 보이지 않고 바로 멈춘다.

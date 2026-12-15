@@ -10,7 +10,12 @@ namespace UnityEngine
     public sealed class Coroutine
     {
         private readonly Stack<IEnumerator> _stack = new();
-        public Coroutine(IEnumerator routine) => _stack.Push(routine);
+        public IEnumerator Root { get; }
+        public Coroutine(IEnumerator routine)
+        {
+            Root = routine;
+            _stack.Push(routine);
+        }
 
         public bool Resume()
         {
@@ -38,12 +43,30 @@ namespace UnityEngine
             return coroutine;
         }
         public void StopCoroutine(Coroutine routine) => _routines.Remove(routine);
-        public void StopCoroutine(IEnumerator routine) => throw new NotSupportedException();
+        public void StopCoroutine(IEnumerator routine) =>
+            _routines.RemoveAll(c => ReferenceEquals(c.Root, routine));
         public void NextFrame()
         {
             foreach (Coroutine coroutine in _routines.ToArray())
                 if (!coroutine.Resume()) _routines.Remove(coroutine);
         }
+    }
+
+    public class AudioClip : Object { }
+    public class AudioSource : Object
+    {
+        public AudioClip clip;
+        public bool loop;
+        public float volume;
+        public bool isPlaying { get; private set; }
+        public void Play() => isPlaying = true;
+        public void Stop() => isPlaying = false;
+    }
+
+    public static class Mathf
+    {
+        public static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
+        public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);
     }
 
     public static class Time { public static int frameCount => 1; }

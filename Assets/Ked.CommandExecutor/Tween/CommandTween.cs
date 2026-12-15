@@ -12,7 +12,7 @@ using System;
 public sealed class CommandTween
 {
     private readonly Action<float> _onProgress;
-    private float _elapsed;
+    private double _elapsed;
 
     internal CommandTween(object target, float duration, Action<float> onProgress, Action onComplete)
     {
@@ -55,19 +55,23 @@ public sealed class CommandTween
         IsActive = false;
     }
 
-    internal void Advance(float deltaSeconds)
+    internal void Advance(double deltaSeconds, bool sample)
     {
         if (!IsActive)
             return;
 
-        _elapsed += deltaSeconds * Speed;
+        // 일반 프레임은 기존 float 연산을 유지한다. 시각 지정은 글자마다 나누어도
+        // 누적 오차가 생기지 않도록 double로 더하고 가장 가까운 마이크로초에 끝낸다.
+        _elapsed = sample
+            ? _elapsed + deltaSeconds * Speed
+            : (float)_elapsed + (float)deltaSeconds * Speed;
 
-        if (_elapsed >= Duration)
+        if (_elapsed >= Duration || (sample && Duration - _elapsed < 0.5e-6))
         {
             Complete();
             return;
         }
 
-        _onProgress?.Invoke(_elapsed / Duration);
+        _onProgress?.Invoke((float)_elapsed / Duration);
     }
 }

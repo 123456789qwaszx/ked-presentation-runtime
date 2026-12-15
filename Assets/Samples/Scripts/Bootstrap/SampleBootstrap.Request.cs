@@ -55,6 +55,12 @@ public partial class SampleBootstrap
         string[] args = Environment.GetCommandLineArgs();
         int index = Array.IndexOf(args, PreviewLineArgument);
         bool trace = Array.IndexOf(args, TraceLineArgument) >= 0;
+        if (!PlayerRequestFile.TryReadTimeArgument(args, out long? atUs)
+            || (atUs.HasValue && (index < 0 || trace)))
+        {
+            Debug.LogError($"{RequestTag} --at-us는 --preview-line과 함께 0 이상의 정수로 지정한다. --trace-line과 함께 쓸 수 없다.");
+            return;
+        }
         if (trace && index < 0)
         {
             Debug.LogError($"{RequestTag} {TraceLineArgument}는 {PreviewLineArgument}와 함께 지정한다.");
@@ -69,7 +75,7 @@ public partial class SampleBootstrap
                     || arg == BackgroundArgument || arg == BesideArgument))
                 Debug.LogError($"{RequestTag} {PreviewLineArgument}는 줄 ID 하나를 지정하고 다른 재생 요청과 함께 쓰지 않는다.");
             else
-                GoToLine(preview, "명령줄", previewLine: true, trace: trace);
+                GoToLine(preview, "명령줄", previewLine: true, trace: trace, atUs: atUs);
             return;
         }
 
@@ -141,7 +147,7 @@ public partial class SampleBootstrap
         }
 
         if (request.PreviewLine != null)
-            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace);
+            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace, atUs: request.AtUs);
 
         if (request.Stand != null)
             return FollowStand(request.Stand, RequestFileName);
@@ -189,7 +195,7 @@ public partial class SampleBootstrap
         }
     }
 
-    private bool GoToLine(string lineId, string from, bool previewLine = false, bool trace = false)
+    private bool GoToLine(string lineId, string from, bool previewLine = false, bool trace = false, long? atUs = null)
     {
         // 줄 ID는 .yarn의 #line: 값 그대로다("line:"까지). "line:"을 빼고 준 것도 받는다.
         if (!_scripts.TryFindLine(lineId, out _) && _scripts.TryFindLine("line:" + lineId, out _))
@@ -223,7 +229,7 @@ public partial class SampleBootstrap
             $"(챕터 {place.Chapter.ChapterId} · 장면의 루트 {place.SceneRootEpisodeId} · 간선 {place.Path.Count}개).");
 
         _tracedPreviewLineId = previewLine && trace ? lineId : null;
-        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes, previewLine);
+        _kedUI.Flow.GoTo(place.Chapter, place.SceneRootEpisodeId, place.Path, lineId, openEpisodes, previewLine, atUs);
         return true;
     }
 

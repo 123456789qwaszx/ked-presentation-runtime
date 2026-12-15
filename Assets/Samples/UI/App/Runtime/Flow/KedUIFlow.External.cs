@@ -31,7 +31,8 @@ namespace Ked.Samples.UI
             IReadOnlyList<ScenePathStep> path,
             string lineId,
             IReadOnlyCollection<string> openEpisodes = null,
-            bool previewLine = false)
+            bool previewLine = false,
+            long? atUs = null)
         {
             if (_launcher == null)
                 return;
@@ -41,7 +42,7 @@ namespace Ked.Samples.UI
                 StopFastForward();
                 CloseAllPanels();
 
-                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId, openEpisodes, previewLine);
+                await _launcher.StartAtAsync(chapter, sceneRootEpisodeId, path, lineId, openEpisodes, previewLine, atUs);
             }
             catch (Exception error)
             {

@@ -101,6 +101,18 @@ public sealed class BgmPlayer
         _fadeRoutine = _host.StartCoroutine(FadeOut(fadeDuration));
     }
 
+    // 크로스페이드 중에는 두 소스 모두 재생 중일 수 있다.
+    public void SilenceForPreview()
+    {
+        StopFade();
+        _held = false;
+        Intent = null;
+        _current.Stop();
+        _next.Stop();
+        _current.clip = _next.clip = null;
+        _current.volume = _next.volume = 0f;
+    }
+
     // 장면 입구 — 의도를 무음으로 비우고, 실제 소리는 Release까지 그대로 둔다.
     public void Hold()
     {

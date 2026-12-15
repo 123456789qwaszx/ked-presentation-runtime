@@ -36,6 +36,8 @@ public sealed class DialogueAdvanceDispatcher
     // 관문이 막으면(연출 명령 · 시크 · 쿨다운) false — 다음 프레임에 다시. 재생기가 멈췄으면 넘길 것이 없다 — true.
     public bool TryDispatchLineAutoAdvance()
     {
+        if (_playbackState.IsTimePreview)
+            return false;
         if (!_lines.IsRunning)
             return true;
 
@@ -51,6 +53,8 @@ public sealed class DialogueAdvanceDispatcher
 
     private void DispatchAdvance(AdvanceRequestKind kind)
     {
+        if (_playbackState.IsTimePreview)
+            return;
         if (kind == AdvanceRequestKind.User && _gate.IsForegroundBusy)
         {
             HurryWhileBusy();

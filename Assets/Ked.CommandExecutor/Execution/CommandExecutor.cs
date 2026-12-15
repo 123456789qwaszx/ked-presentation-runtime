@@ -78,6 +78,34 @@ public class CommandExecutor : MonoBehaviour
         StartStepRun(commands, _runId, _stepId, observer);
     }
 
+    // 정지 화면의 한 명령. 시간 소유자는 호출자다. 트윈을 등록하는 동기 구간만 실행하고
+    // 유니티의 다음 프레임에 이어질 코루틴은 만들지 않는다.
+    public bool TryApplyImmediate(CommandSpecBase spec, CommandRunScope scope)
+    {
+        if (scope == null || scope.IsCancelled || scope.ShouldCompressCommandExecution ||
+            !_factory.TryCreate(spec, out ISequenceCommand command) || command.WaitForCompletion)
+            return false;
+
+        return CompleteSynchronously(command.Execute(scope));
+    }
+
+    private static bool CompleteSynchronously(IEnumerator routine)
+    {
+        try
+        {
+            while (routine.MoveNext())
+            {
+                if (routine.Current is not IEnumerator nested || !CompleteSynchronously(nested))
+                    return false;
+            }
+            return true;
+        }
+        finally
+        {
+            (routine as System.IDisposable)?.Dispose();
+        }
+    }
+
     private void StartStepRun(List<ISequenceCommand> commands, int runId, int stepId,
         ICommandBatchObserver observer)
     {

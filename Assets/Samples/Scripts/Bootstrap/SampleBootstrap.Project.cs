@@ -667,7 +667,8 @@ public partial class SampleBootstrap
         if (shown > 0)
         {
             string lineId = _rollbackHistory.Points[shown - 1].lineId;
-            if (GoToLine(lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview, trace: lineId == _tracedPreviewLineId))
+            if (GoToLine(lineId, "진행을 다시 읽음", _progressionLauncher.IsLinePreview,
+                    trace: lineId == _tracedPreviewLineId, atUs: _progressionLauncher.PreviewTimeUs))
                 return;
         }
 

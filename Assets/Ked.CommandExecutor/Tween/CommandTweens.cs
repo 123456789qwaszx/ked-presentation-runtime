@@ -25,10 +25,15 @@ public static class CommandTweens
     }
 
     /// <summary>도는 트윈을 모두 deltaSeconds만큼 민다. 호스트의 Update가 프레임마다 한 번 부른다.</summary>
-    public static void Tick(float deltaSeconds)
+    public static void Tick(float deltaSeconds) => Tick(deltaSeconds, sample: false);
+
+    // 호스트가 실제 프레임 시계를 멈춘 동안에만 쓴다.
+    public static void TickMicroseconds(long deltaUs) => Tick(deltaUs / 1000000d, sample: true);
+
+    private static void Tick(double deltaSeconds, bool sample)
     {
         // 호스트만 시간을 전진시킨다. 콜백 중에는 같은 프레임을 다시 밀지 않는다.
-        if (_iterationDepth != 0 || deltaSeconds < 0f || float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds))
+        if (_iterationDepth != 0 || deltaSeconds < 0f || double.IsNaN(deltaSeconds) || double.IsInfinity(deltaSeconds))
             return;
 
         int count = Active.Count;
@@ -52,7 +57,7 @@ public static class CommandTweens
 
                 try
                 {
-                    tween.Advance(deltaSeconds);
+                    tween.Advance(deltaSeconds, sample);
                 }
                 catch (Exception exception)
                 { // 예외가 발생한 트윈만 중단한다.

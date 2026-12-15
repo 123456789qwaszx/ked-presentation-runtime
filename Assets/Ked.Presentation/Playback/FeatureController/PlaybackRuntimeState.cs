@@ -10,6 +10,7 @@ public sealed class PlaybackRuntimeState
     // 다음 줄에 들어설 때(StepHead.Enter) 내린다 — 다음 줄로 새지 않는다. 줄의 앞 앵커를 서두른 것은 start 앞에서 내린다.
     private bool _isStepHurried;
 
+    public bool IsTimePreview { get; internal set; }
     public bool IsAutoMode => _isAutoMode;
     public bool IsSpeedUpMode => _isSpeedUpMode;
     public bool IsRapidSkipMode => _isRapidSkipMode;

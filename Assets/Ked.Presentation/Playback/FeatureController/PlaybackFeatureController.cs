@@ -59,8 +59,20 @@ public sealed class PlaybackFeatureController
         ApplyRapidSkipState();
     }
 
+    public bool IsTimePreview => _playbackState.IsTimePreview;
+
+    public void SetTimePreview(bool enabled)
+    {
+        DisablePlaybackModifiers();
+        _episodeSkipController.Reset();
+        _playbackState.IsTimePreview = enabled;
+    }
+
     public void Tick()
     {
+        if (IsTimePreview)
+            return;
+
         // #auto 줄은 자동 진행보다 먼저 — 켜져 있지 않아도, 대기 없이 넘긴다. 막히면(연출 명령 · 시크) 다음 프레임에 다시.
         // #auto=길이면 줄이 들어온 때부터 그 머무름이 지나야 넘긴다. 머무는 동안의 클릭 · 빨리 넘기기는 제 길로 넘긴다.
         if (LineFullyShown && _lineDisplayState.IsLineAutoAdvancePending)
@@ -85,6 +97,9 @@ public sealed class PlaybackFeatureController
 
     public void ToggleAuto()
     {
+        if (IsTimePreview)
+            return;
+
         bool next = !IsAuto;
 
         _playbackState.SetAutoModeEnabled(next);
@@ -95,12 +110,18 @@ public sealed class PlaybackFeatureController
 
     public void ToggleSpeedUpMode()
     {
+        if (IsTimePreview)
+            return;
+
         _speedUpToggled = !_speedUpToggled;
         ApplySpeedUpModeState();
     }
 
     public void BeginSpeedUpMode()
     {
+        if (IsTimePreview)
+            return;
+
         _speedUpHeld = true;
         ApplySpeedUpModeState();
     }
@@ -126,6 +147,9 @@ public sealed class PlaybackFeatureController
     // 누를 때마다 보통 → 보기의 차례대로(PlaybackSettings.slowRateChoices) → 보통.
     public void CycleSlowRate()
     {
+        if (IsTimePreview)
+            return;
+
         float[] choices = _playbackState.PlaybackSettings.slowRateChoices;
         float next = PlaybackClock.NormalRate;
 
@@ -163,6 +187,9 @@ public sealed class PlaybackFeatureController
 
     public void BeginRapidSkip()
     {
+        if (IsTimePreview)
+            return;
+
         _rapidSkipHeld = true;
         ApplyRapidSkipState();
     }
@@ -175,7 +202,7 @@ public sealed class PlaybackFeatureController
 
     public bool RequestRollbackOneStep()
     {
-        if (_seekState.IsSeeking)
+        if (IsTimePreview || _seekState.IsSeeking)
             return false;
 
         if (!_rollbackController.GetRollbackPoint(out RollbackPoint target))
@@ -189,7 +216,7 @@ public sealed class PlaybackFeatureController
     // 고친 연출을 그 자리에서 다시 볼 때 쓴다(docs/PLAN_author-asset-reload.md 3단계).
     public bool RequestReplayCurrentLine()
     {
-        if (_seekState.IsSeeking)
+        if (IsTimePreview || _seekState.IsSeeking)
             return false;
 
         if (!_rollbackController.GetCurrentPoint(out RollbackPoint target))
@@ -201,7 +228,7 @@ public sealed class PlaybackFeatureController
 
     // 백로그 다시 듣기 — 장면을 가리지 않는다. 시크 중에는 막는다(시크가 끝나며 보이스를 다시 정한다).
     public bool CanReplayVoice(in DialogueLogEntry entry) =>
-        !_seekState.IsSeeking && !string.IsNullOrWhiteSpace(entry.voiceKey);
+        !IsTimePreview && !_seekState.IsSeeking && !string.IsNullOrWhiteSpace(entry.voiceKey);
 
     public bool ReplayVoice(in DialogueLogEntry entry) =>
         CanReplayVoice(entry)
@@ -216,11 +243,11 @@ public sealed class PlaybackFeatureController
     // 이전 장면 항목은 그 장면의 루트에서만 시작할 수 있는데,
     // 그것은 되감기가 아니라 확정된(Committed) 장면을 다시 여는 일이라 여기 기전이 아님. (false 반환 및 다른 곳에서 처리.)
     public bool CanJumpTo(in DialogueLogEntry entry) =>
-        !_seekState.IsSeeking && TryResolveJumpTarget(entry, out _);
+        !IsTimePreview && !_seekState.IsSeeking && TryResolveJumpTarget(entry, out _);
 
     public bool RequestBacklogJump(in DialogueLogEntry entry)
     {
-        if (_seekState.IsSeeking)
+        if (IsTimePreview || _seekState.IsSeeking)
             return false;
 
         if (!TryResolveJumpTarget(entry, out RollbackPoint target))
@@ -319,7 +346,7 @@ public sealed class PlaybackFeatureController
     
     public bool RequestSkipCurrentEpisode()
     {
-        if (_seekState.IsSeeking)
+        if (IsTimePreview || _seekState.IsSeeking)
             return false;
 
         if (!_episodeSkipController.Request())

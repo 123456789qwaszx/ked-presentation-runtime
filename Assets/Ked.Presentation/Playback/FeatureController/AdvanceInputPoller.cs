@@ -30,7 +30,7 @@ public sealed class AdvanceInputPoller : MonoBehaviour
 
     private void Update()
     {
-        if (InputBlocked != null && InputBlocked())
+        if (_featureController?.IsTimePreview == true || (InputBlocked != null && InputBlocked()))
             return;
 
         PollAdvance();

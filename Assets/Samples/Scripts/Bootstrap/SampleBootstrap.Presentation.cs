@@ -641,6 +641,13 @@ public partial class SampleBootstrap
             if (host == null || !host.IsRunning)
                 return;
 
+            if (_progressionLauncher.PreviewTimeUs is long atUs)
+            {
+                if (_rollbackHistory.GetCurrentPoint(out RollbackPoint point))
+                    GoToLine(point.lineId, "작가 자산을 다시 읽음", previewLine: true, atUs: atUs);
+                return;
+            }
+
             if (!_runtime.Features.RequestReplayCurrentLine())
                 return;
 
