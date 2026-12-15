@@ -32,5 +32,11 @@ public class SampleProjectTests
         Assert.True(book.TryFindLine("line:db01_023", out _, out var target));
         Assert.That(target.Anchors.First().Name, Is.EqualTo("in"));
         Assert.That(target.Anchors.First().Commands, Is.Not.Empty);
+
+        // Story Tools의 LivePreviewCheck는 이 줄의 처음·중간·끝을 대조한다.
+        Assert.True(book.TryFindLine("line:db01_074", out _, out var movement));
+        var start = movement.Anchors.Single(a => a.Name == "start").Commands.Select(at => at.Command);
+        foreach (string direction in new[] { "left", "right" })
+            Assert.That(start.Single(c => c.Name == direction).Arg(2), Is.EqualTo("0.8s"));
     }
 }

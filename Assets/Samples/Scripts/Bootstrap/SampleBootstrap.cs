@@ -189,7 +189,12 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _notices.ShowOnScreen = showProblemsOnScreen;
 
         // 빌드한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(SampleBootstrap.Project.cs).
+#if KED_PREVIEW_CHECK
+        // 임시 빌드를 저작 도구의 기본 Player로 등록하지 않는다.
+        PreparePreviewCheck();
+#else
         WritePlayerLocation();
+#endif
 
         // 어디서 읽을지를 먼저 정한다 — 프로젝트 폴더인가, 유니티 에셋(에디터의 재생만)인가(SampleBootstrap.Project.cs).
         // 폴더를 읽을 수 없으면 아무것도 세우지 않는다 — 다른 것으로 넘어가지 않는다.
@@ -339,9 +344,13 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         }
 
         // 저장은 읽는 곳마다 따로 둔다 — 프로젝트 폴더의 것과 견본의 것이 섞이지 않는다.
+#if KED_PREVIEW_CHECK
+        _saveRoot = Path.Combine(_checkFolder, "saves");
+#else
         _saveRoot = ReadsProjectFolder
             ? ProjectSaveRoot()
             : Path.Combine(Application.persistentDataPath, "saves-story");
+#endif
 
         return true;
     }

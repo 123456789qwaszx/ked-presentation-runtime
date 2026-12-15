@@ -16,6 +16,9 @@ public partial class SampleBootstrap
         {
             _liveServer = new LivePreviewServer(Path.GetDirectoryName(_gameFolder));
             _livePreview = new LivePreviewPump(_liveServer, SeekLivePreview, ExitLivePreview);
+#if KED_PREVIEW_CHECK
+            _linePresentationFlow.TimePreviewApplied += CaptureAppliedPreview;
+#endif
             _linePresentationFlow.TimePreviewApplied += _livePreview.Applied;
         }
         catch (Exception error)
@@ -27,6 +30,10 @@ public partial class SampleBootstrap
 
     private void StopLivePreview()
     {
+#if KED_PREVIEW_CHECK
+        if (_linePresentationFlow != null)
+            _linePresentationFlow.TimePreviewApplied -= CaptureAppliedPreview;
+#endif
         if (_livePreview != null)
             _linePresentationFlow.TimePreviewApplied -= _livePreview.Applied;
         _livePreview = null;
@@ -39,12 +46,20 @@ public partial class SampleBootstrap
         if (_livePreview == null || _progressionLauncher.IsTransitioning)
             return;
 
+#if KED_PREVIEW_CHECK
+        if (_capturingFrame) return;
+#endif
         try { _livePreview.Tick(Time.realtimeSinceStartupAsDouble); }
         catch (Exception error) { Debug.LogException(error); }
     }
 
     private bool SeekLivePreview(LivePreviewServer.Request request, bool refresh)
     {
+#if KED_PREVIEW_CHECK
+        _checkRequest = request;
+        _checkStart = Time.realtimeSinceStartupAsDouble;
+        _checkReused = false;
+#endif
         if (refresh)
         {
             ReloadProjectContent(out _, out _);
@@ -58,5 +73,9 @@ public partial class SampleBootstrap
     {
         if (_progressionLauncher.PreviewTimeUs.HasValue)
             _kedUI.Flow.ExitToTitle();
+#if KED_PREVIEW_CHECK
+        if (_captureIds != null)
+            StartCoroutine(FinishPreviewCheck());
+#endif
     }
 }

@@ -197,6 +197,19 @@ TCP 본문은 1~4096바이트의 UTF-8 JSON이다. 앞에 본문의 바이트 �
 - Esc로 바늘을 걷거나 줄을 바꾸면 미리 보기를 취소한다. 연결이 끊기면 그 연결이 연 시각 미리 보기만 끝낸다. 외부 재생 파일을 받으면 연결과 대기 요청을 정리한다.
 - v1은 줄 ID와 시각을 전달하며 기존 `LineLocator`의 첫 경로와 첫 등장을 사용한다. 특정 분기 경로나 반복 등장 순번 지정, 사용자의 재생 상태 복원은 지원하지 않는다.
 
+### Windows에서 검증용 Player 빌드와 화면 비교
+
+실시간 시크를 지원하는 두 저장소를 나란히 두고 이 프로젝트를 Unity에서 닫은 뒤, Windows의 **ked-story-tools 폴더**에서 실행한다. .NET 10 SDK와 이 프로젝트의 Unity Editor가 필요하다.
+
+```powershell
+dotnet run --project .\tests\LivePreviewCheck -c Release -- ..\ked-presentation-runtime
+```
+
+- `PlayerPackager.BuildPreviewCheck`가 `Builds/PreviewCheck/<빌드 ID>`에 Windows용 실행 파일과 견본 복사본을 만든다. 편집기에서 직접 빌드하려면 **Ked → Player → 실시간 시크 검증용 Player 빌드**를 쓴다. 릴리스 메뉴와 실행 파일 등록 경로에 영향을 주지 않는다.
+- 이 빌드에만 `KED_PREVIEW_CHECK`를 정의한다. 검사기의 `-kedCheckRun` 인자가 있을 때만 프레임을 수집하고 검사 종료 시 자동으로 닫는다. 저장은 검사별 폴더로 격리한다. 일반 배포에 이 빌드를 사용하지 않는다.
+- Story Tools의 실제 연결 코드가 `line:db01_074`의 0초, 0.4초, 0.8초를 요청한다. 새 장면과 캐시의 결과를 비교하고 응답 지연 100회와 연속 요청 1,000회의 마지막 시각을 확인한다. `checks/<실행 ID>/`에 PNG 8장, 요청과 프레임 기록, `summary.json`이 남는다.
+- 캡처는 Unity가 카메라와 UI를 그린 뒤에 한다. 글자 수 일치와 픽셀 차이를 검사한다. 판정 기준과 재실행 방법은 Story Tools의 `tests/LivePreviewCheck/README.md`에 있다. 이 검사는 순방향 일반 재생과의 대조, 모니터 표시 지연 측정과 별개다.
+
 ### 검증 순서
 
 ```sh

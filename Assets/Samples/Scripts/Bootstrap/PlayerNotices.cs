@@ -100,13 +100,18 @@ public sealed class PlayerNotices : MonoBehaviour
 
     #region 듣기
 
+    internal int ProblemCount { get; private set; }
+
     // 유니티의 로그 하나. 이 안에서 Debug.Log를 부르면 이 함수로 되돌아온다 — 부르지 않는다.
     private void OnLog(string message, string stackTrace, LogType type)
     {
         Record(message, stackTrace, type);
 
         if (IsProblem(type))
+        {
+            ProblemCount++;
             Show(message);
+        }
     }
 
     private static bool IsProblem(LogType type)

@@ -206,6 +206,9 @@ public partial class SampleBootstrap
         if (previewLine && !trace && atUs is long us &&
             _kedUI.Flow.TrySeekPreview(lineId, us, _linePresentationFlow.TrySeekPreview))
         {
+#if KED_PREVIEW_CHECK
+            _checkReused = true;
+#endif
             if (_livePreview?.Pending != true)
                 Debug.Log($"[시각 미리 보기] {lineId} {us}us (줄 재사용)");
             return true;

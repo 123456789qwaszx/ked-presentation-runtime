@@ -44,6 +44,41 @@ public static class PlayerPackager
     private static readonly string[] SkippedSampleFolders = { "art-src" };
     private const string TemporarySuffix = ".tmp";
 
+    // 검사 빌드는 릴리스 출력과 분리한다. 명령줄에서 실패하면 Unity가 0이 아닌 코드로 끝나야 한다.
+    [MenuItem("Ked/Player/실시간 시크 검증용 Player 빌드")]
+    public static void BuildPreviewCheck()
+    {
+        string root = Path.GetDirectoryName(Application.dataPath);
+        string sample = Path.Combine(root, SampleFolderName);
+        if (!Directory.Exists(Path.Combine(sample, "game")) || !Directory.Exists(Path.Combine(sample, "assets")))
+            throw new DirectoryNotFoundException("검사에 필요한 sample-project의 game과 assets를 확인하세요.");
+
+        string[] args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-kedCheckId");
+        string id = index < 0 ? Guid.NewGuid().ToString("N") : Guid.ParseExact(args[index + 1], "N").ToString("N");
+        string output = Path.Combine(root, "Builds", "PreviewCheck", id);
+        if (Directory.Exists(output))
+            throw new IOException($"이미 검사 빌드가 있습니다. {output}");
+        Directory.CreateDirectory(output);
+        string exe = Path.Combine(output, ExecutableName);
+        BuildReport build = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+        {
+            scenes = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray(),
+            locationPathName = exe,
+            target = BuildTarget.StandaloneWindows64,
+            options = BuildOptions.None,
+            extraScriptingDefines = new[] { "KED_PREVIEW_CHECK" },
+        });
+        if (build.summary.result != BuildResult.Succeeded || !File.Exists(exe))
+            throw new InvalidOperationException($"실시간 시크 검사 빌드 실패 ({build.summary.result})");
+
+        CopySample(sample, Path.Combine(output, SampleFolderName));
+        File.WriteAllText(Path.Combine(output, "preview-check.txt"), Application.unityVersion);
+        Debug.Log($"[실시간 시크 검사] {exe}");
+        if (!Application.isBatchMode)
+            EditorUtility.RevealInFinder(exe);
+    }
+
     [MenuItem(MenuPath)]
     public static void Package()
     {
