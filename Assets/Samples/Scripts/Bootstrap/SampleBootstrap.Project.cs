@@ -77,7 +77,8 @@ public partial class SampleBootstrap
     /// </summary>
     private static void WritePlayerLocation()
     {
-        if (Application.isEditor)
+        // Android에서는 툴이 플레이어를 자리로 찾지 않는다 — 앱의 이름으로 넘긴다(SampleBootstrap.Handoff.cs).
+        if (Application.isEditor || AndroidIntents.Supported)
             return;
 
         try
@@ -149,6 +150,12 @@ public partial class SampleBootstrap
 
                 if (given.Length == 0)
                     return true;
+            }
+            else if (AndroidIntents.Supported)
+            {
+                // Android에는 명령줄도 실행 파일 곁의 견본도 없다 — 편집 앱이 넘겨준 작품을 읽는다(SampleBootstrap.Handoff.cs).
+                if (!TryReceiveProjectAtStart(out given))
+                    return false;
             }
             else
             {
@@ -508,7 +515,13 @@ public partial class SampleBootstrap
     /// </summary>
     private void WatchProjectFolder()
     {
+        // 편집 앱이 새로 넘겼으면 묶음부터 맞춘다 — 바뀐 파일을 바로 아래의 다시 읽기가 읽는다(SampleBootstrap.Handoff.cs).
+        ReceiveHandoffWhileRunning();
+
         ReloadProjectContent(out bool reloaded, out bool progressionChanged);
+
+        if (TryFollowPendingHandoff())
+            return;
 
         if (TryFollowRequestFile())
             return;

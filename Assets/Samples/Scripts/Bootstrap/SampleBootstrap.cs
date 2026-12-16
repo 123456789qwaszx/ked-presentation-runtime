@@ -235,6 +235,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             vnAdvanceInputPoller.enabled = false;
 
         enabled = false;
+
+        // Android — 서지 못한 채로도 편집 앱으로 돌아가고 새로 넘겨받는다(SampleBootstrap.Handoff.cs).
+        WatchHandoffWhileStopped();
     }
 
     private void OnDestroy()
@@ -550,7 +553,10 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
         // 명령줄의 --line · --story가 있으면 타이틀에 머물지 않고 그리로 간다(SampleBootstrap.Request.cs).
         StartLivePreview();
-        FollowStartRequest();
+
+        // 편집 앱이 넘겨 켰으면 그 요청을 따른다(SampleBootstrap.Handoff.cs). 아니면 명령줄을 본다.
+        if (!FollowStartHandoff())
+            FollowStartRequest();
     }
 
     // 런처가 앞 회차를 멈춘 뒤, 새 장면을 열기 전에 호출한다.
@@ -574,6 +580,9 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
 
     private void Update()
     {
+        // 넘겨받아 켜졌으면 기기의 뒤로 가기가 편집 앱으로 돌아간다(SampleBootstrap.Handoff.cs).
+        TickHandoff();
+
         _saveMaintenance?.Tick(Time.realtimeSinceStartupAsDouble);
 
         // 연출의 트윈과 이모지는 재생의 시계로 돈다 — 느린 배속이면 넘기는 초가 그만큼 줄어든다.

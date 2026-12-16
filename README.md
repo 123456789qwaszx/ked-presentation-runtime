@@ -111,6 +111,8 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line line:db01_023
 - `--project` 없이 켜면 실행 파일 곁의 견본 프로젝트(`sample-project/` — 릴리스의 묶음에 함께 든다)를 튼다. 곁에 견본이 없으면 "프로젝트를 주지 않았다"고 알리고 서지 않는다. 플레이어는 유니티 에셋의 이야기를 읽지 않는다 — 프로젝트 폴더만 읽는다.
 - **릴리스의 묶음**은 메뉴 `Ked/Player/릴리스 묶음 만들기`가 낸다 — 빌드 → 견본 프로젝트를 곁에 → zip → `release.json`(`Builds/Player/`). 판 번호는 Player Settings의 Version이다. **깨끗한 사본에서 짓는다** — `Resources` 폴더의 것은 모두 빌드에 들어가므로, Assets에 Git에 없는 파일이 있으면 메뉴가 알리고 멈춘다. 차례는 [`docs/PLAN_player.md`](docs/PLAN_player.md) §5.4.
 - PowerShell에서는 `.\KedPlayer.exe --project "<절대 경로>"`로 켠다.
+- **Android용 플레이어**는 폰 · 태블릿의 편집 앱([ked-vnmobile](https://github.com/123456789qwaszx/ked-vnmobile))이 넘겨준 작품을 튼다(**제안 · 폰에서 돌려 보지 않았다**).
+  Build Profiles에서 Android로 바꿔 짓는다 — 받는 조건은 지을 때 선언 파일에 적힌다. 앱 ID는 `app.ked.player`다. 약속과 지은 것은 [`docs/PLAN_player.md`](docs/PLAN_player.md) §5.6.
 
 ## 둘러볼 곳
 

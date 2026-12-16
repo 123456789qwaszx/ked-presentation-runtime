@@ -26,6 +26,8 @@
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewServer.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewPump.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerHandoff.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Editor/PlayerHandoffManifest.cs" />
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineTimePreview.cs" />

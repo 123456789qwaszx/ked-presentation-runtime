@@ -6,6 +6,8 @@ on:
       - 'Assets/Ked.Presentation/**'
       - 'Assets/Ked.CommandExecutor/**'
       - 'Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs'
+      - 'Assets/Samples/Scripts/Bootstrap/PlayerHandoff.cs'
+      - 'Assets/Samples/Scripts/Editor/PlayerHandoffManifest.cs'
       - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
@@ -14,6 +16,8 @@ on:
       - 'Assets/Ked.Presentation/**'
       - 'Assets/Ked.CommandExecutor/**'
       - 'Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs'
+      - 'Assets/Samples/Scripts/Bootstrap/PlayerHandoff.cs'
+      - 'Assets/Samples/Scripts/Editor/PlayerHandoffManifest.cs'
       - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
@@ -34,6 +38,7 @@ jobs:
             Assets/Ked.Presentation/Tests/EditMode
             Assets/Ked.CommandExecutor
             Assets/Samples/Scripts/Bootstrap
+            Assets/Samples/Scripts/Editor
             sample-project/game
             tests/PlayerRuntime
       - uses: actions/setup-dotnet@v4
