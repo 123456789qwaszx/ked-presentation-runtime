@@ -66,6 +66,7 @@ public partial class SampleBootstrap
             _linePresentationFlow.InvalidateTimePreview();
         }
 
+        _studio?.Display.Begin(null);
         return GoToLine(request.Line, "Story Tools", previewLine: true, atUs: request.AtUs);
     }
 

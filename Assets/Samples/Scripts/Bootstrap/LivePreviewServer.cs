@@ -42,13 +42,18 @@ public sealed class LivePreviewServer : IDisposable
     private Request _waiting;
     private Request _current;
 
-    public static string DiscoveryFile(string project)
+    internal static string ProjectKey(string project)
     {
         string path = Path.GetFullPath(project).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         if (Path.DirectorySeparatorChar == '\\')
             path = path.ToUpperInvariant();
         using var hash = SHA256.Create();
-        string key = BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(path))).Replace("-", "");
+        return BitConverter.ToString(hash.ComputeHash(Encoding.UTF8.GetBytes(path))).Replace("-", "");
+    }
+
+    public static string DiscoveryFile(string project)
+    {
+        string key = ProjectKey(project);
         string home = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (string.IsNullOrEmpty(home))
             throw new IOException("사용자별 데이터 폴더를 찾지 못했다.");
@@ -212,7 +217,7 @@ public sealed class LivePreviewServer : IDisposable
         packet[name]?.Type == JTokenType.Integer ? (long)packet[name] : -1;
 
     // 앞 두 바이트는 본문의 UTF-8 바이트 수(상위부터). 한 패킷은 최대 4 KiB.
-    private static JObject Read(Stream stream)
+    internal static JObject Read(Stream stream)
     {
         int high = stream.ReadByte();
         int low = stream.ReadByte();
@@ -234,7 +239,7 @@ public sealed class LivePreviewServer : IDisposable
         return packet;
     }
 
-    private static void Write(Stream stream, object value)
+    internal static void Write(Stream stream, object value)
     {
         byte[] data = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(value));
         if (data.Length > 4096) throw new IOException("응답이 너무 길다.");

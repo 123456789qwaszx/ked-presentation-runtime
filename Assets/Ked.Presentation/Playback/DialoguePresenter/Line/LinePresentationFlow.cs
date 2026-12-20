@@ -7,6 +7,12 @@ using UnityEngine;
 public sealed class LinePresentationFlow
 {
     public event Action LineDisplayed;
+
+    // 표시가 끝난 줄의 입력 대기 구간만 노출한다. 시크 통과·정지 시각·다음 줄에는 남기지 않는다.
+    private LinePresentationContext _displayed;
+    public LinePresentationContext DisplayedLine => _boxPresentation.ShowsLine ? _displayed : null;
+    public bool CanReplaceBody => DisplayedLine != null && _boxPresentation.UsesTypewriter &&
+                                  !_boxPresentation.KeepsCharacterName;
     // (줄, 시각, 일부 명령 누락). 장면을 새로 열든 멈춘 줄을 다시 쓰든 적용이 끝난 뒤 한 번 알린다.
     public event Action<string, long, bool> TimePreviewApplied;
 
@@ -69,6 +75,7 @@ public sealed class LinePresentationFlow
         Func<LinePresentationRun> beginRun,
         Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
+        _displayed = null;
         InvalidateTimePreview();
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
@@ -257,7 +264,12 @@ public sealed class LinePresentationFlow
 
         // Phase: WaitingForAdvance -> Completed
         SetPhase(ctx, LinePresentationPhase.WaitingForAdvance);
-        await waitForAdvance(ctx.Token);
+        _displayed = ctx;
+        try { await waitForAdvance(ctx.Token); }
+        finally
+        {
+            if (ReferenceEquals(_displayed, ctx)) _displayed = null;
+        }
 
         SetPhase(ctx, LinePresentationPhase.Completed);
     }

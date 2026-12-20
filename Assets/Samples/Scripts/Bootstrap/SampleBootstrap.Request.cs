@@ -74,8 +74,8 @@ public partial class SampleBootstrap
                 || Array.Exists(args, arg => arg == LineArgument || arg == StoryArgument || arg == StandArgument
                     || arg == BackgroundArgument || arg == BesideArgument))
                 Debug.LogError($"{RequestTag} {PreviewLineArgument}는 줄 ID 하나를 지정하고 다른 재생 요청과 함께 쓰지 않는다.");
-            else
-                GoToLine(preview, "명령줄", previewLine: true, trace: trace, atUs: atUs);
+            else if (!GoToLine(preview, "명령줄", previewLine: true, trace: trace, atUs: atUs))
+                _studio?.Display.Reject();
             return;
         }
 
@@ -105,7 +105,7 @@ public partial class SampleBootstrap
         if (string.IsNullOrEmpty(line) && string.IsNullOrEmpty(story))
             return;
 
-        FollowRequest(line, story, "명령줄");
+        if (!FollowRequest(line, story, "명령줄")) _studio?.Display.Reject();
     }
 
     // 켤 때 이미 있는 요청 파일은 본 것으로 친다 — 그 뒤에 새로 쓰인 것만 따른다.
@@ -146,15 +146,18 @@ public partial class SampleBootstrap
             return false;
         }
 
+        // 독립 도구의 요청은 Studio가 보낸 요청의 결과가 될 수 없다.
+        if (_studio != null)
+            _studio.Display.Begin(request.StudioRequest);
         _liveServer?.Disconnect();
         _livePreview?.Release();
-        if (request.PreviewLine != null)
-            return GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace, atUs: request.AtUs);
-
-        if (request.Stand != null)
-            return FollowStand(request.Stand, RequestFileName);
-
-        return FollowRequest(request.Line, request.Story, RequestFileName);
+        bool accepted = request.PreviewLine != null
+            ? GoToLine(request.PreviewLine, RequestFileName, previewLine: true, trace: request.Trace, atUs: request.AtUs)
+            : request.Stand != null
+                ? FollowStand(request.Stand, RequestFileName)
+                : FollowRequest(request.Line, request.Story, RequestFileName);
+        if (!accepted) _studio?.Display.Reject();
+        return accepted;
     }
 
     // 요청 하나를 따른다 — 줄이 있으면 그 줄로, 없고 이야기가 있으면 그 이야기의 첫 챕터로. 가기 시작했으면 true.

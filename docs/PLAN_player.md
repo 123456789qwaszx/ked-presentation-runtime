@@ -880,3 +880,13 @@ P1의 약속(§5)에 비춰 P2의 계획을 고쳤다. 한 번에 하나, 소유
 - 시스템(블러 · 깊이 · 카메라)을 판이 따로 붙는 패키지로 쪼개기 — 게임 여럿이 골라 쓸 때의 일이다.
 - 유니티 에디터의 길 걷기 — `Assets/Dialogue`를 읽는 지금의 재생과 툴의 지금 설정은 그대로 둔다.
 - 메뉴 · 상점 같은 게임의 나머지를 프로젝트 폴더로 꾸미기 — 플레이어의 화면은 예제 UI 그대로다.
+
+## K06-2 · Studio에서 실제로 표시한 대사를 확인한다
+
+런처와 함께 바뀐 실험용 규약이다. 이전 Player에는 이 응답이 없다. 기본 실행과 배포본은 기존 재생 동작을 유지한다. 프로젝트 잠금을 쥔 Player에만 KED_STUDIO_READING 값이 있을 때 Studio로 연결한다. 기존 Tools의 실시간 정지 시각 소켓과 분리하고 같은 프레임 읽기·쓰기를 쓴다. 전송 스레드가 Unity 객체를 만지지 않는다.
+
+1. 환경 변수는 포트, 새 세션 ID, 첫 요청 ID를 콜론으로 구분한다. ID는 GUID의 N 형식이다. 이후 player-request.json은 선택적 studioRequest를 받는다. 식별자가 없는 독립 요청과 Tools 시각 이동은 직전 Studio 요청의 확인을 해제한다. 일반 line, previewLine, atUs, trace, stand의 의미는 유지한다.
+2. 루프백 한 연결에서 앞 2바이트가 본문 길이인 UTF-8 JSON을 교환한다. 상위 바이트를 먼저 보내며 상한은 4096바이트다. v=1, session, project, request, story, line, mode, revision, editable, edit, result를 보낸다. project는 LivePreviewServer의 기존 프로젝트 경로 지문이다. 본문과 PC 경로는 보고하지 않는다. Studio는 빈 객체 또는 같은 session, project, request, story, line, mode, revision에 다음 edit과 text를 붙여 답한다.
+3. LinePresentationFlow에서 표시를 마친 뒤 입력을 기다리는 화면만 대상으로 한다. play와 preview를 구분하고, 시크 통과·숨은 상자·시각 정지·인물 무대·생성 ID·전환 중에는 위치를 주지 않는다. 같은 ID를 다시 만나도 표시 객체가 바뀌면 revision을 올린다. 확인할 줄이 없으면 idle, 요청을 열지 못하면 error다. player-trace.json은 마지막 일반 대사로 쓰지 않는다.
+4. [문구 시험]은 현재 활성화된 일반 본문 표면에 한정한다. 주 스레드에서 적용 직전 대상을 다시 비교한다. 한 줄의 작성자가 확정한 일반 문자열만 TMP에 표시하고 메시를 갱신한다. 표시 결과를 확인하면 applied, 거절하면 rejected를 보낸다. 대본 파일, EpisodeLine, 자동 저장, 백로그, 재생 진행, 명령 실행, 음성 재시작을 호출하지 않는다. 다음 줄이나 재생 시 사라지는 시험이다.
+5. .NET에서 이전 세션·분기 반복·재전송·구조 표지 거절과 표시 대역을 검사했다. Unity 빌드에서는 실제 표면 반영, 한글, 넘김·되감기, 중복 음성·인사·선택·저장·백로그 유무를 별도로 확인한다. 실험을 끄려면 기존 런처로 실행한다. 작품과 세이브의 형식 변환은 없다.

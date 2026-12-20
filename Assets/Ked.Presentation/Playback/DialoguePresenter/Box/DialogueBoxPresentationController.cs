@@ -43,6 +43,8 @@ public partial class DialogueBoxPresentationController
     // 메신저 줄은 말풍선이 한 번에 선다 — 줄 흐름이 타자기 단계를 건너뛴다.
     public bool UsesTypewriter { get; private set; } = true;
 
+    internal bool ShowsLine => _boxState.IsVisible;
+
     // 마지막 ShowLineAsync가 고른 표면이 화자 이름 자리까지 줄의 글로 보이는가(쌓이는 글).
     // 줄 흐름이 타자기에 넘길 글을 고른다.
     public bool KeepsCharacterName { get; private set; }

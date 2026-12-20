@@ -27,6 +27,7 @@ public sealed class PlayerRequestFile
     public string Line;
     public string Story;
     public string PreviewLine;
+    public string StudioRequest;
     public bool Trace;
     public long? AtUs;
     public const string TimeArgument = "--at-us";
@@ -79,6 +80,7 @@ public sealed class PlayerRequestFile
             !TryText(root, "story", "story", out string story, out problem))
             return false;
 
+        string studio = root["studioRequest"]?.Type == JTokenType.String ? (string)root["studioRequest"] : null;
         bool trace = false;
         if (root.TryGetValue("trace", out JToken traceToken))
         {
@@ -111,7 +113,7 @@ public sealed class PlayerRequestFile
                 problem = "previewLine은 비어 있지 않은 줄 ID 하나만 받는다. line · story · stand와 함께 쓸 수 없다.";
                 return false;
             }
-            request = new PlayerRequestFile { PreviewLine = id, Trace = trace, AtUs = atUs };
+            request = new PlayerRequestFile { StudioRequest = studio, PreviewLine = id, Trace = trace, AtUs = atUs };
             return true;
         }
 
@@ -148,7 +150,7 @@ public sealed class PlayerRequestFile
             stand = new StandRequest { Figure = figure, Beside = beside, Background = background };
         }
 
-        request = new PlayerRequestFile { Line = line, Story = story, Stand = stand };
+        request = new PlayerRequestFile { StudioRequest = studio, Line = line, Story = story, Stand = stand };
         return true;
     }
 
