@@ -23,6 +23,7 @@
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/BgmPlayer.cs" />
     <Compile Include="../../Assets/Ked.CommandExecutor/**/*.cs" />
+    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerRegistration.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewServer.cs" />
     <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewPump.cs" />

@@ -188,7 +188,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
         _notices = gameObject.AddComponent<PlayerNotices>();
         _notices.ShowOnScreen = showProblemsOnScreen;
 
-        // 빌드한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(SampleBootstrap.Project.cs).
+        // 직접 실행한 플레이어는 제 자리를 PC에 적는다 — 툴이 읽어 플레이어를 켠다(SampleBootstrap.Project.cs).
 #if KED_PREVIEW_CHECK
         // 임시 빌드를 저작 도구의 기본 Player로 등록하지 않는다.
         PreparePreviewCheck();
