@@ -4,7 +4,10 @@ on:
     branches: [dev, main, saveCoordinator]
   pull_request:
     paths:
-      - 'Assets/Ked.Progression/**'
+      - 'Packages/manifest.json'
+      - 'Packages/packages-lock.json'
+      - 'scripts/setup-local-packages.sh'
+      - 'tests/Directory.Build.props'
       - 'tests/ProgressionCore/**'
       - '.github/workflows/progression-core.yml'
   workflow_dispatch:
@@ -14,12 +17,20 @@ jobs:
   progression-core:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ked-presentation-runtime
     steps:
       - uses: actions/checkout@v4
         with:
+          path: ked-presentation-runtime
+          persist-credentials: false
           sparse-checkout: |
-            Assets/Ked.Progression
+            Packages
+            scripts
             tests/ProgressionCore
+      - name: Prepare sibling UPM packages
+        run: bash scripts/setup-local-packages.sh
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'

@@ -4,16 +4,22 @@ on:
     branches: [dev, main]
     paths:
       - 'Assets/Ked.Presentation/**'
-      - 'Assets/Ked.CommandExecutor/**'
-      - 'Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs'
+      - 'Packages/manifest.json'
+      - 'Packages/packages-lock.json'
+      - 'scripts/setup-local-packages.sh'
+      - 'tests/Directory.Build.props'
+      - 'Assets/Samples/Scripts/Bootstrap/**'
       - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
   pull_request:
     paths:
       - 'Assets/Ked.Presentation/**'
-      - 'Assets/Ked.CommandExecutor/**'
-      - 'Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs'
+      - 'Packages/manifest.json'
+      - 'Packages/packages-lock.json'
+      - 'scripts/setup-local-packages.sh'
+      - 'tests/Directory.Build.props'
+      - 'Assets/Samples/Scripts/Bootstrap/**'
       - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
@@ -24,18 +30,26 @@ jobs:
   player-runtime:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ked-presentation-runtime
     steps:
       - uses: actions/checkout@v4
         with:
+          path: ked-presentation-runtime
+          persist-credentials: false
           sparse-checkout: |
+            Packages
+            scripts
             Assets/Ked.Presentation/Core
             Assets/Ked.Presentation/Playback
             Assets/Ked.Presentation/Stage
             Assets/Ked.Presentation/Tests/EditMode
-            Assets/Ked.CommandExecutor
             Assets/Samples/Scripts/Bootstrap
             sample-project/game
             tests/PlayerRuntime
+      - name: Prepare sibling UPM packages
+        run: bash scripts/setup-local-packages.sh
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'

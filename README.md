@@ -8,17 +8,46 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 
 > **Yarn 대본을 줄 단위로 연출하고, 지금 재생 중인 단위 하나 안에서 그 연출을 기억하고 되감는다.**
 
-- **여기 있는 것** — 연출 명령의 실행과 수명, 한 줄의 표시, 전진·스킵·롤백·백로그·줄 시크, 재생 단위의 수명,
+- **여기 있는 것** — 연출 명령 구현과 실행기 연결, 한 줄의 표시, 전진·스킵·롤백·백로그·줄 시크, 재생 단위의 수명,
   연출 기억(저장이 없어도 들고 있는 줄 위치·선택 기록·백로그), 정지 프레임 계산.
-- **꽂혀 있는 것** — 다음에 무엇을 재생할지(챕터 진행)와 확정·저장 정책은 형제 저장소 `ked-progression-runtime`의
-  순수 C# 코어가 맡습니다. 이 저장소에는 복사 반입돼 있고(`Assets/Ked.Progression/`), 진행·저장 예제가 그것을 꽂아 씁니다.
-- **밖에 있는 것** — 저작. 외부 툴(VnTool)이 만든 `.yarn` 텍스트와 챕터 JSON(`*.progression.json`)을 이 런타임이 재생합니다.
-- **떼어 둔 것(2026-10-27)** — 이 저장소가 원본입니다. 포트폴리오에서 따로 보이려고 연출 커맨드의 **실행기**(`Assets/Ked.CommandExecutor/`)를
-  [ked-command-executor](https://github.com/123456789qwaszx/ked-command-executor)에, 리그·철도·커맨드·파서·정지 프레임 코어인 **무대**(`Assets/Ked.Presentation/`의 Playback을 뺀 전부와 `ExportedTuning/`)를
-  [ked-stage-runtime](https://github.com/123456789qwaszx/ked-stage-runtime)에 떼어 두었습니다(분리본). 고치는 곳은 이 저장소이고 분리본이 따라갑니다.
-  가른 근거는 [docs/PLAN_stage-seam.md](docs/PLAN_stage-seam.md), 분리본의 판은 각 폴더의 `Documentation~/vendoring.md`.
+- **공통 패키지** — [ked-command-executor](https://github.com/123456789qwaszx/ked-command-executor)는 명령 실행과 수명을, [ked-progression-runtime](https://github.com/123456789qwaszx/ked-progression-runtime)은 챕터 진행과 저장 정책을 담당합니다.
+- **저작** — 외부 툴이 만든 Yarn 대본과 챕터 JSON을 재생합니다.
+- **무대** — 리그, 개별 연출 명령, 파서, 정지 프레임 계산은 여기서 관리합니다. [ked-stage-runtime](https://github.com/123456789qwaszx/ked-stage-runtime)은 무대의 분리본입니다.
 
 결정의 근거는 [docs/PLAN_playback-unit.md](docs/PLAN_playback-unit.md)(E1–E5)와 [SCOPE-BOUNDARY.md](SCOPE-BOUNDARY.md)에 있습니다.
+
+## 로컬 패키지 설정
+
+Unity를 닫고 이 저장소의 루트에서 아래 명령을 실행합니다. Windows에서는 Git Bash를 사용합니다.
+
+```bash
+bash scripts/setup-local-packages.sh
+```
+
+이 명령은 빠진 형제 저장소만 복제하고, CI와 같은 커밋에서 각 저장소에 `local/presentation` 브랜치를 만듭니다. 기존 폴더의 브랜치와 작업 파일은 그대로 둡니다. 이전 버전에 `package.json`이 없으면 해당 저장소의 작업을 저장한 뒤 `git fetch origin`, `git switch dev`, `git pull --ff-only origin dev`로 갱신하고 다시 실행하세요.
+
+| 저장소 | Unity가 사용하는 경로 | 수정하는 코드 |
+|---|---|---|
+| `ked-command-executor` | `../ked-command-executor/Assets/Ked.CommandExecutor` | CommandBase, SequencePlayer, 공통 트윈 |
+| `ked-progression-runtime` | `../ked-progression-runtime/Assets/Ked.Progression` | ProgressionDriver, SaveCoordinator |
+| `ked-presentation-runtime` | `Assets/Ked.Presentation`, `Assets/Samples` | 개별 연출 명령, SceneRunner, 저장 브리지 |
+
+세 저장소를 같은 상위 폴더에 두고 Unity 6000.3.16f1에서 이 프로젝트만 엽니다. `Packages/manifest.json`의 `file:` 경로는 `Packages` 기준입니다. Unity의 Packages 창에서 수정한 파일은 각 형제 저장소에 바로 저장됩니다. 같은 코드를 Assets에 복사하면 어셈블리와 GUID가 중복됩니다.
+
+### 패키지 변경과 검증
+
+1. 공통 코드를 수정했다면 해당 패키지 저장소에서 테스트하고 커밋을 원격에 올립니다.
+2. 이 프로젝트가 사용할 버전을 바꿀 때 [설정 스크립트](scripts/setup-local-packages.sh) 끝의 해당 커밋 SHA를 갱신합니다. 기존 로컬 폴더는 현재 작업 파일을 계속 사용합니다. CI는 스크립트가 지정한 커밋을 새로 받습니다.
+3. 아래 네 검증을 실행하고 이 저장소의 변경을 커밋합니다. 패키지 저장소에서만 푸시하면 이 저장소의 Actions는 실행되지 않습니다.
+
+```bash
+dotnet test tests/PlayerRuntime -c Release
+dotnet test tests/ProgressionCore -c Release
+dotnet run --project tests/ProgressionHost -c Release
+dotnet run --project tests/SaveLifecycle -c Release
+```
+
+Unity Test Runner에서는 두 패키지의 EditMode 테스트와 Progression의 PlayMode 테스트를 확인할 수 있습니다. 실제 샘플 씬에서 명령 스킵, 되감기, 장면 전환과 저장 후 이어하기도 확인합니다.
 
 ## 사용법
 
@@ -152,7 +181,7 @@ KedPlayer.exe --project <프로젝트 폴더> --preview-line line:db01_023
 
 ### 4. 연출 명령과 실행 구조
 
-* `Assets/Ked.CommandExecutor/` — 실행기(커맨드 수명 · 스텝 스코프 · 압축 정책 포트). 분리본 ked-command-executor가 따라간다
+* `com.ked.command-executor/Runtime` — 실행기, 스텝 수명, 압축 정책과 공통 트윈
 * `Assets/Ked.Presentation/Playback/CommandBridge/` — 대본 커맨드가 들어오는 곳(`StageCommandBridge`) — 커맨드 표(`CommandBridge.Table.cs`)와 영역별 함수
 * `Assets/Ked.Presentation/Stage/Grammar/` — 낱말 해석(`Tokens/`) · 그림 팝업 프리셋
 * `Assets/Ked.Presentation/Stage/{Character,Shot,ScreenEffect,Audio,Control}/` — 기능마다 시스템과 그 커맨드 · 팩토리
@@ -196,12 +225,12 @@ _destPos = target.Value.XY.ToUnity();                            // 트윈 종�
 
 ### 6. 진행 층
 
-* `Assets/Ked.Progression/` — 판정 코어와 챕터 실행 경계(엔진 의존 0, 복사 반입)
+* `com.ked.progression/Runtime/Core` — 판정 코어와 챕터 실행 경계
 * `Assets/Samples/Scripts/ProgressionHost/` — 진행 코어를 연출에 꽂는 얇은 어댑터. Scene 실행 순서, 로딩, 저장 브리지
 
 챕터 JSON을 실어 불변식을 검사하고, 대사 재생 뒤 한 번 판정해 선택지를 띄우고
 스탯 반영과 이동을 장면 경계에서 한 번에 커밋하는 루프는
-[ProgressionDriver.cs](Assets/Ked.Progression/Core/ProgressionDriver.cs)와
+[ProgressionDriver.cs](https://github.com/123456789qwaszx/ked-progression-runtime/blob/main/Assets/Ked.Progression/Runtime/Core/ProgressionDriver.cs)와
 [SceneRunner.cs](Assets/Samples/Scripts/ProgressionHost/SceneRunner.cs)에 있습니다.
 
 `ProgressionDriver`는 `ISceneRunner`를 통해 게임의 `SceneRunner`를 실행합니다. SceneRunner는
@@ -211,7 +240,7 @@ _destPos = target.Value.XY.ToUnity();                            // 트윈 종�
 SceneRunner의 실행 순서와 리플레이·롤백·로드·정지 규칙도 유니티 없이 검증합니다 —
 `dotnet run --project tests/ProgressionHost/ProgressionHost.csproj`.
 
-저장도 같은 경계로 나뉩니다. 챕터·장면·경로·스탯과 슬롯·갈라지기는 반입본의 `Ked.Progression.Save`가,
+저장도 같은 경계로 나뉩니다. 챕터·장면·경로·스탯과 슬롯·갈라지기는 패키지의 `Ked.Progression.Save`가,
 줄 위치·백로그는 저장이 없어도 연출이 늘 들고 있는 기억이고, 진행 저장에는 문자열 한 칸(`HostState`)으로 실립니다 —
 [PlaybackMemory.cs](Assets/Ked.Presentation/Playback/Memory/PlaybackMemory.cs)가 꺼내고 되돌립니다.
 `dotnet run --project tests/SaveLifecycle/SaveLifecycle.csproj`.

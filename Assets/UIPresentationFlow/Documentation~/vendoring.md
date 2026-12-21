@@ -8,7 +8,7 @@
 반입   Assets/UIPresentationFlow/  ← 이 폴더 (원본과 같은 자리 · 같은 배치)
 ```
 
-`Assets/Ked.Progression/`과 같은 방식이다. 규율도 같다. **사본만 고치지 않는다.** 고칠 일이 생기면 원본에서 먼저 고치고 다시 반입한다.
+**사본만 고치지 않는다.** 고칠 일이 생기면 원본에서 먼저 고치고 다시 반입한다.
 
 들여온 이유는 예제 UI를 UIPF 위에서 다시 세우기 위해서다(`docs/PLAN_uipf-ui.md`). 본체(`Assets/Ked.Presentation/`)는 UIPF를 모른다. UIPF를 쓰는 것은 예제 층뿐이다.
 

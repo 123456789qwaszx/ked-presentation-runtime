@@ -4,11 +4,8 @@
 > 테스트 `Core/Tests/EditMode/` → `Tests/EditMode/`(어셈블리 `Ked.Presentation.Core.Tests` → `Ked.Presentation.Tests.EditMode`).
 > 이 문서는 모듈 전체의 경계를 적으므로 `Stage/`에서 `Documentation~/`로 옮겼다. 입구는 모듈 뿌리의 `README.md`다.
 
-> **세 저장소.** 원본은 [ked-presentation-runtime](https://github.com/123456789qwaszx/ked-presentation-runtime) 하나다.
-> 포트폴리오에서 따로 보이려고 이 폴더(`Assets/Ked.Presentation/`, Playback 제외)를 [ked-stage-runtime](https://github.com/123456789qwaszx/ked-stage-runtime)에,
-> 실행기(`Assets/Ked.CommandExecutor/`)를 [ked-command-executor](https://github.com/123456789qwaszx/ked-command-executor)에 떼어 두었다(분리본).
-> `Ked.Presentation.Playback`과 예제는 원본에만 있다.
-> 이 문서는 세 조각이 한 프로젝트에 모였을 때의 경계를 적는다 — 어느 저장소에서 읽든 같은 문서다(분리본은 원본의 한 벌, 원본 각 폴더의 `Documentation~/vendoring.md`).
+> **저장소 경계** — 무대, Playback, 예제는 이 저장소에서 관리한다. 공통 실행기와 진행·저장은 형제 저장소의 로컬 UPM 패키지로 연결한다.
+> [로컬 패키지 설정](../../../README.md#로컬-패키지-설정)과 [무대 분리본](vendoring.md)을 참고한다.
 
 `Assets/Ked.Presentation/Stage/`(2026-11-06까지 이름은 `Runtime/`)는 **하나의 어셈블리**다. 왜 이렇게 생겼는지를 여기 남긴다.
 경계는 코드 어디에도 안 보이고 `.asmdef` 파일 안에만 있어서, 근거가 없으면 다음 사람이
@@ -24,11 +21,11 @@
 
 | 어셈블리 | 위치 | 내용 |
 |---|---|---|
-| `Ked.CommandExecutor` | `Assets/Ked.CommandExecutor/` | **실행기** — 커맨드 수명(`CommandBase` · `ClaimTweenCommandBase`) · `CommandRunScope` · `CommandExecutor` · `SequencePlayer` · 포트 · 트윈(`CommandTween` · `CommandTweens`) (참조 없음. **무대·재생·Yarn을 모른다**) |
+| `Ked.CommandExecutor` | `Packages/com.ked.command-executor/Runtime/` | **실행기** — 커맨드 수명(`CommandBase` · `ClaimTweenCommandBase`) · `CommandRunScope` · `CommandExecutor` · `SequencePlayer` · 포트 · 트윈(`CommandTween` · `CommandTweens`) (참조 없음. **무대·재생·Yarn을 모른다**) |
 | `Ked.Presentation.Core` | `Assets/Ked.Presentation/Core/` | 순수 상태 계산 — 정지 프레임 리듀스·이징·튜닝 (**엔진 의존 0**, 참조 0) |
 | `Ked.Presentation.Stage` | `Assets/Ked.Presentation/Stage/` | **무대** 실행 계층 — 기능 하나에 폴더 하나, 시스템과 그 커맨드가 같이 산다(2026-11-06): `PresentationStage`(무대 상태) · Grammar(낱말 해석) · StageRig · Character(Rig · Portrait · Placement · Visual · Motion · Commands — 배경 = 캐스팅하지 않은 슬롯) · Shot · ScreenEffect(+ StageMask) · Audio · Control · Equivalence · Diagnostics (참조: Core · CommandExecutor) |
 | `Ked.Presentation.Playback` | `Assets/Ked.Presentation/Playback/` | 대사 재생 루프와 연출 기억 — 줄 진행·선택지(DialoguePresenter) · 재생 제어·롤백 기록·백로그·VN 재생 상태(FeatureController) · 대본 커맨드 → 스펙(CommandBridge — 커맨드 표와 영역별 함수) · 재생 호스트 계약·재생 단위(Host) · 연출 기억과 그 입구 `PlaybackMemory`(Memory) · 등가성 하네스(Diagnostics) (참조: Core · Stage · CommandExecutor · TextMeshPro · UnityEngine.UI) |
-| `Ked.Progression` · `Ked.Progression.Save` | `Assets/Ked.Progression/{Core,Save}/` | 진행 판정 코어와 진행 저장 (**엔진 의존 0**. 원본은 형제 저장소 `ked-progression-runtime`, [vendoring.md](../../Ked.Progression/Documentation~/vendoring.md)) |
+| `Ked.Progression` · `Ked.Progression.Save` | `Packages/com.ked.progression/Runtime/{Core,Save}/` | 진행 판정 코어와 진행 저장 (**엔진 의존 0**. 원본은 형제 저장소 `ked-progression-runtime`) |
 | `Ked.Presentation.Editor` (에디터 전용) | `Assets/Ked.Presentation/Editor/` | 무대 에디터 도구 — 초상 DB 빌더 · 튜닝 덤프 익스포터 (참조: Core · Stage · CommandExecutor · UnityEngine.UI) |
 | `Assembly-CSharp` (기본) | `Assets/Samples/Scripts/` | **예제 층** — Game(부트스트랩·조립·저장 흐름) · UI · ProgressionHost(진행 런타임을 꽂는 어댑터) |
 | `Ked.Samples.UI.Editor` | `Assets/Samples/UI/Kit/Common/Editor/` | 예제 UI 도구 — 화면 짓기 · 폰트 교체 (2026-11-06까지 폰트 교체는 `Assets/Samples/Editor/`의 Assembly-CSharp-Editor) |
@@ -162,7 +159,7 @@ Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현�
 
 ## 7. 트윈 — 외부 플러그인이 없다
 
-트윈은 실행기가 직접 돌린다(`Ked.CommandExecutor/Tween/` — `CommandTween` · `CommandTweens`). DOTween은 2026-12-02에 걷었다
+트윈은 실행기가 직접 돌린다(`Packages/com.ked.command-executor/Runtime/Tween/` — `CommandTween` · `CommandTweens`). DOTween은 2026-12-02에 걷었다
 ([docs/PLAN_remove-dotween.md](../../../docs/PLAN_remove-dotween.md)).
 
 - 실행기는 곧은 진행도(0 → 1)만 낸다. 이징은 코어(`EaseFunctions`)에 있고, 무대 쪽이 콜백 안에서 직접 건다
@@ -218,5 +215,5 @@ Playback이 예제에게 요구할 때도 같다. 계약은 Playback에, 구현�
 - 무대가 필요한 커맨드는 생성자로 받고, 팩토리가 들고 넘긴다(④). `PresentationCore/`에는 실행기만 남았다 —
   무대 상태(`PresentationStage`)는 `Stage/`로(무대 키 enum · 깊이 칸 계약은 2026-11-05 `StageRig/`로 대체), 토큰 파서는 `Commands/Parser/`로.
 
-실행기는 그대로 떼어 낼 수 있는 조각이 됐다 — `Assets/Ked.CommandExecutor/`(어셈블리 `Ked.CommandExecutor`, 분리본 ked-command-executor).
+실행기는 그대로 떼어 낼 수 있는 조각이 됐다 — `Packages/com.ked.command-executor/Runtime/`(어셈블리 `Ked.CommandExecutor`, 로컬 패키지 ked-command-executor).
 `Ked.Presentation.Stage`는 `PresentationCore/`가 빠지고 실행기를 참조한다. 무대(`Core` · `Stage` · `Editor` · 데이터·프리팹·셰이더)의 분리본은 ked-stage-runtime이다.

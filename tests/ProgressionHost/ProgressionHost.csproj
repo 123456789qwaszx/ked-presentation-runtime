@@ -23,8 +23,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Assets/Ked.Progression/**/*.cs"
-             Exclude="../../Assets/Ked.Progression/Tests/**/*.cs;../../Assets/Ked.Progression/Save/**/*.cs" />
+    <Compile Include="$(Progression)/Runtime/Core/**/*.cs" />
     <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/SceneRunner.cs" />
     <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/IChapterEndView.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/IPlaybackStage.cs" />

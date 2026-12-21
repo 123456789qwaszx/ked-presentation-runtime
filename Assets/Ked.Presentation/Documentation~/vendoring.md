@@ -8,10 +8,7 @@
 분리본   ked-stage-runtime   (형제 폴더 · Unity 프로젝트) — Playback과 예제는 없다
 ```
 
-실행기(`Assets/Ked.CommandExecutor/`)도 같은 방식으로 ked-command-executor에 떼어 두었다 — 그 폴더의 `Documentation~/vendoring.md`.
-진행(`Assets/Ked.Progression/`)은 다르다 — 그 폴더의 `Documentation~/vendoring.md`.
-
-고치는 곳은 여기다. 고친 뒤 분리본을 이쪽에 맞춘다.
+무대는 여기에서 고친 뒤 분리본을 맞춘다. 실행기와 진행·저장은 각 패키지 저장소에서 관리한다. [로컬 패키지 설정](../../../README.md#로컬-패키지-설정)을 참고한다.
 
 ## 스냅샷
 

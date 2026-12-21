@@ -1,0 +1,13 @@
+<Project>
+  <!-- Match Packages/manifest.json even when the Unity editor hasn't run. -->
+  <PropertyGroup>
+    <Executor>$(MSBuildThisFileDirectory)../../ked-command-executor/Assets/Ked.CommandExecutor</Executor>
+    <Progression>$(MSBuildThisFileDirectory)../../ked-progression-runtime/Assets/Ked.Progression</Progression>
+  </PropertyGroup>
+  <Target Name="CheckLocalPackages" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(MSBuildProjectName)' == 'PlayerRuntime' and !Exists('$(Executor)/package.json')"
+           Text="Missing com.ked.command-executor. Run bash scripts/setup-local-packages.sh from the project root." />
+    <Error Condition="'$(MSBuildProjectName)' != 'PlayerRuntime' and !Exists('$(Progression)/package.json')"
+           Text="Missing com.ked.progression. Run bash scripts/setup-local-packages.sh from the project root." />
+  </Target>
+</Project>

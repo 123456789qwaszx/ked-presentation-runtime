@@ -1,5 +1,19 @@
 {
   "dependencies": {
+    "com.ked.command-executor": {
+      "version": "file:../../ked-command-executor/Assets/Ked.CommandExecutor",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    },
+    "com.ked.progression": {
+      "version": "file:../../ked-progression-runtime/Assets/Ked.Progression",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.nuget.newtonsoft-json": "3.2.1"
+      }
+    },
     "com.unity.burst": {
       "version": "1.8.29",
       "depth": 2,
