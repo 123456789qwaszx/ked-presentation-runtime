@@ -74,3 +74,18 @@ var controls = new PlayScreenControls(ui, presentation.Runtime, presentation.Sta
 - `SettingsSpec.AudioPage(kit)`은 공통 음량 조작만 만든다. 개별 음성 행이 필요하면 두 번째 인자에 템플릿이 준비한 `(string Id, string Name, Sprite Face)` 목록을 넘긴다. 기본 레이아웃은 최대 3명이며 Face는 생략할 수 있다. 그림은 게임의 해당 화면 묶음 또는 공용 에셋 폴더에 둔다. 기록 카드와 값을 공유하려면 같은 ID를 쓴다.
 - 설정값의 저장, 초기화와 엔진 적용은 게임 코드가 담당한다. 재생 버튼은 게임이 넘긴 배속 목록과 선택적 `SaveSpeed` 콜백만 사용한다. 재생 설정 페이지를 제외해도 퀵메뉴는 그대로 동작한다.
 - 빌드 후 `KedUIValidate.Run(problems, viewTypes)`에 게임의 화면 타입 목록을 넘기면 채택한 기본 화면의 프리팹과 Presentation 누락을 검사한다. 메뉴의 단독 검사는 생성된 프리팹을 기준으로 한다. 묶음 참조와 위젯 검사는 기존처럼 출력 폴더 전체에 적용한다.
+
+## 시스템 메뉴와 확인·안내창
+
+템플릿이 `SystemMenuPanel.Model`로 각 버튼의 표시 여부(`ShowSave`, `ShowLoad` 등)와 활성 상태(`CanSave`, `CanLoad` 등)를 정하고 이벤트에 동작을 연결한다. 기존 `HasSaveSlots`는 저장과 불러오기를 함께 설정한다. 버튼을 숨겨도 런타임 기능이나 편집기 접근은 바뀌지 않는다.
+
+`Ked.Samples.UI`의 `ModalControls`는 UIManager당 한 번 생성한다. 확인창을 닫고 포커스를 복원한 뒤 수락한 경우에만 호출자가 전달한 작업을 실행한다. 같은 종류의 창을 다시 열면 기존 요청을 교체한다.
+
+```csharp
+var modals = new ModalControls(ui, presentationOf, onOtherClosed: Unbind);
+modals.Confirm(ConfirmPanel.Question.Overwrite, () => SaveIntoSlot(slotId), slotNumber);
+```
+
+- 템플릿에서 저장 성공을 확인한 뒤 `modals.Notice(NoticePanel.Message.Saved, slotNumber)`를 호출한다.
+- Esc 입력 시 `modals.TryCancel()`이 true이면 그 프레임의 취소 처리를 끝낸다.
+- UIPF의 `PushPanel`, `PopPanel`, `PopAllPanels`에 `afterClosed: modals.OnPanelClosed`를 전달한다. 모달은 구독과 대기 중인 수락 동작을 해제하고 나머지 패널은 템플릿의 정리 함수를 호출한다. UI 호스트가 종료될 때 `modals.Dispose()`를 호출한다.

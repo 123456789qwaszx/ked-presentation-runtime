@@ -1,5 +1,4 @@
 using System;
-using UnityEngine.UI;
 
 namespace Ked.Samples.UI
 {
@@ -7,9 +6,7 @@ namespace Ked.Samples.UI
     /// 04 시스템 메뉴. UIPF Panel — 재생 화면 위에 쌓인다. 여닫는 것은 UI 흐름이 하고, 재생은 건드리지 않는다
     /// (메뉴가 열려 있는 동안 입력 소유권만 UI가 갖는다 — 재생 단위를 멈추거나 기억을 지우지 않는다).
     ///
-    /// 계속하기 · 저장 · 불러오기 · 설정 · 이 에피소드 건너뛰기 · 타이틀로.
-    /// 저장·불러오기는 저장 슬롯이 있는 예제에만 보인다. 저장은 지금 저장할 수 없으면 막는다.
-    /// "이 에피소드 건너뛰기"는 시안에 없지만 옛 화면의 기능(에피소드 스킵)을 잃지 않으려고 둔다.
+    /// 각 버튼의 표시 여부와 사용 가능 여부는 화면을 여는 템플릿이 정한다.
     /// </summary>
     [UIViewKey("Ked.SystemMenuPanel")]
     public sealed class SystemMenuPanel : UIPanel<SystemMenuPanel.Refs>
@@ -38,9 +35,25 @@ namespace Ked.Samples.UI
 
         public sealed class Model
         {
-            public bool HasSaveSlots;
+            public bool ShowContinue = true;
+            public bool ShowSave;
+            public bool ShowLoad;
+            public bool ShowSettings = true;
+            public bool ShowSkipEpisode = true;
+            public bool ShowTitle = true;
+
             public bool CanSave;
+            public bool CanLoad = true;
+            public bool CanOpenSettings = true;
             public bool CanSkipEpisode;
+            public bool CanReturnToTitle = true;
+
+            // 기존 템플릿에서 저장과 불러오기를 함께 지정하던 방식도 유지한다.
+            public bool HasSaveSlots
+            {
+                get => ShowSave && ShowLoad;
+                set => ShowSave = ShowLoad = value;
+            }
         }
 
         public event Action CloseClicked;
@@ -62,11 +75,17 @@ namespace Ked.Samples.UI
 
         public void Present(Model model)
         {
-            KedUIUtil.SetButton(View.Button(Refs.MenuSave), model.HasSaveSlots, model.CanSave);
-            KedUIUtil.SetButton(View.Button(Refs.MenuLoad), model.HasSaveSlots, true);
-            KedUIUtil.SetButton(View.Button(Refs.MenuSkipEpisode), true, model.CanSkipEpisode);
+            KedUIUtil.SetButton(View.Button(Refs.MenuContinue), model.ShowContinue, true);
+            KedUIUtil.SetButton(View.Button(Refs.MenuSave), model.ShowSave, model.CanSave);
+            KedUIUtil.SetButton(View.Button(Refs.MenuLoad), model.ShowLoad, model.CanLoad);
+            KedUIUtil.SetButton(View.Button(Refs.MenuSettings), model.ShowSettings, model.CanOpenSettings);
+            KedUIUtil.SetButton(View.Button(Refs.MenuSkipEpisode), model.ShowSkipEpisode, model.CanSkipEpisode);
+            KedUIUtil.SetButton(View.Button(Refs.MenuTitleReturn), model.ShowTitle, model.CanReturnToTitle);
 
-            KedUIUtil.Focus(View.Button(Refs.MenuContinue));
+            if (model.ShowContinue)
+                KedUIUtil.Focus(View.Button(Refs.MenuContinue));
+            else
+                KedUIUtil.FocusFirstIn(View.Rect(Refs.MenuActions));
         }
     }
 }

@@ -4,7 +4,7 @@ namespace Ked.Samples.UI
 {
     /// <summary>
     /// 10 안내 팝업 — 확인 버튼 하나. 확인 팝업과 같은 Panel 규칙(모달). 버튼은 Resolved로 알리기만 하고,
-    /// 닫기와 Esc의 뜻은 흐름이 정한다(KedUIFlow.HandleNoticeResolved · HandleCancel).
+    /// 닫기와 Esc의 뜻은 ModalControls가 처리한다.
     /// 무엇을 알리는지(Message)와 번호만 받는다. 글자와 표시는 이 창이 정한다(ILocalizedView).
     /// 성공 표시(체크)는 실제로 끝난 일에만 쓴다(저장 완료). 실패는 체크 대신 경고 표시와 실제 이유.
     /// </summary>
