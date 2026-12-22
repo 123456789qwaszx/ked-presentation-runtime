@@ -4,11 +4,14 @@ Classic과 Cycle에서 사용할 수 있는 공통 화면 소스다. `Ked.Sample
 
 ## 설치
 
-Unity 6000.3 프로젝트와 두 저장소를 같은 부모 폴더에 둔다. 게임의 `Packages/manifest.json`에서 다음 두 의존성을 지정한다. Classic은 `bash scripts/setup-local-packages.sh`가 의존 저장소를 준비한다.
+Unity 6000.3 프로젝트와 네 저장소를 같은 부모 폴더에 둔다. 게임의 `Packages/manifest.json`에서 다음 의존성을 지정한다. Classic은 `bash scripts/setup-local-packages.sh`가 의존 저장소를 준비한다.
 
 ```json
 {
   "dependencies": {
+    "com.ked.command-executor": "file:../../ked-command-executor/Assets/Ked.CommandExecutor",
+    "com.ked.progression": "file:../../ked-progression-runtime/Assets/Ked.Progression",
+    "com.ked.presentation": "file:../../ked-presentation-runtime/Assets/Ked.Presentation",
     "com.ked.ui-presentation-flow": "file:../../UIPresentationFlow/Assets/UIPresentationFlow",
     "com.ked.novel-ui": "file:../../ked-presentation-runtime/Assets/Ked.NovelUI"
   }
@@ -26,4 +29,21 @@ Unity 6000.3 프로젝트와 두 저장소를 같은 부모 폴더에 둔다. �
 
 앱의 에디터 빌더가 화면 목록과 캔버스를 구성한다. `KedUIUnits.Rules`로 프리팹과 Presentation 경로를 정하고, `KedUIFonts.Ensure`로 게임 글꼴을 준비한다. TMP 기본 리소스와 SDF 셰이더는 게임에서 준비한다. 공통 이미지의 임포트 설정은 원본 프로젝트에서 관리한다.
 
-게임별 연결과 선택지 동작은 아직 Classic의 `Assets/Samples/UI/App`과 진행 호스트에 있다. 이 패키지만 설치해도 게임 씬이 자동 생성되지는 않는다.
+## 재생 화면 연결
+
+`Ked.Samples.UI`는 게임 진행과 재생을 참조하지 않는다. 별도 어셈블리 `Ked.NovelUI.Playback`이 화면 부품을 `Ked.Presentation.Playback`과 `Ked.Progression`의 계약으로 변환한다. asmdef를 사용하는 템플릿은 위 어셈블리들과 `UIPresentationFlow.Runtime`을 참조한다.
+
+```csharp
+// using Ked.Samples.UI;
+// 등록된 PlayScreen과 게임의 선택지 프리팹으로 한 번만 만든다.
+var adapters = new PlayScreenAdapters(playScreen, optionItemPrefab);
+adapters.Bind(bindings, presentationView, surfaceLayoutDb);
+var presentation = PresentationAssembler.Assemble(bindings);
+var options = adapters.Options;
+```
+
+- 템플릿이 화면 전환을 담당할 `IPresentationView`와 대사창 배치 DB를 제공한다. 기존의 무대, 입력, 대본과 화자 정책을 그대로 사용한다.
+- 일반 대사창, 누적형 대사창, 메신저는 연출 런타임이 호출한다. Stack 또는 Messenger 전용 패널이 없으면 기본 대사창을 사용한다.
+- 메신저는 게임이 지정한 그림 조회 함수를 우선한다. 기본 경로는 `Resources/Messenger/Avatars`와 `Resources/Messenger/Images`다. 초상 셰이더 `Resources/KedUI/PortraitCapture`는 패키지에 포함된다.
+- `adapters.Options`는 대화 선택지를 위한 `IChapterOptionsView`다. 템플릿이 `presentation.Runtime.Unit`과 함께 SceneRunner 또는 CycleSession에 전달한다. 일정 선택이나 게임의 다음 화면은 템플릿에서 관리한다.
+- 선택지 프리팹은 게임에서 `OptionItemSpec.Build(kit)`로 만든다. 기존 프리팹의 CustomOptionItem 스크립트 GUID를 유지한다.

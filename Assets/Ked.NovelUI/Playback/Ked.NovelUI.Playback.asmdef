@@ -1,0 +1,13 @@
+{
+  "name": "Ked.NovelUI.Playback",
+  "rootNamespace": "Ked.Samples.UI",
+  "references": [
+    "Ked.Samples.UI",
+    "UIPresentationFlow.Runtime",
+    "Ked.Presentation.Playback",
+    "Ked.Progression",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
+  ],
+  "autoReferenced": true
+}

@@ -92,8 +92,10 @@ def verify(root):
         print(f'{name} {package["version"]} OK')
 
     if kit in sources:
-        if lock[kit]['dependencies'][flow] != read(sources[flow] / 'package.json')['version']:
-            raise ValueError('Novel UI requires a different version of UI Presentation Flow')
+        for dependency in (flow, 'com.ked.presentation', 'com.ked.progression'):
+            version = read(sources[dependency] / 'package.json')['version']
+            if lock[kit]['dependencies'].get(dependency) != version:
+                raise ValueError(f'Novel UI requires a different version of {dependency}')
         verify_ui(root / 'Assets', sources[kit], sources[flow])
 
 

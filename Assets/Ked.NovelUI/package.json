@@ -2,9 +2,11 @@
   "name": "com.ked.novel-ui",
   "version": "0.1.0",
   "displayName": "KED Novel UI",
-  "description": "Shared visual novel screens, controls, art and screen builders for KED game templates.",
+  "description": "Shared visual novel screens, UI authoring tools and playback adapters for KED game templates.",
   "unity": "6000.3",
   "dependencies": {
+    "com.ked.presentation": "0.1.0",
+    "com.ked.progression": "0.1.0",
     "com.ked.ui-presentation-flow": "0.1.0",
     "com.unity.ugui": "2.0.0",
     "com.unity.modules.ui": "1.0.0",

@@ -7,7 +7,7 @@ namespace Ked.Samples.UI
     /// <summary>
     /// 재생 화면의 쌓이는 글 — PlayScreen의 Refs 위에서 UI 쪽 일만 한다. 대사창 없이 왼쪽 위에 한 줄씩 쌓인다:
     /// 앞 줄들은 흐리게 남고, 지금 줄이 그 아래에 선다(타자기가 연다). 재생 런타임은 모른다.
-    /// 재생 쪽 계약(ked 본체의 쌓이는 글 화면)은 앱이 이것 위에 구현한다(ked: KedUIApp/Runtime/Flow/KedStackView).
+    /// 재생 계약은 Ked.NovelUI.Playback의 KedStackView에서 연결한다.
     ///
     /// 글이 서는 칸과 색은 프리팹(빌더 — PlaySpec)이 정한다. 글자 크기 · 줄 사이는 화면 높이의 비라 여기서 잰다 —
     /// 화면이 커지면 글도 같이 커진다.
