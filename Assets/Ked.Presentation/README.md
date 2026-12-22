@@ -16,6 +16,16 @@ Unity 6000.3.16f1에서 외부 게임 프로젝트의 `Packages/manifest.json`�
 
 원본 프로젝트는 Assets 아래에서 직접 컴파일하므로 자신을 다시 설치하지 않는다. 다른 프로젝트에 설치하면 프리팹, 프리셋, 셰이더, 대사 재생과 진행 어댑터가 함께 들어간다. 게임 씬, UI, 저장 정책과 Studio 실행 요청의 배선은 호스트가 제공한다. 입력은 기존 Unity Input을 사용할 수 있게 한다. EditMode의 일부 등가성 시험은 프로젝트의 ExportedTuning 기준 파일이 필요하므로 원본 환경에서 수행한다.
 
+## 게임 씬에서 연출 조립하기
+
+한 씬에서 한 번 조립한다. 템플릿은 씬의 컴포넌트, 대사창과 화면 인터페이스, 프리셋과 프로젝트에서 읽은 대본 목록을 `PresentationBindings`에 담는다. 무대와 화면 효과의 마운트는 씬이 소유한다. 격자처럼 리그를 참조하는 뷰는 `StageReady`로 연결할 수 있다.
+
+1. `var presentation = PresentationAssembler.Assemble(bindings);`로 무대, 명령 실행, 대사와 재생 제어를 준비한다. 이 시점에는 진행 호스트가 없다.
+2. 템플릿이 진행 호스트를 만들고 `presentation.Runtime.AttachHost(host)`를 한 번 호출한다. 진행과 저장 정책, 화면 전환은 템플릿이 정한다.
+3. `Update`에서 `presentation.Tick(Time.unscaledDeltaTime, Time.maximumDeltaTime)`을 한 번 호출한다. 시간 미리보기 중에는 시계, 트윈, 이모지가 함께 멈춘다.
+4. 대본은 처음 넘긴 `ScriptCatalog`의 내용을 갱신한다. 모션과 이모지는 `UseMotions`, `UseEmojis`로 교체한다. 개발 도구는 `presentation.Tools`에서 실제 재생과 같은 줄과 롤백 기록을 읽는다.
+5. 씬을 닫을 때 템플릿이 연결한 이벤트를 해제하고 `presentation.Dispose()`를 호출한다. 씬 오브젝트와 템플릿이 제공한 프리셋은 호출자가 관리한다.
+
 ## 어셈블리 — 폴더 하나에 어셈블리 하나
 
 | 폴더 | 어셈블리 | 하는 일 | 참조 |
