@@ -1,0 +1,20 @@
+{
+  "name": "com.ked.presentation",
+  "version": "0.1.0",
+  "displayName": "KED Presentation",
+  "description": "Story playback, stage rigs, line presentation and the KED Progression scene adapter.",
+  "unity": "6000.3",
+  "dependencies": {
+    "com.ked.command-executor": "0.1.0",
+    "com.ked.progression": "0.1.0",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.1",
+    "com.unity.render-pipelines.universal": "17.3.0",
+    "com.unity.modules.animation": "1.0.0",
+    "com.unity.modules.audio": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.ui": "1.0.0"
+  }
+}

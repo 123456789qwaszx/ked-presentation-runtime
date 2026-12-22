@@ -1,0 +1,9 @@
+{
+  "name": "Ked.Presentation.ProgressionHost",
+  "references": [
+    "Ked.Presentation.Core",
+    "Ked.Presentation.Playback",
+    "Ked.Progression"
+  ],
+  "autoReferenced": true
+}

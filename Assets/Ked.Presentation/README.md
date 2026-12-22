@@ -2,6 +2,20 @@
 
 비주얼 노벨의 연출을 **계산하고**(Core), **무대에서 실행하고**(Stage), **대사 한 줄씩 재생한다**(Playback).
 
+## 설치
+
+Unity 6000.3.16f1에서 외부 게임 프로젝트의 `Packages/manifest.json`의 dependencies에 아래 세 항목을 추가한다. 저장소 네 개를 같은 부모 폴더에 둔다. 형제 저장소의 첫 준비는 Presentation 저장소에서 `bash scripts/setup-local-packages.sh`로 할 수 있다.
+
+```json
+{
+  "com.ked.command-executor": "file:../../ked-command-executor/Assets/Ked.CommandExecutor",
+  "com.ked.progression": "file:../../ked-progression-runtime/Assets/Ked.Progression",
+  "com.ked.presentation": "file:../../ked-presentation-runtime/Assets/Ked.Presentation"
+}
+```
+
+원본 프로젝트는 Assets 아래에서 직접 컴파일하므로 자신을 다시 설치하지 않는다. 다른 프로젝트에 설치하면 프리팹, 프리셋, 셰이더, 대사 재생과 진행 어댑터가 함께 들어간다. 게임 씬, UI, 저장 정책과 Studio 실행 요청의 배선은 호스트가 제공한다. 입력은 기존 Unity Input을 사용할 수 있게 한다. EditMode의 일부 등가성 시험은 프로젝트의 ExportedTuning 기준 파일이 필요하므로 원본 환경에서 수행한다.
+
 ## 어셈블리 — 폴더 하나에 어셈블리 하나
 
 | 폴더 | 어셈블리 | 하는 일 | 참조 |
@@ -9,6 +23,7 @@
 | `Core/` | `Ked.Presentation.Core` | 계산. 커맨드가 끝나면 노드가 어떤 값이어야 하는가(`NodeTargets` · `ShotIntents`), 커맨드를 정지 프레임으로 접는 리듀서, 대본 낱말(`12fr` · `2u`), 이징·모션 수학, 튜닝 형식. 순수 C#(엔진 참조 0)이라 저작 툴과 같은 코드를 쓴다 | 없음 |
 | `Stage/` | `Ked.Presentation.Stage` | 무대 실행. 캐릭터·무대 리그, 커맨드와 트윈, 샷, 화면 효과, 오디오. 리그 프리팹 · 셰이더 · 프리셋 기본값도 여기 있다 | Core · Ked.CommandExecutor |
 | `Playback/` | `Ked.Presentation.Playback` | 대사 재생. 대본 목록 · 에피소드 재생기, 대사창·줄 표시, 진행 입력·자동·스킵, 되감기·백로그(연출 기억), 등가성 하네스 | Core · Stage · Ked.CommandExecutor · TMP · UGUI |
+| `ProgressionHost/` | `Ked.Presentation.ProgressionHost` | Chapter 로딩, 줄 위치 검색, Stat 읽기, 장면 실행과 마지막 확정 알림 | Core · Playback · Ked.Progression |
 | `Editor/` | `Ked.Presentation.Editor` | 에디터 도구. 튜닝·모션 내보내기, 초상 DB 빌더 | Core · Stage |
 | `Tests/EditMode/` | `Ked.Presentation.Tests.EditMode` | EditMode 테스트(Unity 계산과의 대조 포함) | Core · Stage · Editor |
 
@@ -34,7 +49,8 @@
 ## 의존 방향
 
 ```
-예제(Assembly-CSharp) ──> Playback ──> Stage ──> Core
+예제(Assembly-CSharp) ──> ProgressionHost ──> Ked.Progression
+                          └──> Playback ──> Stage ──> Core
                                         └──> Ked.CommandExecutor
 Editor ──> Stage
 ```

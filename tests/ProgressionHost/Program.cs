@@ -91,6 +91,55 @@ internal static class Program
     {
         #region 정상 진행
 
+        await Test("Classic은 마지막 장면을 확정한 뒤 한 번만 종료 화면을 연다", async () =>
+        {
+            var rig = new Rig();
+            var chapter = TwoScenes();
+            rig.Driver.Start(chapter, chapter.CreateEntryState());
+            await Until(() => !rig.Driver.IsRunning, "챕터 종료");
+            Check(rig.Persistence.Commits.Count == 2 && rig.EndView.Shown == 1, "종료 화면 횟수");
+        });
+
+        await Test("상위 게임은 끝 카드 없이 확정된 최종 상태만 받는다", async () =>
+        {
+            var rig = new Rig();
+            var chapter = TwoScenes();
+            int notifications = 0;
+            var runner = new SceneRunner(rig.Unit, rig.Options, rig.Persistence, (definition, last, state) =>
+            {
+                Check(definition == chapter && last.EpisodeId == "ep-2", "잘못된 마지막 에피소드");
+                Check(rig.Persistence.Commits.Count == 2, "확정 전 알림");
+                var final = rig.Persistence.Commits.Last();
+                Check(final.Outcome == SceneRunOutcome.ChapterEnded && final.Result.State == state, "상태 불일치");
+                notifications++;
+            });
+            var driver = new ProgressionDriver(runner, rig.DriverLog);
+            driver.Start(chapter, chapter.CreateEntryState());
+            await Until(() => !driver.IsRunning, "상위 게임으로 복귀");
+            Check(notifications == 1 && rig.EndView.Shown == 0, "완료 알림 횟수 또는 끝 카드");
+        });
+
+        await Test("마지막 장면의 저장 실패는 완료로 전달되지 않는다", async () =>
+        {
+            var rig = new Rig();
+            rig.Persistence.FailCommit = true;
+            var session = NewSession(Build("last", Node("last", "only")));
+            await Throws<IOException>(() => rig.Runner.RunAsync(session, CancellationToken.None));
+            Check(rig.EndView.Shown == 0, "저장 실패 후 종료 알림");
+        });
+
+        await Test("진행 중인 마지막 에피소드를 중지해도 완료로 전달되지 않는다", async () =>
+        {
+            var rig = new Rig();
+            rig.Presentation.BlockPlays = true;
+            var chapter = Build("last", Node("last", "only"));
+            rig.Driver.Start(chapter, chapter.CreateEntryState());
+            await Until(() => rig.Presentation.Played.Length == 1, "마지막 에피소드");
+            await rig.Driver.StopAsync();
+            Check(rig.EndView.Shown == 0 && rig.Persistence.Commits.Count == 0, "중지 후 확정");
+        });
+
+
         await Test("장면을 넘는 선택은 진입 장면을 확정한다", async () =>
         {
             var rig = new Rig();

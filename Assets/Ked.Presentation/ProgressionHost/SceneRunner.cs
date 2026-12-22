@@ -7,7 +7,7 @@ using UnityEngine;
 // 게임에서 Scene 실행 순서를 소유하는 유일한 runner.
 // 진행 상태 계산은 SceneProgress에 위임하고, 재생 단위의 수명(열기·정지·루트부터 다시)은 PlaybackUnit에 맡긴다.
 // 여기 남는 것은 진행의 판단이다 — 무엇을 재생할지, 선택을 어떻게 정할지, 장면 경계와 확정, 되감을 때 진행 기록을 어디까지 자를지,
-// 챕터가 끝났을 때 끝 화면을 부르는 것(IChapterEndView).
+// 마지막 확정 결과만 호스트에 알린다. 화면 전환과 일정 진행은 호출자가 결정한다.
 //
 // 이어하기의 줄 시크는 여기서 열지 않는다. 런처가 연출 기억을 되돌려 두면(PlaybackMemory.Restore)
 // 복원 장면을 열 때 PlaybackUnit이 연다. 여기는 "시크 중인가"만 물어 진행 선택을 기록으로 자동 응답한다.
@@ -24,18 +24,18 @@ public sealed class SceneRunner : ISceneRunner
     private readonly PlaybackUnit _unit;
     private readonly IChapterOptionsView _options;
     private readonly IScenePersistence _persistence;
-    private readonly IChapterEndView _endView;
+    private readonly Action<ChapterDefinition, EpisodeNode, ChapterState> _onChapterCommitted;
 
     public SceneRunner(
         PlaybackUnit unit,
         IChapterOptionsView options,
         IScenePersistence persistence,
-        IChapterEndView endView)
+        Action<ChapterDefinition, EpisodeNode, ChapterState> onChapterCommitted)
     {
         _unit = unit;
         _options = options;
         _persistence = persistence;
-        _endView = endView;
+        _onChapterCommitted = onChapterCommitted ?? throw new ArgumentNullException(nameof(onChapterCommitted));
     }
 
     #region Runner Control
@@ -55,6 +55,7 @@ public sealed class SceneRunner : ISceneRunner
             SceneStepKind step =
                 await RunEpisodeStepAsync(session, cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
             switch (step)
             {
                 case SceneStepKind.Continue:
@@ -125,12 +126,13 @@ public sealed class SceneRunner : ISceneRunner
             commit.State);
     }
 
-    // 챕터 끝 — 마지막 장면을 확정(저장)한 뒤 끝 화면을 부르고 진행 런타임에 돌려준다.
+    // 저장 실패 시에는 알리지 않는다. 이 콜백 중에는 아직 드라이버가 실행 중이다.
+    // 다음 챕터 시작은 호스트가 현재 실행 종료를 확인한 뒤에 한다.
     private SceneRunResult EndChapter(SceneProgress progress)
     {
         SceneRunResult result = CommitScene(progress, SceneRunOutcome.ChapterEnded);
 
-        _endView.Show(progress.Definition, progress.CurrentEpisode, result.ExitState);
+        _onChapterCommitted(progress.Definition, progress.CurrentEpisode, result.ExitState);
 
         return result;
     }

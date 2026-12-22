@@ -24,7 +24,7 @@ using KedUI = Ked.Samples.UI;
 /// 캔버스가 없으면(빌더 Tools/Ked UI/Build Sample UI 실행 전) 아무것도 세우지 않고 알린다.
 /// 연출 무대(배경·인물·화면 효과)는 씬의 무대 캔버스에 놓인 PresentationUIRoot가 그리고, 새 UI는 그 위 캔버스에 얹힌다.
 ///
-/// 회차의 끝은 챕터의 끝이다 — SceneRunner가 IChapterEndView(= KedUIFlow)를 부르고, UI가 끝 카드를 연다.
+/// 회차의 끝은 챕터의 끝이다 — Classic은 마지막 장면 확정 알림에 끝 카드를 연결한다.
 /// UI의 흐름·바인딩(Samples/UI/App)은 이 기본 어셈블리에 있어 호스트(ProgressionLauncher · ManualSaveFlow · 무대)를 직접 받는다.
 ///
 /// 스크립트 GUID는 예전 VNAppBootstrap 그대로다 — 씬에 직렬화된 값이 유지된다.
@@ -446,7 +446,7 @@ public partial class SampleBootstrap : MonoBehaviour, IRigPrefabSource, IDepthRi
             _runtime.Unit,
             _progressionOptions,
             savePersistence,
-            _kedUI.Flow);
+            ((IChapterEndView)_kedUI.Flow).Show);
 
         _progressionDriver = new ProgressionDriver(sceneRunner);
 

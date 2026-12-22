@@ -306,7 +306,7 @@ internal sealed class Rig
         Persistence = new FakePersistence(Log);
 
         Unit = new PlaybackUnit(Presentation, Backlog, Rollback);
-        Runner = new SceneRunner(Unit, Options, Persistence, EndView);
+        Runner = new SceneRunner(Unit, Options, Persistence, EndView.Show);
         Driver = new ProgressionDriver(Runner, DriverLog);
     }
 

@@ -51,7 +51,11 @@ namespace Ked.Presentation.Tests.UnityParity
         }
 
         private static string FixturePath(string name)
-            => Path.Combine(Application.dataPath, "Ked.Presentation", "Tests", "EditMode", "UnityParity", "ToolExport~", name);
+        {
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(ToolExportMotionParityTests).Assembly);
+            string root = package?.resolvedPath ?? Path.Combine(Application.dataPath, "Ked.Presentation");
+            return Path.Combine(root, "Tests", "EditMode", "UnityParity", "ToolExport~", name);
+        }
 
         private static MotionLibrary LoadLibrary(List<string> logs)
         {

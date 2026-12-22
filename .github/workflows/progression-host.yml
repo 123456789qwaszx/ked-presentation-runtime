@@ -8,7 +8,7 @@ on:
       - 'Packages/packages-lock.json'
       - 'scripts/setup-local-packages.sh'
       - 'tests/Directory.Build.props'
-      - 'Assets/Samples/Scripts/ProgressionHost/SceneRunner.cs'
+      - 'Assets/Ked.Presentation/ProgressionHost/**'
       - 'Assets/Samples/Scripts/ProgressionHost/IChapterEndView.cs'
       - 'Assets/Ked.Presentation/Playback/Host/**'
       - 'Assets/Ked.Presentation/Playback/Memory/RollbackHistory.cs'
@@ -35,6 +35,7 @@ jobs:
             Packages
             scripts
             Assets/Ked.Presentation/Playback
+            Assets/Ked.Presentation/ProgressionHost
             Assets/Samples/Scripts/ProgressionHost
             tests/ProgressionHost
       - name: Prepare sibling UPM packages

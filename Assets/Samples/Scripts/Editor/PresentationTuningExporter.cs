@@ -22,7 +22,7 @@ using Object = UnityEngine.Object;
 //   실물 RectTransform에서 읽는다(사본 금지). 프리팹도 부트스트랩이 쓰는
 //   바로 그 프리팹을 씬에서 꺼내 쓴다.
 // - 씬에서는 본체 계약으로만 찾는다(IStageMount · IRigPrefabSource).
-//   이 도구는 본체 어셈블리(Ked.Presentation.Editor)라 예제 타입을 모른다.
+//   씬과 화면 프리셋은 Classic이 제공하고 연출 프리셋은 패키지에서 읽는다.
 // - 내보낼 수 없는 항목은 건너뛰되 경고 목록에 남긴다. 조용히 빠뜨리지 않는다.
 //
 // 실행: 메뉴 Ked/U12/Export Presentation Tuning Dump
@@ -39,15 +39,20 @@ public static class PresentationTuningExporter
     /// <summary>덤프에서 리그 루트 노드의 키. 코어 RigSchemaLoader와의 규약이다.</summary>
     private const string RootNodeId = "__root";
 
+    // The same exporter runs in the source project and in a UPM consumer.
+    private static readonly string PresetRoot =
+        (UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(PresentationStage).Assembly)?.assetPath
+         ?? "Assets/Ked.Presentation") + "/Stage/Presets/";
+
     private static readonly (string group, string path)[] PresetAssets =
     {
-        ("visual-focus",    "Assets/Ked.Presentation/Stage/Presets/CharacterVisualFocusPresetDB.asset"),
-        ("mask-motion",     "Assets/Ked.Presentation/Stage/Presets/StageMaskMotionPresetDB.asset"),
-        ("screen-flash",    "Assets/Ked.Presentation/Stage/Presets/ScreenFlashPresetDB.asset"),
-        ("screen-noise",    "Assets/Ked.Presentation/Stage/Presets/ScreenNoisePresetDB.asset"),
-        ("screen-vignette", "Assets/Ked.Presentation/Stage/Presets/ScreenVignettePresetDB.asset"),
-        ("depth",           "Assets/Ked.Presentation/Stage/Presets/CharacterDepthTuning.asset"),
-        ("focus-tuning",    "Assets/Ked.Presentation/Stage/Presets/CharacterFocusTuningDB.asset"),
+        ("visual-focus",    PresetRoot + "CharacterVisualFocusPresetDB.asset"),
+        ("mask-motion",     PresetRoot + "StageMaskMotionPresetDB.asset"),
+        ("screen-flash",    PresetRoot + "ScreenFlashPresetDB.asset"),
+        ("screen-noise",    PresetRoot + "ScreenNoisePresetDB.asset"),
+        ("screen-vignette", PresetRoot + "ScreenVignettePresetDB.asset"),
+        ("depth",           PresetRoot + "CharacterDepthTuning.asset"),
+        ("focus-tuning",    PresetRoot + "CharacterFocusTuningDB.asset"),
         ("surface-layout",  "Assets/Samples/Settings/DialogueSurfaceLayoutPresetDB.asset"),
     };
 
