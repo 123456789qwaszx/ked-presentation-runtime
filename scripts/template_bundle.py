@@ -135,7 +135,6 @@ def project_files(project):
 
 
 def dialogue_editor(project):
-    sprites = SCRIPTS.parent/"Assets/Ked.NovelUI/Screens/Play/Sprites"
     spec = project/"Editor/dialogue.json"
     data = read(spec)
     check(data.get("format") == "ked-dialogue/1" and data.get("ultrawide") is True and
@@ -145,13 +144,15 @@ def dialogue_editor(project):
         if data.get(key):
             p = safe(data[key])
             check(p.startswith("assets/"+folder+"/") and (project/"sample-project"/p).is_file(), p)
-    pics = [sprites/"dialogue_box.png", sprites/"speaker_nameplate.png"]
     if project.name == "ked-template-cycle":
         check(data.get("dateTop") == dict(default=40, min=0, max=220, apply="immediate") and
               data.get("initialRapport") == dict(default=0, min=0, max=2, apply="newGame"),
               "Schedule limits differ from the Player")
         skin = project/"Assets/Cycle/UI/Art/Sprites"
         pics = [skin/"sheet_paper.png", skin/"plate_speaker.png"]
+    else:
+        sprites = project/"Assets/Classic/UI/Screens/Play/Sprites"
+        pics = [sprites/"dialogue_box.png", sprites/"speaker_nameplate.png"]
     for pic in pics:
         check(not pic.is_symlink() and pic.stat().st_size <= 8388608 and
               pic.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid editor picture")
@@ -192,7 +193,8 @@ def stage(project, build, root, name, version, samples):
         check(not p.lower().endswith((".lock",".tmp",".vnproject.json",".vnstory.json",".vnproject")),p)
         (player/p).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(build/p, player/p)
-    licenses = {"NotoSansKR": SCRIPTS.parent/"Assets/Ked.NovelUI/Common/Fonts/OFL.txt"}
+    fonts = "Assets/Classic/UI/Fonts" if name == "ked-template-classic" else "Assets/KedUI/Common/Fonts"
+    licenses = {"NotoSansKR": project/fonts/"OFL.txt"}
     if STORIES[name] == "cycle":
         licenses["NotoSerifKR"] = project/"Assets/Game/Fonts/OFL.txt"
     if name == "ked-template-classic":

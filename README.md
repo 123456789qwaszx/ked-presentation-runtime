@@ -8,7 +8,7 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 
 Unity 6000.3.16f1용 [com.ked.presentation](Assets/Ked.Presentation/README.md)의 루트는 `Assets/Ked.Presentation`입니다. 이 저장소는 패키지와 테스트를 관리합니다. 루트 Unity 프로젝트의 빌드 목록은 비어 있습니다.
 
-[com.ked.novel-ui](Assets/Ked.NovelUI/README.md)는 별도로 선택할 수 있는 화면 패키지입니다. [UIPresentationFlow](https://github.com/123456789qwaszx/UIPresentationFlow)에서 프레임워크를 가져옵니다. 연출 패키지만 설치한 게임에는 UI 의존성이 추가되지 않습니다.
+화면 구현과 Presentation 에셋은 각 템플릿에서 관리합니다. 화면의 생명주기는 [UIPresentationFlow](https://github.com/123456789qwaszx/UIPresentationFlow), 연출 연결은 Ked.Presentation의 인터페이스를 따릅니다.
 
 - [Classic](https://github.com/123456789qwaszx/ked-template-classic/tree/dev)에서 PresentationSample 씬, UI, 저장, Studio 연동, 모래 시장과 Windows 빌드를 관리합니다.
 - [Cycle](https://github.com/123456789qwaszx/ked-template-cycle/tree/dev)은 상위 일정 시스템과 Chapter 실행을 검증하는 두 번째 소비자입니다.

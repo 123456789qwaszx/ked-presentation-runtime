@@ -22,7 +22,7 @@
 | 단계 | 결과 |
 |---|---|
 | 4D-1 | 활성 회차, 수동 슬롯, 과거 분기, 편집기 요청의 차이를 위와 같이 추적했다. |
-| 4D-2 | `Ked.NovelUI.Playback`의 `SaveSlotsState`와 `SaveSlotControls`가 목록 정렬, 페이지, 빈 칸, 확인창, 실패 안내와 중복 입력 방지를 담당한다. Classic이 기록 탭, 팁과 인물 페이지, 화면 닫기 및 빨리 넘기기 중지를 정한다. |
+| 4D-2 | `각 템플릿의 Screens/Record/Playback`의 `SaveSlotsState`와 `SaveSlotControls`가 목록 정렬, 페이지, 빈 칸, 확인창, 실패 안내와 중복 입력 방지를 담당한다. Classic이 기록 탭, 팁과 인물 페이지, 화면 닫기 및 빨리 넘기기 중지를 정한다. |
 | 4D-3 | `Ked.Presentation.ProgressionHost`가 장면 저장, 줄마다 이어하기 갱신, 슬롯 조작, 과거 분기 및 복원 경로 변환을 맡는다. 슬롯을 읽을 때 콘텐츠 버전, 장면 루트, 연출 및 추가 상태를 먼저 확인한다. 확인창 수락 후 다시 검증한다. |
 | 4D-4 | 선택적 `IGameSaveState`가 게임 상태를 제공한다. Cycle이 일정표와 보상 규칙을 사용해 이를 구현했다. Classic에는 구현이 필요 없다. |
 | 4D-5 | Classic의 저장 파일 왕복, 시크와 미리보기, 손상된 본문, 슬롯 UI, Cycle의 중간 저장과 결과 확정 직후 재개를 검사한다. |

@@ -17,7 +17,7 @@ python -X utf8 scripts/template_bundle.py --unity "C:\Program Files\Unity\Hub\Ed
 
 ## GE03 · 0.7.1
 
-- Launcher dev `b110bb6` 기준으로 검사한다. 종전 인계본의 TemplateCheck는 Classic 편집 세대 1을 거절한다. Classic은 템플릿의 `Editor/dialogue.json`과 Ked.NovelUI의 `dialogue_box.png`, `speaker_nameplate.png`를 설치본 Editor에 모아 목록 지문으로 검증한다. Cycle은 편집 세대 0으로 유지한다.
+- Launcher dev `b110bb6` 기준으로 검사한다. 종전 인계본의 TemplateCheck는 Classic 편집 세대 1을 거절한다. Classic은 템플릿의 `Editor/dialogue.json`과 Classic UI의 `dialogue_box.png`, `speaker_nameplate.png`를 설치본 Editor에 모아 목록 지문으로 검증한다. Cycle은 편집 세대 0으로 유지한다.
 - Studio 검수는 임시 Starter에서만 수행한다. Classic의 `tests/PlayerRuntime/GE03` 네 사례를 순서대로 교체하고 제거한 다음, 동일 대사에서 표시·거절·복원과 본문 교체, 시각 이동, 카메라 변화, 인물 미리보기를 확인한다. `studioHome.reports.json`에 세션과 프로젝트 지문을 뺀 보고를 남긴다. 두 템플릿 모두 장면 보고가 필요하다.
 - v2에만 scene과 design을 추가한다. 변경 확인 간격은 약 180ms이며 정지 시 약 1초마다 전체를 보낸다. 송신 한도는 32768바이트, 수신은 4096바이트다. 제한을 넘기면 장면 전체를 생략하고 대사 및 설정 응답을 유지한다.
 - 캐릭터는 소속 무대 Mount에서 본 표시 이미지 피벗, 세로 축 배율 및 각도다. 카메라는 본 무대 `stage00`의 Root에서 본 Mount의 합성 변환이다. 위치는 Unity UI 로컬 단위, 각도는 도, 확대는 배수다. 배경은 보이는 본 무대 최상위 그림 한 장, BGM은 크로스페이드 중 음량이 더 큰 재생 음원이다. 촬영용·팝업 리그는 독립 슬롯에 포함하지 않는다.
