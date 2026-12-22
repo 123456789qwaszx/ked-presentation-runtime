@@ -47,3 +47,22 @@ var options = adapters.Options;
 - 메신저는 게임이 지정한 그림 조회 함수를 우선한다. 기본 경로는 `Resources/Messenger/Avatars`와 `Resources/Messenger/Images`다. 초상 셰이더 `Resources/KedUI/PortraitCapture`는 패키지에 포함된다.
 - `adapters.Options`는 대화 선택지를 위한 `IChapterOptionsView`다. 템플릿이 `presentation.Runtime.Unit`과 함께 SceneRunner 또는 CycleSession에 전달한다. 일정 선택이나 게임의 다음 화면은 템플릿에서 관리한다.
 - 선택지 프리팹은 게임에서 `OptionItemSpec.Build(kit)`로 만든다. 기존 프리팹의 CustomOptionItem 스크립트 GUID를 유지한다.
+
+## 재생 조작
+
+화면 등록과 런타임 조립 후 `PlayScreenControls`를 한 번 만든다. 조립한 런타임과 같은 재생 상태, 입력 폴러를 사용한다. 롤백 대상이 있을 때만 `Runtime.Host`에 현재 재생 단위의 재실행을 요청한다.
+
+```csharp
+var controls = new PlayScreenControls(ui, presentation.Runtime, presentation.State,
+    inputPoller, new[] { 2f, 4f, 8f })
+{
+    ChapterLabel = CurrentLabel,
+    IsTransitioning = () => exiting,
+    SaveSpeed = StoreSpeed
+};
+```
+
+- 템플릿은 필요한 콜백만 제공한다. 표시는 진입 시와 대사 출력 시 갱신된다. 배속은 설정 화면과 같은 후보를 전달하며 마지막 배속에서 끌 때는 설정을 유지한다.
+- Root 전환 전에 새로 진입하는지 기록하고 표시 직후 `Present(entering)`을 호출한다. 같은 화면을 다시 표시할 때는 `false`로 HUD 상태를 유지한다. 화면을 닫을 때 `Unbind()`, UI 호스트를 파괴할 때 `Dispose()`를 호출한다.
+- 매 프레임 `RefreshModes()`로 키보드 조작도 반영한다. 메뉴와 백로그 버튼, Esc 처리와 저장·화면 전환은 템플릿이 담당한다.
+- 폴러는 UI가 입력을 가진 다음 프레임까지 차단한다. 외부 미리 보기의 즉시 시크 여부는 현재 상태인 `UiOwnsInput`으로 판단한다.
