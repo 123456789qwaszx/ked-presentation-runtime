@@ -37,6 +37,7 @@ namespace Ked.Samples.UI
             Overwrite,
             Load,
             Fork,
+            NewGame,
         }
 
         public sealed class Model
@@ -96,6 +97,7 @@ namespace Ked.Samples.UI
         {
             Question.SkipEpisode => "confirm.skip",
             Question.ReturnToTitle => "confirm.title",
+            Question.NewGame => "confirm.new",
             Question.Save => "confirm.save",
             Question.Overwrite => "confirm.overwrite",
             Question.Load => "confirm.load",

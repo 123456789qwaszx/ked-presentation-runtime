@@ -67,6 +67,13 @@ public sealed class ProgressionSaveBridge : IScenePersistence
     }
 
     // 검증 시점에는 회차를 전환하거나 실행 상태를 바꾸지 않는다.
+    public void ValidateRestore(PlaythroughSave save)
+    {
+        if (save == null) throw new ArgumentNullException(nameof(save));
+        // 반환된 적용 동작은 실행하지 않는다. 타이틀에서는 활성 회차를 열지 않는다.
+        PrepareRestore(save.HostState, save.PendingLoad, save.ChapterId, save.ChapterCompleted);
+    }
+
     internal Action PrepareRestore(string backlog, SavedLoadPlan plan, string chapterId, bool completed)
     {
         string point = plan == null ? null : plan.HostState ?? "";

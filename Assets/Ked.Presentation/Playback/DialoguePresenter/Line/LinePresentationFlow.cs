@@ -11,6 +11,7 @@ public sealed class LinePresentationFlow
     // 표시가 끝난 줄의 입력 대기 구간만 노출한다. 시크 통과·정지 시각·다음 줄에는 남기지 않는다.
     private LinePresentationContext _displayed;
     public LinePresentationContext DisplayedLine => _boxPresentation.ShowsLine ? _displayed : null;
+    public bool StandReady => _displayed?.Line.Id == StandScript.LineId && _displayed.Run.IsValid;
     public bool CanReplaceBody => DisplayedLine != null && _boxPresentation.UsesTypewriter &&
                                   !_boxPresentation.KeepsCharacterName;
     // (줄, 시각, 일부 명령 누락). 장면을 새로 열든 멈춘 줄을 다시 쓰든 적용이 끝난 뒤 한 번 알린다.
