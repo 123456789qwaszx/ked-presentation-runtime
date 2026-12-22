@@ -8,8 +8,6 @@ on:
       - 'Packages/packages-lock.json'
       - 'scripts/setup-local-packages.sh'
       - 'tests/Directory.Build.props'
-      - 'Assets/Samples/Scripts/Bootstrap/**'
-      - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
   pull_request:
@@ -19,8 +17,6 @@ on:
       - 'Packages/packages-lock.json'
       - 'scripts/setup-local-packages.sh'
       - 'tests/Directory.Build.props'
-      - 'Assets/Samples/Scripts/Bootstrap/**'
-      - 'sample-project/game/**/*.yarn'
       - 'tests/PlayerRuntime/**'
       - '.github/workflows/player-runtime.yml'
   workflow_dispatch:
@@ -45,13 +41,11 @@ jobs:
             Assets/Ked.Presentation/Playback
             Assets/Ked.Presentation/Stage
             Assets/Ked.Presentation/Tests/EditMode
-            Assets/Samples/Scripts/Bootstrap
-            sample-project/game
             tests/PlayerRuntime
       - name: Prepare sibling UPM packages
         run: bash scripts/setup-local-packages.sh
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Test core, sample scripts, player clock and requests
+      - name: Test core and playback
         run: dotnet test tests/PlayerRuntime/PlayerRuntime.csproj --configuration Release

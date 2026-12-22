@@ -275,7 +275,7 @@ internal sealed class FakeLog : IProgressionLog
 }
 
 // 챕터 끝 화면. 부른 횟수만 센다.
-internal sealed class FakeEndView : IChapterEndView
+internal sealed class FakeEndView
 {
     public int Shown;
 

@@ -1,11 +1,9 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using Ked.Presentation.Core;
-using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
 public sealed class LinePlaybackTraceTests
@@ -155,39 +153,6 @@ public sealed class LinePlaybackTraceTests
         batch.OnBatchFinished();
         current.Displayed(default, default);
         Assert.That(_results.Single().events.Select(e => e.kind), Is.EqualTo(new[] { "anchor", "displayed", "ready" }));
-    }
-
-    [Test]
-    public void 압축과_서두르기를_남기고_같은_파일에_완료한_줄만_교체한다()
-    {
-        string folder = Directory.CreateTempSubdirectory().FullName;
-        try
-        {
-            var trace = Begin();
-            var batch = trace.Open(Anchor("start", LineAnchorKind.Start));
-            batch.Bind("pause", 0, 1);
-            _factory.ShouldCompress = true;
-            _driver.PlayInStep(new Spec[] { new() { wait = true } }, batch);
-            trace.Displayed(default, new CancellationToken(true));
-            var first = _results.Single();
-            PlayerTraceFile.Write(folder, first);
-            string path = Path.Combine(folder, PlayerTraceFile.Name);
-            var json = JObject.Parse(File.ReadAllText(path));
-            Assert.True((bool)json["hurried"]);
-            Assert.True((bool)json["events"][1]["compressed"]);
-            Assert.That((long)json["events"][1]["atUs"], Is.Zero);
-            Assert.That((string)json["lineId"], Is.EqualTo("line:x"));
-            Assert.That((int)json["version"], Is.EqualTo(1));
-
-            var again = Begin();
-            again.Open(new LineAnchor("start", LineAnchorKind.Start, 0));
-            again.Displayed(default, default);
-            PlayerTraceFile.Write(folder, _results.Last());
-            var latest = JObject.Parse(File.ReadAllText(path));
-            Assert.That((string)latest["traceId"], Is.Not.EqualTo(first.traceId));
-            Assert.That(Directory.GetFiles(folder), Has.Length.EqualTo(1));
-        }
-        finally { Directory.Delete(folder, true); }
     }
 
     [TestCase("{\"previewLine\":\"line:x\",\"trace\":true}", true, true)]

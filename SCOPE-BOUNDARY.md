@@ -1,11 +1,13 @@
 # 저장소 경계 — 이 런타임이 하는 일과, 여기서 내보낸 일
 
+> T03-04 이후 게임 전용 UI, 저장 브리지, Studio 연결과 배포는 ked-template-classic에서 관리한다. 아래 이전 설계 기록의 Samples 경로는 Classic 기준이다. 현재 경계는 [README](README.md)를 따른다.
+
 ## 0. 한 문장
 
 > **이 저장소는 Yarn 대본을 줄 단위로 연출하고, 지금 재생 중인 단위 하나 안에서 그 연출을 기억하고 되감는다.**
 
 진행(§3.3)과 저장(§3.2)은 형제 저장소 `ked-progression-runtime`의 로컬 UPM 패키지다.
-예제 층의 `ProgressionHost/`가 연출과 진행을 연결한다. 실행기는 `ked-command-executor` 패키지로 관리한다.
+패키지의 `ProgressionHost/`가 연출과 진행을 연결한다. 실행기는 `ked-command-executor` 패키지로 관리한다.
 저작은 여전히 밖이다. 이 경계를 정한 결정은 [docs/PLAN_playback-unit.md](docs/PLAN_playback-unit.md)의 E1–E5다.
 
 ---

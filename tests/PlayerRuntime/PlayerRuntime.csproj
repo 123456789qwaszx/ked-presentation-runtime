@@ -17,19 +17,11 @@
     <Presentation>../../Assets/Ked.Presentation</Presentation>
   </PropertyGroup>
   <ItemGroup>
-    <None Include="../../sample-project/game/**/*.yarn" Link="game/%(RecursiveDir)%(Filename)%(Extension)"
-          CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="*.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/BgmPlayer.cs" />
     <Compile Include="$(Executor)/Runtime/**/*.cs" />
     <Compile Include="$(Executor)/Tests/Editor/**/*.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerRegistration.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/PlayerTraceFile.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewServer.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/LivePreviewPump.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/StudioDisplay.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/Bootstrap/StudioConnection.cs" />
     <Compile Include="$(Presentation)/Playback/CommandBridge/CommandPlaybackDriver.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LinePlaybackTrace.cs" />
     <Compile Include="$(Presentation)/Playback/DialoguePresenter/Line/LineTimePreview.cs" />

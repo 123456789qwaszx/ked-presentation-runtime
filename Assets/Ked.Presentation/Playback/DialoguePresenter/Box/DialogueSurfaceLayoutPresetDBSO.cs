@@ -568,9 +568,12 @@ public sealed class DialogueSurfaceLayoutPresetDBSO : ScriptableObject
                 this);
         }
 
-        // kind 하나라도 빠지면 그 박스 종류가 기본 레이아웃으로 조용히 떨어진다.
+        // 전용 표면은 대사창 프리셋이 필요 없다. 실제 대사창에서 조회할 때는 FindByKind가 누락을 알린다.
         foreach (DialogueBoxKind kind in Enum.GetValues(typeof(DialogueBoxKind)))
         {
+            if (kind == DialogueBoxKind.Messenger || kind == DialogueBoxKind.Stack)
+                continue;
+
             if (!seenKinds.Contains(kind))
             {
                 Debug.LogWarning(

@@ -24,7 +24,7 @@ Unity 6000.3.16f1에서 외부 게임 프로젝트의 `Packages/manifest.json`�
 | `Stage/` | `Ked.Presentation.Stage` | 무대 실행. 캐릭터·무대 리그, 커맨드와 트윈, 샷, 화면 효과, 오디오. 리그 프리팹 · 셰이더 · 프리셋 기본값도 여기 있다 | Core · Ked.CommandExecutor |
 | `Playback/` | `Ked.Presentation.Playback` | 대사 재생. 대본 목록 · 에피소드 재생기, 대사창·줄 표시, 진행 입력·자동·스킵, 되감기·백로그(연출 기억), 등가성 하네스 | Core · Stage · Ked.CommandExecutor · TMP · UGUI |
 | `ProgressionHost/` | `Ked.Presentation.ProgressionHost` | Chapter 로딩, 줄 위치 검색, Stat 읽기, 장면 실행과 마지막 확정 알림 | Core · Playback · Ked.Progression |
-| `Editor/` | `Ked.Presentation.Editor` | 에디터 도구. 튜닝·모션 내보내기, 초상 DB 빌더 | Core · Stage |
+| `Editor/` | `Ked.Presentation.Editor` | 에디터 도구. 모션 내보내기, 초상 DB 빌더. 게임 튜닝 내보내기는 Classic에서 제공 | Core · Stage |
 | `Tests/EditMode/` | `Ked.Presentation.Tests.EditMode` | EditMode 테스트(Unity 계산과의 대조 포함) | Core · Stage · Editor |
 
 ## Stage 안 — 기능 하나에 폴더 하나

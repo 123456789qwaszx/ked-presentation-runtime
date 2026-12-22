@@ -9,7 +9,6 @@ on:
       - 'scripts/setup-local-packages.sh'
       - 'tests/Directory.Build.props'
       - 'Assets/Ked.Presentation/ProgressionHost/**'
-      - 'Assets/Samples/Scripts/ProgressionHost/IChapterEndView.cs'
       - 'Assets/Ked.Presentation/Playback/Host/**'
       - 'Assets/Ked.Presentation/Playback/Memory/RollbackHistory.cs'
       - 'Assets/Ked.Presentation/Playback/Memory/BacklogRecorder.cs'
@@ -36,7 +35,6 @@ jobs:
             scripts
             Assets/Ked.Presentation/Playback
             Assets/Ked.Presentation/ProgressionHost
-            Assets/Samples/Scripts/ProgressionHost
             tests/ProgressionHost
       - name: Prepare sibling UPM packages
         run: bash scripts/setup-local-packages.sh

@@ -25,7 +25,6 @@
   <ItemGroup>
     <Compile Include="$(Progression)/Runtime/Core/**/*.cs" />
     <Compile Include="../../Assets/Ked.Presentation/ProgressionHost/SceneRunner.cs" />
-    <Compile Include="../../Assets/Samples/Scripts/ProgressionHost/IChapterEndView.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/IPlaybackStage.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/PlaybackUnit.cs" />
     <Compile Include="../../Assets/Ked.Presentation/Playback/Host/IPlaybackHost.cs" />
