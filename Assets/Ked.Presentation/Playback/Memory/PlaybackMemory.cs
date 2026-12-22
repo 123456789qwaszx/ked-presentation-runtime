@@ -119,7 +119,10 @@ public sealed class PlaybackMemory
     ///
     /// 둘 다 읽은 뒤에야 바꾼다 — 하나라도 깨져 있으면 InvalidDataException을 던지고 아무것도 바꾸지 않는다.
     /// </summary>
-    public void Restore(string backlog, string resumePoint)
+    public void Restore(string backlog, string resumePoint) => PrepareRestore(backlog, resumePoint)();
+
+    // 슬롯 검증 중에는 실행 중인 백로그와 시크 예약을 건드리지 않는다.
+    public System.Action PrepareRestore(string backlog, string resumePoint)
     {
         List<DialogueLogEntry> entries = PresentationMemory.ReadBacklog(backlog);
 
@@ -127,8 +130,11 @@ public sealed class PlaybackMemory
             ? null
             : PresentationMemory.ReadResumePoint(resumePoint);
 
-        _backlog.Restore(entries);
-        _unit.StageResume(resume);
+        return () =>
+        {
+            _backlog.Restore(entries);
+            _unit.StageResume(resume);
+        };
     }
 
     #endregion

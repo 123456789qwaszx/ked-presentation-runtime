@@ -7,6 +7,8 @@
     "Ked.Presentation.Playback",
     "Ked.Presentation.Core",
     "Ked.Progression",
+    "Ked.Progression.Save",
+    "Ked.Presentation.ProgressionHost",
     "Unity.TextMeshPro",
     "UnityEngine.UI"
   ],

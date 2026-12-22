@@ -1,6 +1,6 @@
 # KED Novel UI
 
-Classic과 Cycle에서 사용할 수 있는 공통 화면 소스다. `Ked.Samples.UI`와 `Ked.Samples.UI.Editor`의 이름 및 스크립트 GUID를 그대로 유지한다. 이 패키지는 게임 진행이나 저장을 호출하지 않는다.
+Classic과 Cycle에서 사용할 수 있는 공통 화면 소스다. `Ked.Samples.UI`와 `Ked.Samples.UI.Editor`의 이름 및 스크립트 GUID를 그대로 유지한다. 화면 부품은 게임 진행이나 저장을 호출하지 않는다. 별도의 Ked.NovelUI.Playback 어셈블리가 재생과 저장 기능을 연결한다.
 
 ## 설치
 
@@ -101,3 +101,9 @@ var backlog = new BacklogControls(runtime, scriptLines, CloseAllPanels, BacklogJ
 - 백로그를 열 때 `backlog.Present(panel, ClosePanel)`, 닫을 때 `Unbind()`, 매 프레임 `RefreshVoice()`, 호스트 종료 시 `Dispose()`를 호출한다. 패널을 닫아도 재생 중인 음성은 이어진다.
 - 플레이어의 이동 버튼은 `None`이면 전부 숨기고 기본값 `CurrentScene`이면 현재 장면에서 되돌릴 수 있는 줄에 표시한다. `All`은 템플릿이 `CanJumpToPast`와 `RequestPastJump`를 모두 제공한 경우에만 이전 장면까지 확장한다. 이전 장면을 복원할 때의 확인창, 안내 문구(`PastJumpHint`), 저장과 게임 상태 복구는 템플릿이 맡는다.
 - 편집기는 패널이 닫힌 상태에서도 `await backlog.TryJumpInCurrentSceneAsync(entry)`로 현재 장면의 기록으로 이동할 수 있다. 플레이어 표시 범위와 무관하며 재생이 멈췄거나 시간 미리 보기·시크 중이면 요청을 거부한다. 과거 장면으로 전환하거나 새 회차를 만들지 않는다.
+
+## 저장과 불러오기
+
+`SaveSlotControls`는 `ISaveSlots`와 `ModalControls`, 전환 시 실행할 동작을 받는다. 저장 화면은 `Present(page, save: true)`, 불러오기 화면은 `Present(page, save: false)`로 연다. 페이지의 `afterClosed`에 `Unbind()`를 연결하고 앱 종료 시 `Dispose()`를 호출한다. 화면을 직접 설계하는 경우에는 `ISaveSlots`만 연결해도 된다.
+
+슬롯 한 쪽은 여섯 칸이다. 저장 탭은 새로 저장할 칸을 우선 선택한다. 불러오기 탭은 읽을 수 있는 슬롯만 선택할 수 있다. 메뉴와 탭의 노출, 저장 가능 조건과 회차 전환 후 어느 화면을 열지는 게임이 결정한다.
