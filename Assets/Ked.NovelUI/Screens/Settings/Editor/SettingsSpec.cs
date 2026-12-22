@@ -20,6 +20,20 @@ namespace Ked.Samples.UI.Editor
 
         public static GameObject Build(KedUIKit kit, IReadOnlyList<GameObject> pagePrefabs)
         {
+            // 사용하지 않는 탭도 Refs 이름은 유지한다. 실제로 만든 페이지만 위에서부터 배치한다.
+            bool[] included = new bool[TabLabels.Length];
+            foreach (GameObject prefab in pagePrefabs)
+            {
+                if (prefab == null)
+                    continue;
+                if (prefab.GetComponent<AudioSettingsPage>() != null) included[(int)SettingsPanel.Tab.Audio] = true;
+                if (prefab.GetComponent<TextSettingsPage>() != null) included[(int)SettingsPanel.Tab.Text] = true;
+                if (prefab.GetComponent<PlaybackSettingsPage>() != null) included[(int)SettingsPanel.Tab.Playback] = true;
+                if (prefab.GetComponent<DisplaySettingsPage>() != null) included[(int)SettingsPanel.Tab.Display] = true;
+            }
+            if (System.Array.IndexOf(included, true) < 0)
+                throw new System.ArgumentException("기본 설정 패널에 페이지가 하나 이상 필요합니다.", nameof(pagePrefabs));
+
             UINode view = kit.NewView<SettingsPanel>(nameof(SettingsPanel));
             kit.Backdrop(view, nameof(R.Background), "background_title");
 
@@ -32,11 +46,15 @@ namespace Ked.Samples.UI.Editor
             kit.Label(frame, nameof(R.SettingsTitle), "설정", 115, 78, 800, 45, 30, KedColors.White, bold: true);
 
             UINode tabs = kit.Node(frame, nameof(R.SettingsTabs), 114, 181, 256, 305);
+            int row = 0;
             for (int i = 0; i < TabLabels.Length; i++)
             {
-                kit.Tab(tabs, "SettingsTab_" + i, "SettingsTabText_" + i, TabLabels[i],
-                    new Rect(114, 181 + i * 83, 256, 56),
-                    new Rect(130, 190 + i * 83, 210, 38));
+                KedButton button = kit.Tab(tabs, "SettingsTab_" + i, "SettingsTabText_" + i, TabLabels[i],
+                    new Rect(114, 181 + row * 83, 256, 56),
+                    new Rect(130, 190 + row * 83, 210, 38));
+                button.SetVisible(included[i]);
+                if (included[i])
+                    row++;
             }
 
             UINode pageRoot = kit.Node(frame, nameof(R.PageRoot), PageArea, UIAnchor.TopLeft);
@@ -63,8 +81,22 @@ namespace Ked.Samples.UI.Editor
 
         #region Pages
 
-        public static GameObject AudioPage(KedUIKit kit)
+        public static GameObject AudioPage(KedUIKit kit) => AudioPage(kit, null);
+
+        // 템플릿이 음성 목록과 그림을 정한다. 목록이 없으면 기본 음량 조작만 보인다.
+        public static GameObject AudioPage(KedUIKit kit, IReadOnlyList<(string Id, string Name, Sprite Face)> voices)
         {
+            int count = voices?.Count ?? 0;
+            if (count > AudioSettingsPage.CharacterCount)
+                throw new System.ArgumentException($"기본 음량 페이지는 최대 {AudioSettingsPage.CharacterCount}명까지 표시합니다.", nameof(voices));
+            var idsSeen = new HashSet<string>(System.StringComparer.Ordinal);
+            for (int i = 0; i < count; i++)
+            {
+                string id = voices[i].Id;
+                if (string.IsNullOrWhiteSpace(id) || !idsSeen.Add(id))
+                    throw new System.ArgumentException($"음성 목록의 인물 ID가 비었거나 중복됩니다. {id}", nameof(voices));
+            }
+
             UINode page = kit.NewView<AudioSettingsPage>(nameof(AudioSettingsPage), PageArea);
             Heading(kit, page, "AudioHeading", "음량", "AudioDescription", "이야기에 집중할 수 있도록 소리를 조절하세요.");
 
@@ -77,7 +109,7 @@ namespace Ked.Samples.UI.Editor
                 kit.Label(page, "AudioValue_" + i, "0", 1322, y, 90, 42, 23, KedColors.Navy, TextAlignmentOptions.Right, bold: true);
             }
 
-            // 음성 줄 아래로 캐릭터별 음성을 펼친다. 인물은 기록 › 캐릭터와 같은 목록(RecordSpec.Characters).
+            // 음성 줄 아래로 캐릭터별 음성을 펼친다.
             const float voiceRow = 272 + 3 * 64;
             UINode toggle = kit.RowButton(page, "CharactersToggle", new Rect(514, voiceRow + 6, 132, 30), radius: 15f);
             kit.Surface(kit.Fill(toggle, "CharactersToggleBase"), KedColors.CurrentRow, radius: 15f);
@@ -88,7 +120,6 @@ namespace Ked.Samples.UI.Editor
 
             const float listTop = voiceRow + 52;
             const float rowHeight = 48;
-            int count = Mathf.Min(AudioSettingsPage.CharacterCount, RecordSpec.Characters.Length);
 
             UINode list = kit.Node(page, "CharacterVoices", 448, listTop, 970, 10 + count * rowHeight);
             kit.Surface(list, KedColors.WithAlpha(KedColors.White, 0.7f), radius: 14f);
@@ -96,7 +127,7 @@ namespace Ked.Samples.UI.Editor
 
             for (int i = 0; i < count; i++)
             {
-                var c = RecordSpec.Characters[i];
+                var c = voices[i];
                 float y = listTop + 6 + i * rowHeight;
 
                 if (i > 0)
@@ -108,7 +139,12 @@ namespace Ked.Samples.UI.Editor
                 UINode face = kit.Node(body, "CharacterFace_" + i, 470, y + 5, 36, 36);
                 kit.Surface(face, KedColors.CurrentRow, radius: 18f);
                 face.Go.AddComponent<Mask>().showMaskGraphic = true;
-                kit.Image(kit.Fill(face, "CharacterFaceImage_" + i), "face_" + c.Id);
+                if (c.Face != null)
+                {
+                    Image image = kit.Fill(face, "CharacterFaceImage_" + i).Go.AddComponent<Image>();
+                    image.sprite = c.Face;
+                    image.raycastTarget = false;
+                }
 
                 kit.Label(body, "CharacterName_" + i, c.Name, 520, y, 180, 46, 19, KedColors.Navy, bold: true);
                 kit.Slider(body, "CharacterSlider_" + i, "Character" + i, new Rect(716, y + 15, 450, 16));
@@ -126,7 +162,7 @@ namespace Ked.Samples.UI.Editor
             SerializedProperty ids = so.FindProperty("characterIds");
             ids.arraySize = count;
             for (int i = 0; i < count; i++)
-                ids.GetArrayElementAtIndex(i).stringValue = RecordSpec.Characters[i].Id;
+                ids.GetArrayElementAtIndex(i).stringValue = voices[i].Id;
             so.FindProperty("collapsedShift").floatValue = muteExpanded - (listTop + 12);
             so.ApplyModifiedPropertiesWithoutUndo();
 

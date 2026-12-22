@@ -17,7 +17,7 @@ namespace Ked.Samples.UI.Editor
     ///   3. 묶음 — 묶음 안 에셋이 제 묶음 · Common · UIPF 런타임 코드 · Unity 패키지만 가리키는가(UIScreenUnits.Audit)
     ///   4. 화면 키 — 묶음의 화면 · 위젯은 키를 "Ked."로 고정했는가([UIViewKey]). 묶음은 다른 프로젝트로 옮겨 다니고
     ///      (UIPF의 비주얼 노벨 샘플), 그쪽에도 TitleScreen · SettingsPanel 같은 이름이 흔하다 — 키는 프로젝트에서 하나여야 한다.
-    ///      등록하는 화면은 제 묶음의 Presentation이 있고 그 presentationId가 화면 키와 같은가(호스트가 id로 찾는다)
+    ///      템플릿이 사용하는 화면은 제 묶음의 Presentation이 있고 그 presentationId가 화면 키와 같은가(호스트가 id로 찾는다)
     ///
     /// 빌드(KedUIBuild)도 저장한 뒤 이것을 돌린다.
     /// 배치 모드: -executeMethod Ked.Samples.UI.Editor.KedUIValidate.ValidateBatch (문제가 있으면 종료 코드 1).
@@ -60,7 +60,10 @@ namespace Ked.Samples.UI.Editor
         }
 
         /// <summary>검사를 돌려 problems에 더하고, 무엇을 몇 개 봤는지 한 줄로 돌려준다.</summary>
-        public static string Run(List<string> problems)
+        public static string Run(List<string> problems) => Run(problems, null);
+
+        // 빌더는 자신이 채택한 화면을 지정한다. 단독 검사는 실제로 생성된 화면을 대상으로 한다.
+        public static string Run(List<string> problems, IReadOnlyCollection<Type> requiredViews)
         {
             KedUIUnits.Art(problems);
 
@@ -76,15 +79,16 @@ namespace Ked.Samples.UI.Editor
                 UIScreenChecks.WidgetRefs | UIScreenChecks.PresentationIds);
 
             int units = KedUIUnits.Rules.Audit(problems);
-            int keys = CheckKeys(problems);
+            int keys = CheckKeys(problems, requiredViews);
 
             return $"화면 묶음 {units} · {screens} · 화면 키 {keys}";
         }
 
         private const string KeyPrefix = "Ked.";
 
-        private static int CheckKeys(List<string> problems)
+        private static int CheckKeys(List<string> problems, IReadOnlyCollection<Type> requiredViews)
         {
+            var required = requiredViews == null ? null : new HashSet<Type>(requiredViews);
             Assembly bundle = typeof(TitleScreen).Assembly;
             int count = 0;
 
@@ -101,12 +105,20 @@ namespace Ked.Samples.UI.Editor
 
                 bool registered = typeof(IUIRoot).IsAssignableFrom(type) || typeof(IUIPanel).IsAssignableFrom(type) ||
                                   typeof(IUIPage).IsAssignableFrom(type) || typeof(IUIOverlay).IsAssignableFrom(type);
-                if (!registered)
+                if (!registered || (required != null && !required.Contains(type)))
                     continue;
                 if (KedUIUnits.Rules.UnitOf(type) == null)
                 {
                     problems.Add($"화면 스크립트의 원본 묶음을 찾지 못했다. {type.Name}");
                     continue;
+                }
+
+                string prefab = KedUIUnits.Rules.PrefabPath(type, type.Name, null);
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(prefab) == null)
+                {
+                    if (required == null)
+                        continue;
+                    problems.Add($"필수 화면 프리팹 없음: {prefab}");
                 }
 
                 string path = KedUIUnits.Rules.PresentationPath(type, key, null);

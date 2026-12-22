@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Ked.Samples.UI
 {
     /// <summary>
-    /// 07 설정(+ 11 대사 · 12 재생 · 13 화면·조작). UIPF Panel이자 Page Owner — 탭 넷이 PageRoot 아래의 Page 넷을
+    /// 07 설정(+ 11 대사 · 12 재생 · 13 화면·조작). UIPF Panel이자 Page Owner — 사용하는 탭이 PageRoot 아래의 Page를
     /// UIManager.SwitchPage로 바꿔 낀다. 바깥(제목·탭·기본값 복원·적용 안내)은 이 Panel이, 탭 안은 각 Page가 그린다.
     /// </summary>
     [UIViewKey("Ked.SettingsPanel")]
@@ -71,6 +71,18 @@ namespace Ked.Samples.UI
                 if (button != null)
                     button.TryGetComponent(out _tabs[i]);
             }
+        }
+
+        // Panel이 열리기 전에도 프리팹에서 선택한 탭을 구분할 수 있게 activeSelf를 본다.
+        public bool IsTabVisible(Tab tab)
+        {
+            int i = (int)tab;
+            if (i < 0 || i >= TabRefs.Length)
+                return false;
+
+            EnsureInitialized();
+            var button = View.Button(TabRefs[i]);
+            return button != null && button.gameObject.activeSelf;
         }
 
         public void SetSelectedTab(Tab tab)

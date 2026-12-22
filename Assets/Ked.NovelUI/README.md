@@ -66,3 +66,11 @@ var controls = new PlayScreenControls(ui, presentation.Runtime, presentation.Sta
 - Root 전환 전에 새로 진입하는지 기록하고 표시 직후 `Present(entering)`을 호출한다. 같은 화면을 다시 표시할 때는 `false`로 HUD 상태를 유지한다. 화면을 닫을 때 `Unbind()`, UI 호스트를 파괴할 때 `Dispose()`를 호출한다.
 - 매 프레임 `RefreshModes()`로 키보드 조작도 반영한다. 메뉴와 백로그 버튼, Esc 처리와 저장·화면 전환은 템플릿이 담당한다.
 - 폴러는 UI가 입력을 가진 다음 프레임까지 차단한다. 외부 미리 보기의 즉시 시크 여부는 현재 상태인 `UiOwnsInput`으로 판단한다.
+
+## 환경설정 화면을 선택하는 방법
+
+기본 설정 패널은 음량·대사·재생·화면 중 한 개 이상을 사용한다. 게임 빌더에서 원하는 Page 프리팹만 만들어 `SettingsSpec.Build(kit, pages)`에 넘긴다. 포함한 탭은 기본 순서대로 배치되고 나머지는 Refs를 유지한 채 숨겨진다. 게임은 `SettingsPanel.IsTabVisible(tab)`으로 열 수 있는 탭을 확인한다. 탭 구성이나 화면 형식이 크게 다른 프로젝트는 자체 패널과 Page를 등록해도 된다.
+
+- `SettingsSpec.AudioPage(kit)`은 공통 음량 조작만 만든다. 개별 음성 행이 필요하면 두 번째 인자에 템플릿이 준비한 `(string Id, string Name, Sprite Face)` 목록을 넘긴다. 기본 레이아웃은 최대 3명이며 Face는 생략할 수 있다. 그림은 게임의 해당 화면 묶음 또는 공용 에셋 폴더에 둔다. 기록 카드와 값을 공유하려면 같은 ID를 쓴다.
+- 설정값의 저장, 초기화와 엔진 적용은 게임 코드가 담당한다. 재생 버튼은 게임이 넘긴 배속 목록과 선택적 `SaveSpeed` 콜백만 사용한다. 재생 설정 페이지를 제외해도 퀵메뉴는 그대로 동작한다.
+- 빌드 후 `KedUIValidate.Run(problems, viewTypes)`에 게임의 화면 타입 목록을 넘기면 채택한 기본 화면의 프리팹과 Presentation 누락을 검사한다. 메뉴의 단독 검사는 생성된 프리팹을 기준으로 한다. 묶음 참조와 위젯 검사는 기존처럼 출력 폴더 전체에 적용한다.
