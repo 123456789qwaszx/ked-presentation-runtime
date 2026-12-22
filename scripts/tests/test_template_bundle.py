@@ -35,6 +35,14 @@ class TemplateTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bundle.extract(root/"bad.zip",root/"out","ked-template-cycle","0.7.0")
 
+    def test_schedule_generation(self):
+        with patch.object(bundle,"validate_sample", return_value="0.6"):
+            def cycle(version):
+                return bundle.contract(None,"ked-template-cycle",version)
+            self.assertEqual(cycle("0.7.1")["editVersion"],0)
+            self.assertEqual(cycle("0.7.2")["editVersion"],1)
+            self.assertEqual(cycle("0.7.2")["minimumLauncher"],"0.9.0")
+
     def test_projects(self):
         for name,story in bundle.STORIES.items():
             with self.subTest(template=name), tempfile.TemporaryDirectory() as d:
@@ -42,7 +50,7 @@ class TemplateTest(unittest.TestCase):
                 project=bundle.ROOT/name
                 if not project.exists():
                     continue
-                version="0.7.1"
+                version="0.7.2" if story == "cycle" and (project/"Editor/dialogue.json").exists() else "0.7.1"
                 build=tmp/"build"
                 for key,value in {"KedPlayer.exe":"test-player","UnityPlayer.dll":"unity","GameAssembly.dll":"il2cpp",
                                   "KedPlayer_Data/globalgamemanagers":story,"symbols.pdb":"debug"}.items():
@@ -54,11 +62,11 @@ class TemplateTest(unittest.TestCase):
                     bundle.stage(project,build,root,name,version,bundle.project_files(project))
                     self.assertFalse((root/"Player/symbols.pdb").exists())
                     manifest=bundle.read(root/bundle.INVENTORY)
-                    classic=name=="ked-template-classic"
-                    self.assertEqual(manifest["editVersion"], 1 if classic else 0)
+                    editor=name=="ked-template-classic" or version=="0.7.2"
+                    self.assertEqual(manifest["editVersion"], 1 if editor else 0)
                     artwork={f["path"] for f in manifest["files"] if f["path"].startswith("Editor/")}
                     self.assertEqual(artwork, {"Editor/dialogue.json","Editor/dialogue_box.png",
-                                               "Editor/speaker_nameplate.png"} if classic else set())
+                                               "Editor/speaker_nameplate.png"} if editor else set())
                     archive=bundle.package(root,tmp,name,version)
                     bundle.extract(archive,tmp/"clean",name,version)
                     fingerprint=bundle.digest(root/bundle.INVENTORY)
