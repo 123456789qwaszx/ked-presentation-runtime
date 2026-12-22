@@ -89,3 +89,15 @@ modals.Confirm(ConfirmPanel.Question.Overwrite, () => SaveIntoSlot(slotId), slot
 - 템플릿에서 저장 성공을 확인한 뒤 `modals.Notice(NoticePanel.Message.Saved, slotNumber)`를 호출한다.
 - Esc 입력 시 `modals.TryCancel()`이 true이면 그 프레임의 취소 처리를 끝낸다.
 - UIPF의 `PushPanel`, `PopPanel`, `PopAllPanels`에 `afterClosed: modals.OnPanelClosed`를 전달한다. 모달은 구독과 대기 중인 수락 동작을 해제하고 나머지 패널은 템플릿의 정리 함수를 호출한다. UI 호스트가 종료될 때 `modals.Dispose()`를 호출한다.
+
+## 백로그와 이동
+
+`Ked.NovelUI.Playback`의 `BacklogControls`에 재생 런타임, 대본 조회기, 패널 전체 닫기 함수를 전달한다. 줄 ID로 화자를 찾고 회차 내 순번으로 같은 줄의 여러 등장을 구분한다. 대본을 찾지 못해도 백로그에 저장된 본문은 표시한다.
+
+```csharp
+var backlog = new BacklogControls(runtime, scriptLines, CloseAllPanels, BacklogJumpScope.CurrentScene);
+```
+
+- 백로그를 열 때 `backlog.Present(panel, ClosePanel)`, 닫을 때 `Unbind()`, 매 프레임 `RefreshVoice()`, 호스트 종료 시 `Dispose()`를 호출한다. 패널을 닫아도 재생 중인 음성은 이어진다.
+- 플레이어의 이동 버튼은 `None`이면 전부 숨기고 기본값 `CurrentScene`이면 현재 장면에서 되돌릴 수 있는 줄에 표시한다. `All`은 템플릿이 `CanJumpToPast`와 `RequestPastJump`를 모두 제공한 경우에만 이전 장면까지 확장한다. 이전 장면을 복원할 때의 확인창, 안내 문구(`PastJumpHint`), 저장과 게임 상태 복구는 템플릿이 맡는다.
+- 편집기는 패널이 닫힌 상태에서도 `await backlog.TryJumpInCurrentSceneAsync(entry)`로 현재 장면의 기록으로 이동할 수 있다. 플레이어 표시 범위와 무관하며 재생이 멈췄거나 시간 미리 보기·시크 중이면 요청을 거부한다. 과거 장면으로 전환하거나 새 회차를 만들지 않는다.

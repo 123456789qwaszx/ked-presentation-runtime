@@ -245,6 +245,11 @@ public sealed class PlaybackFeatureController
     public bool CanJumpTo(in DialogueLogEntry entry) =>
         !IsTimePreview && !_seekState.IsSeeking && TryResolveJumpTarget(entry, out _);
 
+    // 현재 줄이나 시크 중인 줄을 과거 장면으로 오인하지 않도록 경계를 직접 검사한다.
+    // 확정된 장면을 복원할 수 있는지는 템플릿의 진행 시스템이 판단한다.
+    public bool CanRequestPastSceneJump(in DialogueLogEntry entry) =>
+        !IsTimePreview && !_seekState.IsSeeking && !_backlogRecorder.IsInCurrentScene(entry);
+
     public bool RequestBacklogJump(in DialogueLogEntry entry)
     {
         if (IsTimePreview || _seekState.IsSeeking)

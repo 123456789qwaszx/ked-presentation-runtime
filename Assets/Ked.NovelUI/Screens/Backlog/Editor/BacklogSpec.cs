@@ -64,7 +64,7 @@ namespace Ked.Samples.UI.Editor
 
             kit.Label(frame, nameof(R.LogEmpty), "아직 기록이 없습니다.", 145, 180, 1100, 40, 21, KedColors.Muted);
             // 나가는 버튼은 아래 닫기 하나(Esc와 같다) — 설정과 같은 자리.
-            kit.Label(frame, nameof(R.BacklogHint), "되감기 버튼으로 그 대사로 돌아갑니다. 이미 지난 장면에서는 그 지점부터 새 회차가 시작됩니다.",
+            kit.Label(frame, nameof(R.BacklogHint), "지금까지 읽은 대사를 확인할 수 있습니다.",
                 143, 786, 990, 34, 17, KedColors.Muted);
             kit.TextButton(frame, nameof(R.BacklogClose), nameof(R.BacklogCloseLabel), "닫기",
                 new Rect(1160, 776, 260, 55), KedButtonStyle.Primary, fontSize: 21f);

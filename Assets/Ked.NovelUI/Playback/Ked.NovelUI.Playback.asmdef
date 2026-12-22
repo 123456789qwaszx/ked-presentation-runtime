@@ -5,6 +5,7 @@
     "Ked.Samples.UI",
     "UIPresentationFlow.Runtime",
     "Ked.Presentation.Playback",
+    "Ked.Presentation.Core",
     "Ked.Progression",
     "Unity.TextMeshPro",
     "UnityEngine.UI"

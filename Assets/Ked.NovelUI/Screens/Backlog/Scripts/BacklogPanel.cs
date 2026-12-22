@@ -48,6 +48,8 @@ namespace Ked.Samples.UI
                 _template.gameObject.SetActive(false);
         }
 
+        public void SetHint(string hint) => KedUIUtil.SetText(View.Text(Refs.BacklogHint), hint);
+
         public void Present(IReadOnlyList<BacklogRow.Model> rows)
         {
             RectTransform content = View.Rect(Refs.LogContent);
