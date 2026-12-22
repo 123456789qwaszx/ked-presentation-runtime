@@ -93,7 +93,7 @@ namespace Ked.Samples.UI
             bool saved = false;
             try
             {
-                saved = _slots.CanSave && (id == null ? _slots.TryCreate() : _slots.TryOverwrite(id));
+                saved = _slots.CanSave && (id == null ? _slots.TryCreate() : _slots.CanLoad(id) && _slots.TryOverwrite(id));
             }
             catch (Exception error)
             {

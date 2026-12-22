@@ -46,12 +46,13 @@ namespace Ked.Samples.UI
         }
 
         // 툴 시크는 현재 UI 상태만 본다. 폴러의 한 프레임 유예는 키 입력에만 적용한다.
+        public Func<bool> BlockLocalInput { get; set; }
         public bool UiOwnsInput => _ui.CurrentRoot != _screen || _ui.HasPanel ||
                                    _screen.IsHudHidden || IsTransitioning?.Invoke() == true;
 
         private bool IsInputBlocked()
         {
-            if (UiOwnsInput || _previousBlock?.Invoke() == true)
+            if (UiOwnsInput || BlockLocalInput?.Invoke() == true || _previousBlock?.Invoke() == true)
                 _uiInputFrame = Time.frameCount;
 
             // 메뉴를 닫은 Enter와 타이틀에서 누른 Space가 대사까지 넘기지 않게 한다.

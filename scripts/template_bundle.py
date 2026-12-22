@@ -169,6 +169,11 @@ def stage(project, build, root, name, version, samples):
     licenses = {"NotoSansKR": SCRIPTS.parent/"Assets/Ked.NovelUI/Common/Fonts/OFL.txt"}
     if STORIES[name] == "cycle":
         licenses["NotoSerifKR"] = project/"Assets/Game/Fonts/OFL.txt"
+    if name == "ked-template-classic":
+        fonts = project/"Assets/TextMesh Pro"
+        licenses["LiberationSans"] = fonts/"Fonts/LiberationSans - OFL.txt"
+        (player/"Licenses").mkdir(exist_ok=True)
+        shutil.copyfile(fonts/"Sprites/EmojiOne Attribution.txt", player/"Licenses/EmojiOne-Attribution.txt")
     for face, file in licenses.items():
         target = player/"Licenses"/(face+"-OFL.txt")
         target.parent.mkdir(exist_ok=True)
@@ -328,7 +333,7 @@ def compare(shots):
     output.write_text('<!doctype html><meta charset=utf-8><title>Cycle</title><style>body{background:#123d40;color:#fffaed;font-family:sans-serif}div{display:grid;grid-template-columns:1fr 1fr;gap:6px}img{width:100%}h1{position:sticky;top:0;background:#123d40}</style><h1>왼쪽 시안 · 오른쪽 Unity 캡처</h1>'+"".join(rows),encoding="utf-8")
 
 
-def launch(player, project, story, log, capture=None, binding=None, studio=False):
+def launch(player, project, story, log, capture=None, binding=None, studio=False, expect_rejection=False):
     player = player.resolve()
     args = [str(player/EXE), "--project", str(project.resolve())]
     if story: args.extend(["--story",story])
@@ -352,6 +357,12 @@ def launch(player, project, story, log, capture=None, binding=None, studio=False
         env["KED_STUDIO_READING"]=f"{listener.getsockname()[1]}:{ticket}:{request}"
     proc=subprocess.Popen(args, cwd=player, env=env)
     try:
+        if expect_rejection:
+            code = proc.wait(timeout=90)
+            trace = log.read_text(encoding="utf-8", errors="replace")
+            check(code == 2 and "KED_START_REJECTED" in trace and "KED_TITLE_READY" not in trace
+                  and "KED_LINE_READY" not in trace, "Invalid launch was not rejected")
+            return
         if studio:
             conn,_=listener.accept()
             with conn:
@@ -439,6 +450,9 @@ def run(name, args):
                 (copy/"ked-template.required").write_bytes(b"ked-player-selection/2")
             launch(test/"Player",copy,None,qa/(mode+".log"),binding=binding,studio=studio)
             if not studio:
+                if name == "ked-template-classic":
+                    launch(test/"Player", copy, STORIES[name], qa/"rejected.log",
+                           binding=binding, expect_rejection=True)
                 check(not (copy/"player.lock").exists() and not (copy/"player.log").exists(),"Distribution modified")
         if args.checker:
             check(args.ked_start and args.ked_start.is_file(),"Specify --ked-start")
@@ -452,15 +466,20 @@ def run(name, args):
             copy=root/("견본 "+(story or "title"))
             shutil.copytree(test/"sample-project",copy)
             launch(test/"Player",copy,story,qa/((story or "title")+".log"))
-        os.rename(folder,dest)
-        if args.capture and STORIES[name]=="cycle":
+        if args.capture:
             build(project,args.unity,root/"probe",qa,True)
             shots=qa/"screens"
             shots.mkdir()
             copy=root/"검수용 작품"
             shutil.copytree(test/"sample-project",copy)
             launch(root/"probe",copy,None,qa/"capture.log",shots)
-            compare(shots)
+            if STORIES[name]=="cycle":
+                compare(shots)
+            else:
+                for screen in ("title","settings","story","dialogue","save","load","backlog","choice","ending-a","ending-b","album","epilogue"):
+                    path=shots/(screen+".png")
+                    check(path.is_file() and path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),"Missing Classic screen: "+screen)
+        os.rename(folder,dest)
     print("Verified",dest)
 
 

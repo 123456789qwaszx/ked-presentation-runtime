@@ -67,11 +67,32 @@ public sealed class ProgressionSaveBridge : IScenePersistence
     }
 
     // 검증 시점에는 회차를 전환하거나 실행 상태를 바꾸지 않는다.
+    // 콘텐츠 검증은 해당 작품의 진행 그래프를 가진 호스트에 맡긴다.
+    public Func<string, string, IReadOnlyList<SavedChoice>, string, int, bool> CheckTarget { get; set; }
+
+    public static bool TryGetLineId(SavedLoadPlan plan, out string id)
+    {
+        id = null;
+        if (plan == null) return false;
+        try { id = PlaybackMemory.ReadTarget(plan.HostState).LineId; }
+        catch (InvalidDataException) { return false; }
+        return true;
+    }
+
+    public bool CanRestoreTarget(string chapter, string root, SavedLoadPlan plan)
+    {
+        if (CheckTarget == null || plan == null) return true;
+        var target = PlaybackMemory.ReadTarget(plan.HostState);
+        return CheckTarget(chapter, root, plan.Path, target.LineId, target.Occurrence);
+    }
+
     public void ValidateRestore(PlaythroughSave save)
     {
         if (save == null) throw new ArgumentNullException(nameof(save));
         // 반환된 적용 동작은 실행하지 않는다. 타이틀에서는 활성 회차를 열지 않는다.
         PrepareRestore(save.HostState, save.PendingLoad, save.ChapterId, save.ChapterCompleted);
+        if (!CanRestoreTarget(save.ChapterId, save.CurrentEpisodeId, save.PendingLoad))
+            throw new InvalidDataException("저장한 장면의 선택이나 대사를 찾지 못했습니다.");
     }
 
     internal Action PrepareRestore(string backlog, SavedLoadPlan plan, string chapterId, bool completed)

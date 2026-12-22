@@ -72,6 +72,7 @@ public sealed class ScriptCatalog : IScriptLineLookup
         }
     }
 
+    public IEnumerable<string> LineIds => _byLine.Keys;
     public int FileCount => _entries.Count;
     public int EpisodeCount => _byEpisode.Count;
 

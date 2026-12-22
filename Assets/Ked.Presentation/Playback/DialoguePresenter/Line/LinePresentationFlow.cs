@@ -7,6 +7,8 @@ using UnityEngine;
 public sealed class LinePresentationFlow
 {
     public event Action LineDisplayed;
+    // 시크 통과 줄과 정상 플레이를 구분해 호스트가 읽음·해금 정책을 결정한다.
+    public event Action<Ked.Presentation.Core.EpisodeLine, bool> LineEntering;
 
     // 표시가 끝난 줄의 입력 대기 구간만 노출한다. 시크 통과·정지 시각·다음 줄에는 남기지 않는다.
     private LinePresentationContext _displayed;
@@ -106,6 +108,7 @@ public sealed class LinePresentationFlow
 
         // 줄에 들어선다 — 앞 줄의 서두르기와 보이스가 끝나고, 글의 표지와 쌓인 <<at>>이 이 줄의 앵커가 된다.
         // 여기서부터 이 줄이 제 연출을 모두 실행한다: 앞 앵커 → start → 글 표지 → end(docs/PLAN_line-anchor.md §4).
+        LineEntering?.Invoke(ctx.Line, ctx.EntrySeekKind == SeekKind.None);
         _stepHead.Enter();
         LinePlaybackTrace trace = seekArrived && _seekState.TargetPlaysPrelude
             ? BeginPreviewTrace?.Invoke(meta.lineId)

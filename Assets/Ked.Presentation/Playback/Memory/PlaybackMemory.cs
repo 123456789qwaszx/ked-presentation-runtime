@@ -43,6 +43,12 @@ public sealed class PlaybackMemory
 
     #region 꺼내기
 
+    public static (string LineId, int Occurrence) ReadTarget(string memory)
+    {
+        var target = PresentationMemory.ReadResumePoint(memory);
+        return (target.LineId, target.Occurrence);
+    }
+
     /// <summary>
     /// 다음 줄이 받을 순번(백로그 순번). 되감기는 지금 단위 안의 꼬리만 자르므로
     /// 단위 경계에서 적은 순번은 흔들리지 않는다.

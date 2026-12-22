@@ -1,5 +1,5 @@
 // Voice policy: single channel; no overlap; newest request wins.
-// 보이스는 줄 소속 이벤트다 — 줄이 바뀌면 재생 쪽이 FadeOut으로 끝낸다. 음량 설정은 믹서가 맡으니 source.volume은 페이드에만 쓴다.
+// 보이스는 줄 소속 이벤트다 — 줄이 바뀌면 재생 쪽이 FadeOut으로 끝낸다. 믹서의 채널 음량 위에 화자별 음량과 페이드를 적용한다.
 using System.Collections;
 using UnityEngine;
 
@@ -13,6 +13,14 @@ public sealed class VoicePlayer
     private readonly PlaybackClock _clock;
 
     private Coroutine _fadeRoutine;
+    public string SpeakerId { get; set; }
+    public System.Func<string, float> SpeakerGain { get; set; }
+
+    public void RefreshVolume()
+    {
+        if (_source != null && _fadeRoutine == null)
+            _source.volume = _baseVolume * Mathf.Clamp01(SpeakerGain?.Invoke(SpeakerId) ?? 1f);
+    }
 
     public AudioClip CurrentClip
     {
@@ -67,7 +75,7 @@ public sealed class VoicePlayer
 
         StopFade();
         _source.Stop();
-        _source.volume = _baseVolume;
+        RefreshVolume();
         _source.clip = clip;
         _source.Play();
     }

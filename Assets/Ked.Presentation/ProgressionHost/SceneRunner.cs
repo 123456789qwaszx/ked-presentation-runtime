@@ -38,6 +38,24 @@ public sealed class SceneRunner : ISceneRunner
         _onChapterCommitted = onChapterCommitted ?? throw new ArgumentNullException(nameof(onChapterCommitted));
     }
 
+    // 쓰기 실패 시 해당 저장만 재시도한다. 장면의 대사·선택·보상은 반복하지 않는다.
+    public Func<CancellationToken, Task> WaitForSaveRetry { get; set; }
+
+    private async Task PersistAsync(Action write, CancellationToken token)
+    {
+        while (true)
+        {
+            token.ThrowIfCancellationRequested();
+            try { write(); return; }
+            catch (Exception e) when (WaitForSaveRetry != null &&
+                (e is System.IO.IOException || e is UnauthorizedAccessException))
+            {
+                Debug.LogWarning("[저장] 장면 저장 보류. " + e.Message);
+                await WaitForSaveRetry(token);
+            }
+        }
+    }
+
     #region Runner Control
     
     public async Task<SceneRunResult> RunAsync(
@@ -66,10 +84,10 @@ public sealed class SceneRunner : ISceneRunner
                     continue;
 
                 case SceneStepKind.SceneEnded:
-                    return CommitScene(progress, SceneRunOutcome.SceneEnded);
+                    return await CommitSceneAsync(progress, SceneRunOutcome.SceneEnded, cancellationToken);
 
                 case SceneStepKind.ChapterEnded:
-                    return EndChapter(progress);
+                    return await EndChapterAsync(progress, cancellationToken);
 
                 default:
                     throw new ArgumentOutOfRangeException(nameof(step), step, null);
@@ -105,21 +123,17 @@ public sealed class SceneRunner : ISceneRunner
     {
         await _unit.OpenAsync(cancellationToken);
 
-        _persistence.EnterScene(
-            progress.Definition.ChapterId,
-            progress.EntryState);
+        await PersistAsync(() => _persistence.EnterScene(
+            progress.Definition.ChapterId, progress.EntryState), cancellationToken);
     }
     
-    private SceneRunResult CommitScene(
-        SceneProgress progress,
-        SceneRunOutcome outcome)
+    private async Task<SceneRunResult> CommitSceneAsync(
+        SceneProgress progress, SceneRunOutcome outcome, CancellationToken token)
     {
         SceneCommitResult commit = progress.CreateCommitResult();
 
-        _persistence.CommitScene(
-            progress.Definition.ChapterId,
-            commit,
-            outcome);
+        await PersistAsync(() => _persistence.CommitScene(
+            progress.Definition.ChapterId, commit, outcome), token);
 
         return new SceneRunResult(
             outcome,
@@ -128,9 +142,9 @@ public sealed class SceneRunner : ISceneRunner
 
     // 저장 실패 시에는 알리지 않는다. 이 콜백 중에는 아직 드라이버가 실행 중이다.
     // 다음 챕터 시작은 호스트가 현재 실행 종료를 확인한 뒤에 한다.
-    private SceneRunResult EndChapter(SceneProgress progress)
+    private async Task<SceneRunResult> EndChapterAsync(SceneProgress progress, CancellationToken token)
     {
-        SceneRunResult result = CommitScene(progress, SceneRunOutcome.ChapterEnded);
+        var result = await CommitSceneAsync(progress, SceneRunOutcome.ChapterEnded, token);
 
         _onChapterCommitted(progress.Definition, progress.CurrentEpisode, result.ExitState);
 

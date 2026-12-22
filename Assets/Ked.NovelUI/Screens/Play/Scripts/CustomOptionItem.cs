@@ -47,6 +47,15 @@ public sealed class CustomOptionItem : Selectable, ISubmitHandler, IPointerClick
 
         SetText(_label, label ?? string.Empty);
         SetText(_effectText, effectText);
+        if (_label != null && TryGetComponent(out LayoutElement layout))
+        {
+            _label.textWrappingMode = TextWrappingModes.Normal;
+            _label.overflowMode = TextOverflowModes.Overflow;
+            float width = Mathf.Max(1, layout.preferredWidth - 90f);
+            float height = _label.GetPreferredValues(_label.text, width, Mathf.Infinity).y;
+            layout.preferredHeight = Mathf.Max(74f, Mathf.Ceil(height) + 20f);
+            ((RectTransform)transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, layout.preferredHeight);
+        }
 
         interactable = isAvailable;
 

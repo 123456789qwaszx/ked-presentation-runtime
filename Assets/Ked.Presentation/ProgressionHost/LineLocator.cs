@@ -89,6 +89,28 @@ public static class LineLocator
         return false;
     }
 
+    // 복원 전에 조건을 모두 충족해도 도달할 수 없는 반복 번호를 거른다.
+    // 동일 대본을 여러 번 들르는 경우를 세되, 순환은 현재 호출 경로에서 끊는다.
+    public static int CountPossibleVisits(ScriptCatalog scripts, string entry, string lineId)
+    {
+        if (!scripts.TryFindEpisodeOfLine(lineId, out var owner) || !owner.IsBaked) return 0;
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        int Count(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            if (name == owner.Name) return 1;
+            if (counts.TryGetValue(name, out int known)) return known;
+            if (!scripts.TryGetEpisode(name, out var episode) || !episode.IsBaked) return 0;
+            counts[name] = 0;
+            long visits = 0;
+            foreach (var step in episode.Steps)
+                if (step.Kind == EpisodeStepKind.Detour)
+                    visits += Count(step.DetourTarget);
+            return counts[name] = (int)Math.Min(int.MaxValue, visits);
+        }
+        return Count(entry);
+    }
+
     // from 에피소드를 틀면 target 에피소드가 도는가 — 같은 것이거나 들름으로 닿는다.
     // 닿는 길 위의 에피소드 가운데 조건이 붙은 것을 conditioned에 모은다.
     private static bool Reaches(

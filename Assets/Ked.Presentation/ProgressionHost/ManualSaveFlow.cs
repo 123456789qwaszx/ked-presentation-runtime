@@ -76,7 +76,7 @@ public sealed class ManualSaveFlow : ISaveSlots
 
             // 진행 저장은 연출 문자열의 의미를 모른다. 전환 전 검증만 하고 아직 적용하지 않는다.
             _bridge.PrepareRestore(data.HostState, data.LoadPlan, data.Checkpoint.ChapterId, false);
-            return true;
+            return _bridge.CanRestoreTarget(data.Checkpoint.ChapterId, data.Checkpoint.EpisodeId, data.LoadPlan);
         }
         catch (Exception error) when (error is IOException || error is InvalidDataException ||
             error is UnauthorizedAccessException || error is JsonException || error is InvalidOperationException)
@@ -123,8 +123,10 @@ public sealed class ManualSaveFlow : ISaveSlots
             throw new InvalidDataException("이 장면을 열 수 없습니다.");
 
         _bridge.ReadPastUnit(entry, origin, out string backlog, out string point);
-        _bridge.PrepareRestore(backlog, point == null ? null : new SavedLoadPlan { HostState = point },
-            checkpoint.ChapterId, false);
+        var plan = point == null ? null : new SavedLoadPlan { HostState = point, Path = origin.Path };
+        _bridge.PrepareRestore(backlog, plan, checkpoint.ChapterId, false);
+        if (!_bridge.CanRestoreTarget(checkpoint.ChapterId, checkpoint.EpisodeId, plan))
+            throw new InvalidDataException("이 기록에 해당하는 대사를 찾지 못했습니다.");
 
         await _host.TransitionAndResumeAsync(() =>
         {

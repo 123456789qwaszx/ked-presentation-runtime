@@ -5,10 +5,10 @@ using UnityEngine;
 // 종료, 장면 이동, 회차 저장은 시작 검사에서 수행하지 않는다.
 public static class PlayerStartupLog
 {
-    public static void Watch(PresentationRuntime runtime)
+    public static void Watch(PresentationRuntime runtime, bool titleReady = true)
     {
         if (Environment.GetEnvironmentVariable("KED_VERIFY_LAUNCH") != "1") return;
-        Debug.Log("KED_TITLE_READY");
+        if (titleReady) Debug.Log("KED_TITLE_READY");
         runtime.LineFlow.LineDisplayed += Ready;
         void Ready()
         {

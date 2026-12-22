@@ -175,8 +175,7 @@ namespace Ked.Samples.UI
             if (!Readable)
                 return false;
 
-            if (SaveMode)
-                return IsFilledCell(cell) || IsNewSlotCell(cell);
+            if (SaveMode && IsNewSlotCell(cell)) return true;
 
             return IsFilledCell(cell) && CanLoad(_entries[cell].Id);
         }

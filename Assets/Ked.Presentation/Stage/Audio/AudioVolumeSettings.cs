@@ -15,17 +15,20 @@ public sealed class AudioVolumeSettings
     public float VoiceVolume { get; private set; }
     public float SfxVolume   { get; private set; }
 
-    public AudioVolumeSettings(AudioMixer mixer)
+    private readonly string _scope;
+
+    public AudioVolumeSettings(AudioMixer mixer, string scope = "")
     {
         _mixer = mixer;
+        _scope = scope ?? "";
     }
 
     // Restore saved values and apply them to the mixer.
     public void Load()
     {
-        BgmVolume   = PlayerPrefs.GetFloat(KeyBgm,   DefaultVolume);
-        VoiceVolume = PlayerPrefs.GetFloat(KeyVoice, DefaultVolume);
-        SfxVolume   = PlayerPrefs.GetFloat(KeySfx,   DefaultVolume);
+        BgmVolume   = PlayerPrefs.GetFloat(_scope + KeyBgm, PlayerPrefs.GetFloat(KeyBgm, DefaultVolume));
+        VoiceVolume = PlayerPrefs.GetFloat(_scope + KeyVoice, PlayerPrefs.GetFloat(KeyVoice, DefaultVolume));
+        SfxVolume   = PlayerPrefs.GetFloat(_scope + KeySfx, PlayerPrefs.GetFloat(KeySfx, DefaultVolume));
 
         ApplyToMixer(BgmVolume,   "BGMVolume");
         ApplyToMixer(VoiceVolume, "VoiceVolume");
@@ -35,21 +38,21 @@ public sealed class AudioVolumeSettings
     public void SetBgmVolume(float value)
     {
         BgmVolume = Mathf.Clamp01(value);
-        PlayerPrefs.SetFloat(KeyBgm, BgmVolume);
+        PlayerPrefs.SetFloat(_scope + KeyBgm, BgmVolume);
         ApplyToMixer(BgmVolume, "BGMVolume");
     }
 
     public void SetVoiceVolume(float value)
     {
         VoiceVolume = Mathf.Clamp01(value);
-        PlayerPrefs.SetFloat(KeyVoice, VoiceVolume);
+        PlayerPrefs.SetFloat(_scope + KeyVoice, VoiceVolume);
         ApplyToMixer(VoiceVolume, "VoiceVolume");
     }
 
     public void SetSfxVolume(float value)
     {
         SfxVolume = Mathf.Clamp01(value);
-        PlayerPrefs.SetFloat(KeySfx, SfxVolume);
+        PlayerPrefs.SetFloat(_scope + KeySfx, SfxVolume);
         ApplyToMixer(SfxVolume, "SFXVolume");
     }
 

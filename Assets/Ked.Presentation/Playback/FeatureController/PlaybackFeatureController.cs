@@ -68,6 +68,10 @@ public sealed class PlaybackFeatureController
         _playbackState.IsTimePreview = enabled;
     }
 
+    public Func<bool> AllowRapidSkip { get; set; }
+    public Action<string> BeforeReplayVoice { get; set; }
+    public bool SkippingEpisode => _episodeSkipController.IsActive;
+
     public void Tick()
     {
         if (IsTimePreview)
@@ -85,11 +89,9 @@ public sealed class PlaybackFeatureController
             _autoAdvanceScheduler.Tick();
         }
 
-        if (_playbackState.IsSpeedUpMode &&
-            LineFullyShown)
-        {
-            _autoAdvanceScheduler.ResetAutoAdvanceTimer();
-        }
+        // 배속은 타자기 속도만 바꾼다. 자동 진행의 마감 시각을 매 프레임 미루지 않는다.
+        if (_rapidSkipHeld && AllowRapidSkip?.Invoke() == false)
+            EndRapidSkip();
 
         _rapidSkipController.Tick();
         _episodeSkipController.Tick();
@@ -190,6 +192,7 @@ public sealed class PlaybackFeatureController
         if (IsTimePreview)
             return;
 
+        if (AllowRapidSkip?.Invoke() == false) return;
         _rapidSkipHeld = true;
         ApplyRapidSkipState();
     }
@@ -230,9 +233,12 @@ public sealed class PlaybackFeatureController
     public bool CanReplayVoice(in DialogueLogEntry entry) =>
         !IsTimePreview && !_seekState.IsSeeking && !string.IsNullOrWhiteSpace(entry.voiceKey);
 
-    public bool ReplayVoice(in DialogueLogEntry entry) =>
-        CanReplayVoice(entry)
-        && _lineVoice.Replay(entry.voiceKey);
+    public bool ReplayVoice(in DialogueLogEntry entry)
+    {
+        if (!CanReplayVoice(entry)) return false;
+        BeforeReplayVoice?.Invoke(entry.lineId);
+        return _lineVoice.Replay(entry.voiceKey);
+    }
 
     public bool IsVoiceReplaying => _lineVoice.IsReplaying;
 

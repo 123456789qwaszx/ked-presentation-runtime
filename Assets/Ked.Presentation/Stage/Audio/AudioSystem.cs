@@ -27,11 +27,13 @@ public sealed class AudioSystem : MonoBehaviour
     public AudioVolumeSettings Volume  { get; private set; }
 
     // clock — 재생의 시계. BGM · 보이스의 페이드 길이가 이것을 따른다(소리의 빠르기는 건드리지 않는다 — docs/PLAN_playback-clock.md).
+    public string PreferenceScope { get; set; } = "";
+
     public void Initialize(PlaybackClock clock)
     {
         EnsureRuntimeSources();
         
-        Volume = new AudioVolumeSettings(mixer);
+        Volume = new AudioVolumeSettings(mixer, PreferenceScope);
         Volume.Load();
 
         Bgm   = new BgmPlayer(bgmSourceA, bgmSourceB, this, clock);
