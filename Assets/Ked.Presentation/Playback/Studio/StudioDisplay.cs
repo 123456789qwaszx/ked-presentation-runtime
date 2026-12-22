@@ -11,6 +11,30 @@ public sealed class StudioDisplay
     private readonly int _pid;
     internal long Revision => _revision;
     internal long Edit => _edit;
+    internal long ReportChange { get; private set; }
+    public bool IsPackage => _pid != 0;
+    public bool HasLine => _current != null && (_mode == "play" || _mode == "preview");
+    private JObject _scene, _design;
+    private long _sequence;
+
+    // Unity에서 값을 모두 복사한 뒤 발행한다. 송신 스레드와 공유된 표본은 다시 수정하지 않는다.
+    public void Report(JObject scene, JObject design = null)
+    {
+        if (!IsPackage) return;
+        if (!HasLine) scene = null;
+        if (scene != null) scene["sequence"] = _sequence;
+        if (!JToken.DeepEquals(_scene, scene))
+        {
+            if (scene != null) scene["sequence"] = ++_sequence;
+            _scene = (JObject)scene?.DeepClone();
+            ReportChange++;
+        }
+        if (!JToken.DeepEquals(_design, design))
+        {
+            _design = (JObject)design?.DeepClone();
+            ReportChange++;
+        }
+    }
     private object _current, _previous;
 
     internal StudioDisplay(string session, string project, string request, int pid = 0)
@@ -55,6 +79,8 @@ public sealed class StudioDisplay
 
     private void Set(object display, string story, string line, string mode, bool editable)
     {
+        _scene = null;
+        _design = null;
         _current = display;
         _story = story;
         _line = line;
@@ -87,11 +113,16 @@ public sealed class StudioDisplay
     internal object Snapshot()
     {
         if (_pid != 0)
-            return new
+        {
+            var message = JObject.FromObject(new
             {
                 v = 2, session = _session, project = _project, request = _request, pid = _pid, revision = _revision,
                 story = _story, line = _line, mode = _mode, editable = _editable, edit = _edit, result = _result
-            };
+            });
+            if (_scene != null) message["scene"] = _scene.DeepClone();
+            if (_design != null) message["design"] = _design.DeepClone();
+            return message;
+        }
         return Legacy();
     }
 

@@ -13,6 +13,11 @@ public sealed class LinePresentationFlow
     // 표시가 끝난 줄의 입력 대기 구간만 노출한다. 시크 통과·정지 시각·다음 줄에는 남기지 않는다.
     private LinePresentationContext _displayed;
     public LinePresentationContext DisplayedLine => _boxPresentation.ShowsLine ? _displayed : null;
+    // 타자기가 연출 앵커를 실행하는 동안에도 장면은 움직인다. 본문 편집은 여전히 입력 대기 중에만 허용한다.
+    private LinePresentationContext _typing;
+    public LinePresentationContext StudioLine => DisplayedLine ??
+        (_boxPresentation.ShowsLine && _typing?.Phase is LinePresentationPhase.TypewriterReady
+            or LinePresentationPhase.TypewriterCompleted ? _typing : null);
     public bool StandReady => _displayed?.Line.Id == StandScript.LineId && _displayed.Run.IsValid;
     public bool CanReplaceBody => DisplayedLine != null && _boxPresentation.UsesTypewriter &&
                                   !_boxPresentation.KeepsCharacterName;
@@ -79,6 +84,7 @@ public sealed class LinePresentationFlow
         Func<LineAdvanceTokens, Awaitable> waitForAdvance)
     {
         _displayed = null;
+        _typing = null;
         InvalidateTimePreview();
         SetPhase(ctx, LinePresentationPhase.LineReceived);
         
@@ -219,6 +225,7 @@ public sealed class LinePresentationFlow
             // 쌓이는 글은 화자 이름 자리까지 글이다(LineSurfaceTraits.KeepsCharacterName).
             ctx.Text = _boxPresentation.KeepsCharacterName ? ctx.Line.Text : ctx.Line.Body;
             _typewriter.PrepareForContent(ctx.Text);
+            _typing = ctx;
             SetPhase(ctx, LinePresentationPhase.TypewriterReady);
 
             trace?.TypingStarted(_typewriter.unitsPerSecond, _typewriter.SpeedMultiplier, _boxPresentation.KeepsCharacterName);
@@ -268,6 +275,7 @@ public sealed class LinePresentationFlow
 
         // Phase: WaitingForAdvance -> Completed
         SetPhase(ctx, LinePresentationPhase.WaitingForAdvance);
+        _typing = null;
         _displayed = ctx;
         try { await waitForAdvance(ctx.Token); }
         finally

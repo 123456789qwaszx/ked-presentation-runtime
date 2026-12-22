@@ -42,7 +42,7 @@ class TemplateTest(unittest.TestCase):
                 project=bundle.ROOT/name
                 if not project.exists():
                     continue
-                version="0.7.0"
+                version="0.7.1"
                 build=tmp/"build"
                 for key,value in {"KedPlayer.exe":"test-player","UnityPlayer.dll":"unity","GameAssembly.dll":"il2cpp",
                                   "KedPlayer_Data/globalgamemanagers":story,"symbols.pdb":"debug"}.items():
@@ -53,6 +53,12 @@ class TemplateTest(unittest.TestCase):
                 with patch.object(bundle,"inspect_pe"):
                     bundle.stage(project,build,root,name,version,bundle.project_files(project))
                     self.assertFalse((root/"Player/symbols.pdb").exists())
+                    manifest=bundle.read(root/bundle.INVENTORY)
+                    classic=name=="ked-template-classic"
+                    self.assertEqual(manifest["editVersion"], 1 if classic else 0)
+                    artwork={f["path"] for f in manifest["files"] if f["path"].startswith("Editor/")}
+                    self.assertEqual(artwork, {"Editor/dialogue.json","Editor/dialogue_box.png",
+                                               "Editor/speaker_nameplate.png"} if classic else set())
                     archive=bundle.package(root,tmp,name,version)
                     bundle.extract(archive,tmp/"clean",name,version)
                     fingerprint=bundle.digest(root/bundle.INVENTORY)

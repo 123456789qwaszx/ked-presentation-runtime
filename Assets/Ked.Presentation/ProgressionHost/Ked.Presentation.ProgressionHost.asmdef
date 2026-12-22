@@ -3,6 +3,8 @@
   "references": [
     "Ked.Presentation.Core",
     "Ked.Presentation.Playback",
+    "Ked.Presentation.Stage",
+    "UnityEngine.UI",
     "Ked.Progression",
     "Ked.Progression.Save"
   ],

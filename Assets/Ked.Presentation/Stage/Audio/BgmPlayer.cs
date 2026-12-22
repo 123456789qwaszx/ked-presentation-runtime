@@ -25,6 +25,9 @@ public sealed class BgmPlayer
     private const float DefaultSettleFade = 1f;
 
     public AudioClip CurrentClip => _current?.clip;
+    // 크로스페이드 중에는 현재 출력이 더 큰 쪽을 대표곡으로 보고한다.
+    public AudioClip AudibleClip => _next != null && _next.isPlaying &&
+        (!IsPlaying || _next.volume > _current.volume) ? _next.clip : IsPlaying ? _current.clip : null;
     public bool IsPlaying => _current != null && _current.isPlaying;
 
     // 지금 흘러야 할 곡. 없으면 null.

@@ -239,10 +239,21 @@ public sealed class LivePreviewServer : IDisposable
         return packet;
     }
 
-    internal static void Write(Stream stream, object value)
+    // 보고만 한도를 넓힌다. 수신 명령과 기존 미리보기 양방향은 4096 그대로다.
+    internal static void WriteStudioReport(Stream stream, JObject report)
     {
-        byte[] data = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(value));
-        if (data.Length > 4096) throw new IOException("응답이 너무 길다.");
+        byte[] data = Encoding.UTF8.GetBytes(report.ToString(Formatting.None));
+        if (data.Length > 32768 && report.Remove("scene"))
+            data = Encoding.UTF8.GetBytes(report.ToString(Formatting.None));
+        WriteFrame(stream, data, 32768);
+    }
+
+    internal static void Write(Stream stream, object value) =>
+        WriteFrame(stream, Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(value)), 4096);
+
+    private static void WriteFrame(Stream stream, byte[] data, int limit)
+    {
+        if (data.Length > limit) throw new IOException("응답이 너무 길다.");
         byte[] frame = new byte[data.Length + 2];
         frame[0] = (byte)(data.Length >> 8);
         frame[1] = (byte)data.Length;

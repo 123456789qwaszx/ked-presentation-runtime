@@ -253,6 +253,7 @@ namespace Ked.Samples.UI
         protected override void OnPresented(in UIAppliedTheme theme)
         {
             // 대사·이름 크기는 레이아웃(연출 프리셋) × 사용자 글자 크기. 레이아웃을 따르는 글자라 Styled에 넣지 않고 여기서 곱한다.
+            _dialogueBox?.RefreshProjectDialogue();
             _dialogueBox?.SetTextScale(theme.TextScale);
         }
 

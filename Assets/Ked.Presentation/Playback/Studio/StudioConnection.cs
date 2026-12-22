@@ -16,7 +16,7 @@ public sealed class StudioConnection : IDisposable
     private JObject _pending;
     private readonly int _port;
     private readonly System.Diagnostics.Stopwatch _timer = System.Diagnostics.Stopwatch.StartNew();
-    private long _sentRevision, _sentEdit, _nextReport;
+    private long _sentRevision, _sentEdit, _sentChange, _nextReport;
     public bool Closed => _closed;
 
     public static StudioConnection Open(string project, TemplateLaunch launch = null)
@@ -63,9 +63,10 @@ public sealed class StudioConnection : IDisposable
             catch (Exception) { Dispose(); return; }
         }
         long now = _timer.ElapsedMilliseconds;
-        if (_sentRevision == Display.Revision && _sentEdit == Display.Edit && now < _nextReport) return;
+        if (_sentRevision == Display.Revision && _sentEdit == Display.Edit && _sentChange == Display.ReportChange && now < _nextReport) return;
         _sentRevision = Display.Revision;
         _sentEdit = Display.Edit;
+        _sentChange = Display.ReportChange;
         _nextReport = now + 1000;
         Interlocked.Exchange(ref _latest, Display.Snapshot());
     }
@@ -83,11 +84,12 @@ public sealed class StudioConnection : IDisposable
                 var snapshot = Interlocked.Exchange(ref _latest, null);
                 if (snapshot != null)
                 {
-                    LivePreviewServer.Write(stream, snapshot);
+                    if (snapshot is JObject report) LivePreviewServer.WriteStudioReport(stream, report);
+                    else LivePreviewServer.Write(stream, snapshot);
                     JObject reply = LivePreviewServer.Read(stream);
                     if (reply["edit"] != null) Interlocked.Exchange(ref _pending, reply);
                 }
-                Thread.Sleep(150);
+                Thread.Sleep(40);
             }
         }
         catch (Exception e) when (e is IOException || e is SocketException || e is InvalidOperationException ||

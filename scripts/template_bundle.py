@@ -134,6 +134,24 @@ def project_files(project):
     return [p[15:] for p in sorted(tracked) if p.startswith("sample-project/")]
 
 
+def dialogue_editor(project):
+    sprites = SCRIPTS.parent/"Assets/Ked.NovelUI/Screens/Play/Sprites"
+    spec = project/"Editor/dialogue.json"
+    data = read(spec)
+    check(data.get("format") == "ked-dialogue/1" and data.get("ultrawide") is True and
+          data.get("bottom") == dict(default=46, min=0, max=360) and
+          data.get("size") == dict(default=27, min=16, max=60), "Dialogue limits differ from the Player")
+    for key, folder in [("portrait","portraits"), ("background","backgrounds")]:
+        if data.get(key):
+            p = safe(data[key])
+            check(p.startswith("assets/"+folder+"/") and (project/"sample-project"/p).is_file(), p)
+    pics = [sprites/"dialogue_box.png", sprites/"speaker_nameplate.png"]
+    for pic in pics:
+        check(not pic.is_symlink() and pic.stat().st_size <= 8388608 and
+              pic.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid editor picture")
+    return [spec, *pics]
+
+
 def contract(sample, name, version):
     is_cycle = STORIES[name] == "cycle"
     features = ["studioHome", "distributionHome", "display", "previewLine", "seek", "stand", "replaceText"]
@@ -142,7 +160,7 @@ def contract(sample, name, version):
     return dict(format="ked-template/1", launch="ked-launch/1", platform="win-x64", templateId=name,
                 name="사흘의 책갈피" if is_cycle else "모래 시장", publisher="KED", version=version,
                 minimumLauncher="0.8.2", projectVersion=validate_sample(sample,name),
-                contentVersion=1,saveVersion=1,editVersion=0,story=STORIES[name],
+                contentVersion=1,saveVersion=1,editVersion=0 if is_cycle or tuple(map(int, version.split("."))) < (0,7,1) else 1,story=STORIES[name],
                 executable="Player/"+EXE,features=features)
 
 
@@ -192,6 +210,10 @@ def stage(project, build, root, name, version, samples):
         (sample/p).parent.mkdir(exist_ok=True,parents=True)
         shutil.copyfile(source,sample/p)
     policy = contract(sample,name,version)
+    if policy["editVersion"]:
+        (root/"Editor").mkdir()
+        for source in dialogue_editor(project):
+            shutil.copyfile(source, root/"Editor"/source.name)
     shutil.copytree(sample,root/"Starter")
     info = read(sample/"ked-project.json")
     info["name"] = policy["name"] + " · 시작 작품"
@@ -210,6 +232,9 @@ def validate(root, name, version):
     runtime_files(root/"Player")
     policy = contract(root/"sample-project",name,version)
     check(contract(root/"Starter",name,version) == policy, "Starter mismatch")
+    if policy["editVersion"]:
+        check(set(files(root/"Editor")) == {"dialogue.json","dialogue_box.png","speaker_nameplate.png"},
+              "Missing dialogue editor resources")
     check(read(root/INVENTORY) == dict(**policy,files=records(root)), "Manifest mismatch")
 
 
@@ -251,7 +276,7 @@ def read_frame(conn):
             result+=part
         return result
     length=int.from_bytes(take(2),"big")
-    check(0 < length <= 4096, "Bad display frame")
+    check(0 < length <= 32768, "Bad display frame")
     msg=json.loads(take(length))
     return msg
 
@@ -268,7 +293,7 @@ def probe(conn, project, binding, ticket, request, pid, log):
     line,actor=("line:cy_meet_004","seoha") if sample=="cycle" else ("line:db01_005","maru")
     reports=[]
 
-    def wait(mode, edited=False):
+    def wait(mode, edited=False, design=None, scene=False, editable=False):
         deadline=time.monotonic()+35
         while time.monotonic()<deadline:
             msg=read_frame(conn)
@@ -281,8 +306,12 @@ def probe(conn, project, binding, ticket, request, pid, log):
                         check(msg["line"]==line and msg["story"]==sample, "Wrong preview target")
                     else:
                         check(msg["line"] is None and msg["story"] is None and not msg["editable"], mode)
-                    reports.append(msg)
+                    reports.append({k:v for k,v in msg.items() if k not in ("pid","project","session","request")})
                     write(log.with_suffix(".reports.json"),reports)
+                    if ((editable and not msg["editable"]) or (scene and not msg.get("scene")) or
+                            (design and any(msg.get("design", {}).get(k) != v for k,v in design.items()))):
+                        reply(conn)
+                        continue
                     return msg
             reply(conn)
         raise TimeoutError(mode)
@@ -294,11 +323,39 @@ def probe(conn, project, binding, ticket, request, pid, log):
         write(temp,dict(studioRequest=request,kedLaunch=intent,**data))
         os.replace(temp,project/"player-request.json")
 
-    wait("home")
+    classic = sample != "cycle"
+    empty = dict(screen="dialogue",digest=hashlib.sha256(b"").hexdigest(),state="pending")
+    wait("home",design=empty if classic else None)
     check("KED_LINE_READY" not in log.read_text(encoding="utf-8",errors="replace"),"Home started playback")
     reply(conn)
     send("previewLine",previewLine=line)
-    preview=wait("preview")
+    empty["state"]="displayed"
+    preview=wait("preview",design=empty if classic else None,scene=True,editable=True)
+    if classic:
+        # Work exclusively on the temporary Starter copy. The corrupt image shares the last good JSON hash.
+        fixtures=ROOT/"ked-template-classic/tests/PlayerRuntime/GE03"
+        ui=project/"game/ui"
+        check(not ui.exists(),"Expected a pristine Starter")
+        for case in ("inherit","all","reject","reset-size"):
+            reply(conn)
+            source=fixtures/case
+            for f in sorted((source/"game/ui").rglob("*")):
+                if not f.is_file(): continue
+                target=project/f.relative_to(source)
+                target.parent.mkdir(exist_ok=True,parents=True)
+                temp=target.with_suffix(".tmp")
+                shutil.copyfile(f,temp)
+                os.replace(temp,target)
+            updated=wait("preview",design=read(source/"design.json"),scene=True)
+            check(updated["revision"]==preview["revision"] and updated["edit"]==0,"Design changed line")
+        reply(conn)
+        (ui/"overrides.json").unlink()
+        restored=wait("preview",design=empty,scene=True)
+        check(restored["revision"]==preview["revision"],"Restore changed line")
+        check(any(slot["slot"]=="maru_a" and slot["character"]=="maru"
+                  for slot in restored["scene"]["slots"]), "Missing Classic cast")
+        check("trust" in restored["scene"]["stats"],"Missing Director stat")
+        preview=restored
     check(preview["editable"] and preview["edit"]==0, "Preview cannot be edited")
     edit={k:preview[k] for k in ("session","project","request","story","line","mode","revision")}
     reply(conn,dict(**edit,text="창밖의 바다가 보인다.",edit=1))
@@ -309,6 +366,20 @@ def probe(conn, project, binding, ticket, request, pid, log):
         send("seek",previewLine=line,atUs=at)
         check(not wait("preview")["editable"],"Seek should be read-only")
         reply(conn)
+    if classic:
+        # A tracked camera move during a single line, without any text replacement.
+        line="line:db01_007"
+        send("previewLine",previewLine=line)
+        first=wait("preview",scene=True)
+        reply(conn)
+        deadline=time.monotonic()+15
+        while True:
+            update=wait("preview",scene=True)
+            reply(conn)
+            if (update["scene"]["sequence"] > first["scene"]["sequence"] and
+                    update["scene"]["camera"] != first["scene"]["camera"]):
+                break
+            check(time.monotonic()<deadline,"No same-line camera update")
     send("stand",stand=dict(character=actor))
     wait("stand")
     reply(conn)
@@ -414,6 +485,8 @@ def run(name, args):
     check(re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)",version),"Invalid bundleVersion")
     samples=project_files(project)
     policy=contract(project/"sample-project",name,version)
+    if policy["editVersion"]:
+        dialogue_editor(project)
     out=args.output.resolve()
     if args.check:
         write(out/"contracts"/(name+".json"),dict(status="source-only", **policy))
@@ -476,7 +549,7 @@ def run(name, args):
             if STORIES[name]=="cycle":
                 compare(shots)
             else:
-                for screen in ("title","settings","story","dialogue","save","load","backlog","choice","ending-a","ending-b","album","epilogue"):
+                for screen in ("title","settings","story","dialogue","dialogue-16x9","dialogue-21x9","dialogue-reset","save","load","backlog","choice","ending-a","ending-b","album","epilogue"):
                     path=shots/(screen+".png")
                     check(path.is_file() and path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"),"Missing Classic screen: "+screen)
         os.rename(folder,dest)

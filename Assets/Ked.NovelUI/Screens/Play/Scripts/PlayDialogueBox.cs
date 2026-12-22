@@ -111,6 +111,72 @@ namespace Ked.Samples.UI
         public TMP_Text Line => _line;
         public TMP_Text Name => _name;
 
+        // 작품 값은 프리팹이나 프리셋에 쓰지 않는다. 레이아웃과 개인 설정은 계속 독립적으로 바뀐다.
+        private Sprite _projectSprite;
+        private int? _projectBottom, _projectSize;
+        private bool _ownsImage;
+        private Image.Type _originalType;
+        private bool _originalAspect;
+        private float BodySize => (_frame == PlayDialogueFrame.Box && _projectSize.HasValue
+            ? _projectSize.Value : _lineBaseSize) * _textScale;
+        private float Shift => _frame == PlayDialogueFrame.Box ? _projectBottom.GetValueOrDefault(46) - 46 : 0;
+
+        public void ApplyProjectDialogue(Sprite sprite, int? bottom, int? size)
+        {
+            if (_root == null || _box == null || _line == null)
+                throw new InvalidOperationException("Dialogue surface is incomplete");
+            float priorSize = BodySize;
+            bool restorePosition = _projectBottom.HasValue && !bottom.HasValue;
+            _projectSprite = sprite;
+            _projectBottom = bottom;
+            _projectSize = size;
+            if (restorePosition) _root.anchoredPosition = new Vector2(_root.anchoredPosition.x, 0);
+            RefreshProjectDialogue();
+            if (!Mathf.Approximately(priorSize, BodySize))
+            {
+                _line.fontSize = BodySize;
+                FitLine();
+            }
+        }
+
+        internal void RefreshProjectDialogue()
+        {
+            if (_projectBottom.HasValue && _root != null)
+                _root.anchoredPosition = new Vector2(_root.anchoredPosition.x, Shift);
+            if (_box == null) return;
+            if (_projectSprite != null && _frame == PlayDialogueFrame.Box)
+            {
+                if (!_ownsImage)
+                {
+                    _originalType = _box.type;
+                    _originalAspect = _box.preserveAspect;
+                    _ownsImage = true;
+                }
+                _box.overrideSprite = _projectSprite;
+                _box.type = Image.Type.Simple;
+                _box.preserveAspect = false;
+            }
+            else if (_ownsImage)
+            {
+                _box.overrideSprite = null;
+                _box.type = _originalType;
+                _box.preserveAspect = _originalAspect;
+                _ownsImage = false;
+            }
+        }
+
+        // WaitForEndOfFrame 뒤 현재 표면과 최종 글자 크기를 대조한다. 긴 글은 기존 맞춤 하한을 허용한다.
+        public bool ProjectVisible => _frame == PlayDialogueFrame.Box && _root != null &&
+            _box != null && _box.isActiveAndEnabled && !_box.canvasRenderer.cull &&
+            (_group == null || _group.alpha > 0) && _line != null && _line.isActiveAndEnabled &&
+            !_line.canvasRenderer.cull && _line.canvasRenderer.GetInheritedAlpha() > 0 &&
+            _line.maxVisibleCharacters > 0 && _line.textInfo.characterCount > 0 &&
+            Mathf.Approximately(_root.anchoredPosition.y, Shift) &&
+            _box.overrideSprite == (_projectSprite != null ? _projectSprite : _box.sprite) &&
+            (_projectSprite == null || (_box.type == Image.Type.Simple && !_box.preserveAspect && _box.color.a > 0)) &&
+            _line.fontSize >= BodySize * (_fitLine ? PlayLineScroll.MinFontScale : 1f) - .01f &&
+            _line.fontSize <= BodySize + .01f;
+
         #region 설정 · 테마
 
         /// <summary>사용자 글자 배율(UIContext.TextScale). 레이아웃(없으면 프리팹)의 크기에 곱한다.</summary>
@@ -150,6 +216,7 @@ namespace Ked.Samples.UI
 
             _lineBaseSize = layout.lineFontSize;
             _nameBaseSize = layout.nameFontSize;
+            RefreshProjectDialogue();
             ApplyFontSizes();
         }
 
@@ -159,7 +226,7 @@ namespace Ked.Samples.UI
                 return;
 
             _root.localPosition = Vector3.zero;
-            _root.anchoredPosition = Vector2.zero;
+            _root.anchoredPosition = new Vector2(0, Shift);
         }
 
         /// <summary>줄과 이름을 넣는다. hideCharacters면 한 글자도 보이지 않게 둔다(타자기가 하나씩 연다).</summary>
@@ -383,7 +450,7 @@ namespace Ked.Samples.UI
         private void FitLine()
         {
             if (_fitLine && _line != null)
-                _lineScroll.Fit(_lineBaseSize * _textScale);
+                _lineScroll.Fit(BodySize);
         }
 
         private void ApplyNameLayout(in PlayDialogueLayout layout)
@@ -419,7 +486,7 @@ namespace Ked.Samples.UI
         private void ApplyFontSizes()
         {
             if (_line != null)
-                _line.fontSize = _lineBaseSize * _textScale;
+                _line.fontSize = BodySize;
 
             if (_name != null)
                 _name.fontSize = _nameBaseSize * _textScale;
