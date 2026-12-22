@@ -1,0 +1,29 @@
+# KED Novel UI
+
+Classic과 Cycle에서 사용할 수 있는 공통 화면 소스다. `Ked.Samples.UI`와 `Ked.Samples.UI.Editor`의 이름 및 스크립트 GUID를 그대로 유지한다. 이 패키지는 게임 진행이나 저장을 호출하지 않는다.
+
+## 설치
+
+Unity 6000.3 프로젝트와 두 저장소를 같은 부모 폴더에 둔다. 게임의 `Packages/manifest.json`에서 다음 두 의존성을 지정한다. Classic은 `bash scripts/setup-local-packages.sh`가 의존 저장소를 준비한다.
+
+```json
+{
+  "dependencies": {
+    "com.ked.ui-presentation-flow": "file:../../UIPresentationFlow/Assets/UIPresentationFlow",
+    "com.ked.novel-ui": "file:../../ked-presentation-runtime/Assets/Ked.NovelUI"
+  }
+}
+```
+
+## 화면 제작
+
+| 위치 | 관리 대상 |
+|---|---|
+| 패키지의 `Screens/<묶음>/Scripts`, `Editor`, `Sprites` | 화면 컴포넌트, 제작 명세, 그림 |
+| 패키지의 `Common`, `Art`, `asset-manifest.json` | 공용 부품, 제작 도구, TTF와 OFL, 스프라이트와 규격 |
+| 게임의 `Assets/KedUI/Screens/<묶음>` | 생성된 Prefabs와 편집 가능한 Presentation |
+| 게임의 `Assets/KedUI/Common/Fonts` | 해당 게임이 생성하고 사용하는 SDF와 글꼴 묶음 |
+
+앱의 에디터 빌더가 화면 목록과 캔버스를 구성한다. `KedUIUnits.Rules`로 프리팹과 Presentation 경로를 정하고, `KedUIFonts.Ensure`로 게임 글꼴을 준비한다. TMP 기본 리소스와 SDF 셰이더는 게임에서 준비한다. 공통 이미지의 임포트 설정은 원본 프로젝트에서 관리한다.
+
+게임별 연결과 선택지 동작은 아직 Classic의 `Assets/Samples/UI/App`과 진행 호스트에 있다. 이 패키지만 설치해도 게임 씬이 자동 생성되지는 않는다.

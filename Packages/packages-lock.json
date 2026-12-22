@@ -14,6 +14,16 @@
         "com.unity.nuget.newtonsoft-json": "3.2.1"
       }
     },
+    "com.ked.ui-presentation-flow": {
+      "version": "file:../../UIPresentationFlow/Assets/UIPresentationFlow",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {
+        "com.unity.ugui": "2.0.0",
+        "com.unity.modules.ui": "1.0.0",
+        "com.unity.modules.jsonserialize": "1.0.0"
+      }
+    },
     "com.unity.burst": {
       "version": "1.8.29",
       "depth": 2,

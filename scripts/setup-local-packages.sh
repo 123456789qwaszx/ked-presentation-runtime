@@ -6,7 +6,14 @@ cd "$(dirname "$0")/.."
 prepare_package() {
     local repo=$1 package=$2 revision=$3 dir="../$1"
     if [[ ! -e "$dir" && ! -L "$dir" ]]; then
-        git clone --no-checkout "https://github.com/123456789qwaszx/$repo.git" "$dir"
+        local url="https://github.com/123456789qwaszx/$repo.git"
+        if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+            git init -q "$dir"
+            git -C "$dir" remote add origin "$url"
+            git -C "$dir" fetch --no-tags --depth=1 origin "$revision"
+        else
+            git clone --no-checkout "$url" "$dir"
+        fi
         git -C "$dir" switch -c local/presentation "$revision"
     fi
 
@@ -27,3 +34,4 @@ prepare_package() {
 # Update both local setup and CI by changing the commit here after pushing a package.
 prepare_package ked-command-executor Ked.CommandExecutor 6093130819e1c9c940962af312526b6753890bd0
 prepare_package ked-progression-runtime Ked.Progression 6157c8641d337f011a49a217deb5ebc77cd82fdb
+prepare_package UIPresentationFlow UIPresentationFlow 273aa925bf83642adc74ca2cd3a65bf7baa40d7e

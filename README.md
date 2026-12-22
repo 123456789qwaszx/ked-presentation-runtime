@@ -8,13 +8,15 @@ Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 
 
 Unity 6000.3.16f1용 [com.ked.presentation](Assets/Ked.Presentation/README.md)의 루트는 `Assets/Ked.Presentation`입니다. 이 저장소는 패키지와 테스트를 관리합니다. 루트 Unity 프로젝트의 빌드 목록은 비어 있습니다.
 
+[com.ked.novel-ui](Assets/Ked.NovelUI/README.md)는 별도로 선택할 수 있는 화면 패키지입니다. [UIPresentationFlow](https://github.com/123456789qwaszx/UIPresentationFlow)에서 프레임워크를 가져옵니다. 연출 패키지만 설치한 게임에는 UI 의존성이 추가되지 않습니다.
+
 - [Classic](https://github.com/123456789qwaszx/ked-template-classic/tree/dev)에서 PresentationSample 씬, UI, 저장, Studio 연동, 모래 시장과 Windows 빌드를 관리합니다.
 - [Cycle](https://github.com/123456789qwaszx/ked-template-cycle/tree/dev)은 상위 일정 시스템과 Chapter 실행을 검증하는 두 번째 소비자입니다.
 - [실행 흐름과 이관 배경](docs/T02-02.md) 및 [이관 전 사용 설명](https://github.com/123456789qwaszx/ked-presentation-runtime/blob/276fe67a4b57ebc781e5c98df34d29929a300cba/README.md)을 참고하세요. 이전 문서에서 Samples, sample-project, 릴리스 메뉴를 언급하는 부분은 이제 Classic에 해당합니다.
 
 ## 로컬 패키지 설정
 
-런타임만 개발할 때는 저장소 루트에서 다음을 실행합니다. 명령 실행기와 진행 패키지를 같은 부모 폴더에 준비합니다. 템플릿을 실행할 때는 해당 템플릿의 설치 스크립트를 사용합니다. 기존 작업 폴더의 브랜치는 자동 전환하지 않습니다.
+런타임만 개발할 때는 저장소 루트에서 다음을 실행합니다. 명령 실행기, 진행 패키지, UIPresentationFlow를 같은 부모 폴더에 준비합니다. 템플릿을 실행할 때는 해당 템플릿의 설치 스크립트를 사용합니다. 기존 작업 폴더의 브랜치는 자동 전환하지 않습니다.
 
 ```bash
 bash scripts/setup-local-packages.sh
