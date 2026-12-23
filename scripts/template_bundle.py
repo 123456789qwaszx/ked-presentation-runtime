@@ -1,5 +1,6 @@
 """Local Windows player builds. Does not publish, install or switch the user's projects."""
 import argparse
+from dataclasses import dataclass
 import socket
 import uuid
 import hashlib
@@ -17,7 +18,19 @@ import zipfile
 
 SCRIPTS = Path(__file__).resolve().parent
 ROOT = SCRIPTS.parents[1]
-STORIES = {"ked-template-classic": "dune_bazaar", "ked-template-cycle": "cycle"}
+
+
+@dataclass(frozen=True)
+class Sample:
+    folder: str
+    title: str
+    story: str
+
+
+SAMPLES = {
+    "ked-template-classic": Sample("summer-project", "여름 주파수", "summer_frequency"),
+    "ked-template-cycle": Sample("sample-project", "사흘의 책갈피", "cycle"),
+}
 EXE = "KedPlayer.exe"
 INVENTORY = "ked-template.json"
 PRIVATE = {"player.log", "player.lock", "player-request.json", "player-trace.json",
@@ -94,9 +107,16 @@ def inspect_pe(exe):
 
 
 def validate_sample(sample, name):
-    story = STORIES[name]
+    spec = SAMPLES[name]
+    story = spec.story
     info = read(sample/"ked-project.json")
     check(info["format"] == "ked-project/1" and info["player"] == "0.6", "Unsupported project version")
+    if story == "summer_frequency":
+        title = spec.title + (" · 시작 작품" if sample.name == "Starter" else "")
+        check(info["name"] == title, "Unexpected project title: "+info["name"])
+        for required in ("game/archive.json", "game/ending.json", "assets/backgrounds/cover.png",
+                         "assets/backgrounds/booth_listen.png", "assets/title/logo.png", "assets/audio/reply.wav"):
+            check((sample/required).is_file(), required)
     game = sample/"game"
     scripts = game/"story"/story
     graphs = {read(p)["ChapterId"]: read(p) for p in scripts.glob("*.progression.json")}
@@ -122,7 +142,7 @@ def validate_sample(sample, name):
     return info["player"]
 
 
-def project_files(project):
+def project_files(project, folder=None):
     # An exported snapshot carries its own tracked path list. Never copy arbitrary workspace data.
     if (project/".git").exists():
         tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=project)
@@ -131,7 +151,8 @@ def project_files(project):
         tracked = set(read(project/".ked-files.json"))
     for name in files(project/"Assets"):
         check("Assets/"+name in tracked, "Untracked asset: "+name)
-    return [p[15:] for p in sorted(tracked) if p.startswith("sample-project/")]
+    prefix = (folder or SAMPLES[project.name].folder) + "/"
+    return [p.removeprefix(prefix) for p in sorted(tracked) if p.startswith(prefix)]
 
 
 def dialogue_editor(project):
@@ -143,7 +164,7 @@ def dialogue_editor(project):
     for key, folder in [("portrait","portraits"), ("background","backgrounds")]:
         if data.get(key):
             p = safe(data[key])
-            check(p.startswith("assets/"+folder+"/") and (project/"sample-project"/p).is_file(), p)
+            check(p.startswith("assets/"+folder+"/") and (project/SAMPLES[project.name].folder/p).is_file(), p)
     if project.name == "ked-template-cycle":
         check(data.get("dateTop") == dict(default=40, min=0, max=220, apply="immediate") and
               data.get("initialRapport") == dict(default=0, min=0, max=2, apply="newGame"),
@@ -151,8 +172,12 @@ def dialogue_editor(project):
         skin = project/"Assets/Cycle/UI/Art/Sprites"
         pics = [skin/"sheet_paper.png", skin/"plate_speaker.png"]
     else:
-        sprites = project/"Assets/Classic/UI/Screens/Play/Sprites"
-        pics = [sprites/"dialogue_box.png", sprites/"speaker_nameplate.png"]
+        sprites = project/"Assets/Classic/UI/Common/Summer/Sprites"
+        pics = [sprites/"dialogue.png", sprites/"nameplate.png"]
+        prefab = (project/"Assets/Classic/UI/Screens/Play/Prefabs/PlayScreen.prefab").read_text(encoding="utf-8")
+        for pic in pics:
+            guid = re.search(r"^guid: (\w+)$", pic.with_suffix(".png.meta").read_text(), re.M)[1]
+            check("m_Sprite: {fileID: 21300000, guid: " + guid in prefab, "PlayScreen sprite mismatch: "+pic.name)
     for pic in pics:
         check(not pic.is_symlink() and pic.stat().st_size <= 8388608 and
               pic.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid editor picture")
@@ -160,16 +185,20 @@ def dialogue_editor(project):
 
 
 def contract(sample, name, version):
-    is_cycle = STORIES[name] == "cycle"
+    spec = SAMPLES[name]
+    is_cycle = spec.story == "cycle"
     release = tuple(map(int, version.split(".")))
+    if not is_cycle:
+        check(release >= (0,7,2), "Summer Frequency requires a new Classic version")
     editor = release >= ((0,7,2) if is_cycle else (0,7,1))
     features = ["studioHome", "distributionHome", "display", "previewLine", "seek", "stand", "replaceText"]
     if is_cycle:
         features.append("schedule")
     return dict(format="ked-template/1", launch="ked-launch/1", platform="win-x64", templateId=name,
-                name="사흘의 책갈피" if is_cycle else "모래 시장", publisher="KED", version=version,
-                minimumLauncher="0.9.0" if is_cycle and editor else "0.8.2", projectVersion=validate_sample(sample,name),
-                contentVersion=1,saveVersion=1,editVersion=int(editor),story=STORIES[name],
+                name=spec.title, publisher="KED", version=version,
+                minimumLauncher=("0.9.0" if editor else "0.8.2") if is_cycle else "0.9.1",
+                projectVersion=validate_sample(sample,name),
+                contentVersion=1,saveVersion=1,editVersion=int(editor),story=spec.story,
                 executable="Player/"+EXE,features=features)
 
 
@@ -195,7 +224,7 @@ def stage(project, build, root, name, version, samples):
         shutil.copyfile(build/p, player/p)
     fonts = "Assets/Classic/UI/Fonts" if name == "ked-template-classic" else "Assets/KedUI/Common/Fonts"
     licenses = {"NotoSansKR": project/fonts/"OFL.txt"}
-    if STORIES[name] == "cycle":
+    if SAMPLES[name].story == "cycle":
         licenses["NotoSerifKR"] = project/"Assets/Game/Fonts/OFL.txt"
     if name == "ked-template-classic":
         fonts = project/"Assets/TextMesh Pro"
@@ -207,18 +236,7 @@ def stage(project, build, root, name, version, samples):
         target.parent.mkdir(exist_ok=True)
         shutil.copyfile(file,target)
     sample = root/"sample-project"
-    for p in samples:
-        path = PurePosixPath(safe(p))
-        if path.parts[0] not in ("stories","game","motions","assets","ked-project.json","Credits.txt","README.md"):
-            continue
-        check(path.name.lower() not in PRIVATE and not p.lower().endswith((".tmp",".log",".lock")),p)
-        source = project/"sample-project"/p
-        check(source.resolve() == source.absolute(),p)
-        if source.suffix.lower() in (".json",".yarn",".md",".txt",".csv"):
-            check(not re.search(r"(?i)(?:[A-Z]:[\\/]+Users[\\/]|/home/|/workspace/|/Users/)",
-                                source.read_text(encoding="utf-8-sig")), "Local path in "+p)
-        (sample/p).parent.mkdir(exist_ok=True,parents=True)
-        shutil.copyfile(source,sample/p)
+    copy_sample(project/SAMPLES[name].folder, sample, samples)
     policy = contract(sample,name,version)
     if policy["editVersion"]:
         (root/"Editor").mkdir()
@@ -234,6 +252,21 @@ def stage(project, build, root, name, version, samples):
     notice += "\nNoto fonts · SIL Open Font License 1.1 · Player/Licenses/\n"
     (root/"Notices.txt").write_bytes(notice.encode())
     write(root/INVENTORY,dict(**policy,files=records(root)))
+
+
+def copy_sample(source_folder, sample, samples):
+    for p in samples:
+        path = PurePosixPath(safe(p))
+        if path.parts[0] not in ("stories","game","motions","assets","ked-project.json","Credits.txt","README.md"):
+            continue
+        check(path.name.lower() not in PRIVATE and not p.lower().endswith((".tmp",".log",".lock")),p)
+        source = source_folder/p
+        check(source.resolve() == source.absolute(),p)
+        if source.suffix.lower() in (".json",".yarn",".md",".txt",".csv"):
+            check(not re.search(r"(?i)(?:[A-Z]:[\\/]+Users[\\/]|/home/|/workspace/|/Users/)",
+                                source.read_text(encoding="utf-8-sig")), "Local path in "+p)
+        (sample/p).parent.mkdir(exist_ok=True,parents=True)
+        shutil.copyfile(source,sample/p)
 
 
 def validate(root, name, version):
@@ -300,10 +333,11 @@ def probe(conn, project, binding, ticket, request, pid, log):
     conn.settimeout(10)
     expected=hashlib.sha256(str(project.resolve()).upper().encode()).hexdigest().upper()
     sample=binding["story"]
-    line,actor=("line:cy_meet_004","seoha") if sample=="cycle" else ("line:db01_005","maru")
+    line,actor = {"cycle": ("line:cy_meet_004","seoha"), "dune_bazaar": ("line:db01_005","maru"),
+                  "summer_frequency": ("line:sf01_004",None)}[sample]
     reports=[]
 
-    def wait(mode, edited=False, design=None, scene=False, editable=False):
+    def wait(mode, edited=False, design=None, scene=False, editable=False, staging=None):
         deadline=time.monotonic()+35
         while time.monotonic()<deadline:
             msg=read_frame(conn)
@@ -319,6 +353,7 @@ def probe(conn, project, binding, ticket, request, pid, log):
                     reports.append({k:v for k,v in msg.items() if k not in ("pid","project","session","request")})
                     write(log.with_suffix(".reports.json"),reports)
                     if ((editable and not msg["editable"]) or (scene and not msg.get("scene")) or
+                            (staging and any((msg.get("scene") or {}).get(k) != v for k,v in staging.items())) or
                             (design and any(msg.get("design", {}).get(k) != v for k,v in design.items()))):
                         reply(conn)
                         continue
@@ -340,6 +375,12 @@ def probe(conn, project, binding, ticket, request, pid, log):
     check("KED_LINE_READY" not in log.read_text(encoding="utf-8",errors="replace"),"Home started playback")
     reply(conn)
     send("previewLine",previewLine=line)
+    if sample == "summer_frequency":
+        # The stacked narration uses a different surface. Test the dialogue box on the next line.
+        wait("preview", staging=dict(background="booth_listen", bgm="shore"))
+        reply(conn)
+        line="line:sf01_005"
+        send("previewLine",previewLine=line)
     empty["state"]="displayed"
     preview=wait("preview",design=empty if editor else None,scene=True,editable=True)
     if classic:
@@ -363,9 +404,10 @@ def probe(conn, project, binding, ticket, request, pid, log):
         (ui/"overrides.json").unlink()
         restored=wait("preview",design=empty,scene=True)
         check(restored["revision"]==preview["revision"],"Restore changed line")
-        check(any(slot["slot"]=="maru_a" and slot["character"]=="maru"
-                  for slot in restored["scene"]["slots"]), "Missing Classic cast")
-        check("trust" in restored["scene"]["stats"],"Missing Director stat")
+        if sample == "dune_bazaar":
+            check(any(slot["slot"]=="maru_a" and slot["character"]=="maru"
+                      for slot in restored["scene"]["slots"]), "Missing Classic cast")
+            check("trust" in restored["scene"]["stats"],"Missing Director stat")
         preview=restored
     elif editor:
         ui = project/"game/ui"
@@ -394,7 +436,7 @@ def probe(conn, project, binding, ticket, request, pid, log):
         send("seek",previewLine=line,atUs=at)
         check(not wait("preview")["editable"],"Seek should be read-only")
         reply(conn)
-    if classic:
+    if sample == "dune_bazaar":
         # A tracked camera move during a single line, without any text replacement.
         line="line:db01_007"
         send("previewLine",previewLine=line)
@@ -408,9 +450,10 @@ def probe(conn, project, binding, ticket, request, pid, log):
                     update["scene"]["camera"] != first["scene"]["camera"]):
                 break
             check(time.monotonic()<deadline,"No same-line camera update")
-    send("stand",stand=dict(character=actor))
-    wait("stand")
-    reply(conn)
+    if actor:
+        send("stand",stand=dict(character=actor))
+        wait("stand")
+        reply(conn)
 
 
 def compare(shots):
@@ -512,13 +555,18 @@ def run(name, args):
                       (project/"ProjectSettings/ProjectSettings.asset").read_text(encoding="utf-8"))[1]
     check(re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)",version),"Invalid bundleVersion")
     samples=project_files(project)
-    policy=contract(project/"sample-project",name,version)
+    spec=SAMPLES[name]
+    if name == "ked-template-classic":
+        scene=(project/"Assets/Classic/Scenes/Classic.unity").read_text(encoding="utf-8")
+        check(re.findall(r"(?m)^  projectFolder: (.+)$", scene) == [spec.folder],
+              "Classic.unity and the packaged sample must use the same project")
+    policy=contract(project/spec.folder,name,version)
     if policy["editVersion"]:
         dialogue_editor(project)
     out=args.output.resolve()
     if args.check:
         write(out/"contracts"/(name+".json"),dict(status="source-only", **policy))
-        print(name,version, "source OK")
+        print(name,version,spec.title,spec.story,"minimumLauncher",policy["minimumLauncher"],"source OK")
         return
     check(os.name=="nt" and args.unity and args.unity.is_file(),"Windows and licensed Unity 6000.3.16f1 with Windows Build Support required")
     dest=out/"templates"/name/version
@@ -541,7 +589,7 @@ def run(name, args):
         fingerprint=(folder/"ked-template.sha256").read_text().strip()
         check(digest(test/INVENTORY)==fingerprint, "Unpacked manifest changed")
         binding=dict(format="ked-player-selection/2", projectId=uuid.uuid4().hex,targetId=uuid.uuid4().hex,
-                     templateId=name,version=version,fingerprint=fingerprint,contentVersion=1,saveVersion=1,story=STORIES[name])
+                     templateId=name,version=version,fingerprint=fingerprint,contentVersion=1,saveVersion=1,story=spec.story)
         for studio in (True,False):
             mode="studioHome" if studio else "distributionHome"
             copy=root/("작품 "+mode)
@@ -552,7 +600,7 @@ def run(name, args):
             launch(test/"Player",copy,None,qa/(mode+".log"),binding=binding,studio=studio)
             if not studio:
                 if name == "ked-template-classic":
-                    launch(test/"Player", copy, STORIES[name], qa/"rejected.log",
+                    launch(test/"Player", copy, spec.story, qa/"rejected.log",
                            binding=binding, expect_rejection=True)
                 check(not (copy/"player.lock").exists() and not (copy/"player.log").exists(),"Distribution modified")
         if args.checker:
@@ -563,18 +611,26 @@ def run(name, args):
             with (qa/"TemplateCheck.log").open("wb") as report:
                 subprocess.run(verifier+[str(archive),fingerprint,str(args.ked_start.resolve())],
                                stdout=report,stderr=subprocess.STDOUT,check=True,timeout=300)
-        for story in [None,STORIES[name]]:
+        for story in [None,spec.story]:
             copy=root/("견본 "+(story or "title"))
             shutil.copytree(test/"sample-project",copy)
             launch(test/"Player",copy,story,qa/((story or "title")+".log"))
         if args.capture:
+            if spec.story == "summer_frequency":
+                # Regression only. Never ship the previous Classic project in the new package.
+                legacy = root/"모래 시장"
+                copy_sample(project/"sample-project", legacy, project_files(project, "sample-project"))
+                previous = dict(binding, story="dune_bazaar", projectId=uuid.uuid4().hex, targetId=uuid.uuid4().hex)
+                write(legacy/"ked-player.json", previous)
+                (legacy/"ked-template.required").write_bytes(b"ked-player-selection/2")
+                launch(test/"Player", legacy, None, qa/"bazaar.log", binding=previous, studio=True)
             build(project,args.unity,root/"probe",qa,True)
             shots=qa/"screens"
             shots.mkdir()
             copy=root/"검수용 작품"
             shutil.copytree(test/"sample-project",copy)
             launch(root/"probe",copy,None,qa/"capture.log",shots)
-            if STORIES[name]=="cycle":
+            if spec.story=="cycle":
                 compare(shots)
             else:
                 for screen in ("title","settings","story","dialogue","dialogue-16x9","dialogue-21x9","dialogue-reset","save","load","backlog","choice","ending-a","ending-b","album","epilogue"):
@@ -586,7 +642,7 @@ def run(name, args):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
-    parser.add_argument("--template",choices=list(STORIES))
+    parser.add_argument("--template",choices=list(SAMPLES))
     parser.add_argument("--unity",type=Path)
     parser.add_argument("--output",type=Path,default=ROOT/"artifacts")
     parser.add_argument("--checker",type=Path)
@@ -594,5 +650,5 @@ if __name__=="__main__":
     parser.add_argument("--check",action="store_true")
     parser.add_argument("--capture",action="store_true")
     args=parser.parse_args()
-    for name in ([args.template] if args.template else STORIES):
+    for name in ([args.template] if args.template else SAMPLES):
         run(name,args)

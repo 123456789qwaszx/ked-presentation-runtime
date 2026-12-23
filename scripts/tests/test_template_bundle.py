@@ -44,13 +44,14 @@ class TemplateTest(unittest.TestCase):
             self.assertEqual(cycle("0.7.2")["minimumLauncher"],"0.9.0")
 
     def test_projects(self):
-        for name,story in bundle.STORIES.items():
+        for name,spec in bundle.SAMPLES.items():
+            story=spec.story
             with self.subTest(template=name), tempfile.TemporaryDirectory() as d:
                 tmp=Path(d)
                 project=bundle.ROOT/name
                 if not project.exists():
                     continue
-                version="0.7.2" if story == "cycle" and (project/"Editor/dialogue.json").exists() else "0.7.1"
+                version="0.7.2" if (project/"Editor/dialogue.json").exists() else "0.7.1"
                 build=tmp/"build"
                 for key,value in {"KedPlayer.exe":"test-player","UnityPlayer.dll":"unity","GameAssembly.dll":"il2cpp",
                                   "KedPlayer_Data/globalgamemanagers":story,"symbols.pdb":"debug"}.items():
@@ -62,6 +63,19 @@ class TemplateTest(unittest.TestCase):
                     bundle.stage(project,build,root,name,version,bundle.project_files(project))
                     self.assertFalse((root/"Player/symbols.pdb").exists())
                     manifest=bundle.read(root/bundle.INVENTORY)
+                    if name == "ked-template-classic":
+                        self.assertEqual((manifest["name"],manifest["story"],manifest["minimumLauncher"]),
+                                         ("여름 주파수","summer_frequency","0.9.1"))
+                        for folder in ("sample-project","Starter"):
+                            for path in ("stories/summer_frequency/summer_frequency.vnproject.json",
+                                         "game/story/summer_frequency/summer_frequency_01_booth.yarn",
+                                         "game/archive.json","game/ending.json","assets/title/logo.png"):
+                                self.assertEqual(bundle.digest(project/"summer-project"/path),
+                                                 bundle.digest(root/folder/path))
+                            self.assertFalse((root/folder/"stories/dune_bazaar").exists())
+                        dialogue=bundle.read(root/"Editor/dialogue.json")
+                        self.assertEqual(dialogue["background"],"assets/backgrounds/booth_listen.png")
+                        self.assertNotIn("portrait",dialogue)
                     editor=name=="ked-template-classic" or version=="0.7.2"
                     self.assertEqual(manifest["editVersion"], 1 if editor else 0)
                     artwork={f["path"] for f in manifest["files"] if f["path"].startswith("Editor/")}
