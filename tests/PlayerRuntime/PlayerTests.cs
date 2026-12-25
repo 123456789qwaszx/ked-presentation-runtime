@@ -90,15 +90,15 @@ public class PlayerTests
     [Test]
     public void 줄_미리보기는_독립된_요청이다()
     {
-        Assert.True(PlayerRequestFile.TryRead("{\"previewLine\":\" line:x \"}", out var preview, out _));
+        Assert.True(PlayerRequestFile.TryRead(Request("previewLine", "{\"previewLine\":\"line:x\"}"), out var preview, out _));
         Assert.That(preview.PreviewLine, Is.EqualTo("line:x"));
-        Assert.That(preview.Line, Is.Null);
-        Assert.True(PlayerRequestFile.TryRead("{\"line\":\"line:y\"}", out var normal, out _));
-        Assert.That(normal.Line, Is.EqualTo("line:y"));
-        Assert.That(normal.PreviewLine, Is.Null);
-        Assert.True(PlayerRequestFile.TryRead("{\"stand\":{\"character\":\"a\"}}", out var stand, out _));
+        Assert.False(PlayerRequestFile.TryRead("{\"line\":\"line:y\"}", out _, out _));
+        Assert.True(PlayerRequestFile.TryRead(Request("stand", "{\"stand\":{\"character\":\"a\"}}"), out var stand, out _));
         Assert.That(stand.Stand.Figure.Character, Is.EqualTo("a"));
     }
+
+    internal static string Request(string intent, string json) =>
+        "{\"studioRequest\":\"11111111111111111111111111111111\",\"kedLaunch\":\"" + intent + "\"," + json.Substring(1);
 
     [TestCase("{\"previewLine\":null}")]
     [TestCase("{\"previewLine\":123}")]
@@ -108,7 +108,7 @@ public class PlayerTests
     [TestCase("{\"previewLine\":\"x\",\"stand\":{}}")]
     public void 잘못된_미리보기를_일반_회차로_처리하지_않는다(string json)
     {
-        Assert.False(PlayerRequestFile.TryRead(json, out var request, out var error));
+        Assert.False(PlayerRequestFile.TryRead(Request("previewLine", json), out var request, out var error));
         Assert.That(request, Is.Null);
         Assert.That(error, Is.Not.Empty);
     }

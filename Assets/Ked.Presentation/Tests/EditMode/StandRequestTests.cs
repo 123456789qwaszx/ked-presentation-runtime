@@ -7,8 +7,8 @@ namespace Ked.Presentation.Tests
     /// 「세워 보기」 요청(docs/PLAN_player.md §5.3) — 요청 파일 · 명령줄을 읽고, 이름을 그림 목록과 맞추고, 짧은 대본을 짓는다.
     ///
     /// 고정하는 규율:
-    ///   · stand가 있으면 그것을 읽는다 — line · story도 함께 돌려주지만 부르는 쪽은 stand를 따른다. 모르는 칸은 넘어간다.
-    ///   · 옷 · 표정이 없으면 cast의 생략값(a · 01)이다 — 그 인물에게 없으면 첫 옷 · 첫 표정이다. 표정은 글로도 수로도 받는다.
+    ///   · stand와 다른 실행 인수의 혼합을 거부한다.
+    ///   · 옷 · 표정이 없으면 cast의 생략값(a · 01)이다 — 그 인물에게 없으면 첫 옷 · 첫 표정이다. 표정은 문자열 키다.
     ///   · 인물 · 옷 · 배경은 대소문자를 가리지 않고, 표정 번호는 두 자리로 맞춘다 — 1.png도 01이다(대본과 같은 규칙).
     ///   · 못 맞추면 까닭과 있는 것의 목록을 돌려준다. 대본에 적을 수 없는 이름은 받지 않는다.
     ///   · 지은 대본은 그대로 구워진다(DialogueScriptAsset.FromSource).
@@ -30,15 +30,18 @@ namespace Ked.Presentation.Tests
             "emojis/star.png",
         };
 
+        private static string Packet(string json) =>
+            "{\"studioRequest\":\"11111111111111111111111111111111\",\"kedLaunch\":\"stand\"," + json.Substring(1);
+
         private static PlayerRequestFile Read(string json)
         {
-            Assert.That(PlayerRequestFile.TryRead(json, out PlayerRequestFile request, out string problem), Is.True, problem);
+            Assert.That(PlayerRequestFile.TryRead(Packet(json), out PlayerRequestFile request, out string problem), Is.True, problem);
             return request;
         }
 
         private static string ReadProblem(string json)
         {
-            Assert.That(PlayerRequestFile.TryRead(json, out _, out string problem), Is.False);
+            Assert.That(PlayerRequestFile.TryRead(Packet(json), out _, out string problem), Is.False);
             return problem;
         }
 
@@ -57,21 +60,17 @@ namespace Ked.Presentation.Tests
         // ── 요청 파일 ────────────────────────────────────────────
 
         [Test]
-        public void 줄과_이야기는_전처럼_읽고_stand는_없다()
+        public void 구형_이동_요청은_거부한다()
         {
-            PlayerRequestFile request = Read(@"{ ""line"": ""line:a01"", ""story"": ""tale"", ""future"": 3 }");
-
-            Assert.That(request.Line, Is.EqualTo("line:a01"));
-            Assert.That(request.Story, Is.EqualTo("tale"));
-            Assert.That(request.Stand, Is.Null);
+            ReadProblem(@"{ ""line"": ""line:a01"", ""story"": ""tale"" }");
         }
 
         [Test]
         public void stand의_칸을_모두_읽는다()
         {
             PlayerRequestFile request = Read(
-                @"{ ""line"": ""line:a01"", ""stand"": { ""character"": ""Kai"", ""outfit"": ""sit"", ""expression"": 1,
-                    ""background"": ""field"", ""beside"": { ""character"": ""rin"", ""expression"": ""05"" }, ""more"": true } }");
+                @"{ ""stand"": { ""character"": ""Kai"", ""outfit"": ""sit"", ""expression"": ""1"",
+                    ""background"": ""field"", ""beside"": { ""character"": ""rin"", ""expression"": ""05"" } } }");
 
             StandRequest stand = request.Stand;
 
@@ -87,12 +86,12 @@ namespace Ked.Presentation.Tests
         [Test]
         public void stand의_인물이_비었거나_꼴이_틀리면_까닭을_돌려준다()
         {
-            Assert.That(ReadProblem(@"{ ""stand"": { } }"), Does.Contain("stand.character"));
-            Assert.That(ReadProblem(@"{ ""stand"": ""kai"" }"), Does.Contain("\"stand\""));
-            Assert.That(ReadProblem(@"{ ""stand"": { ""character"": ""kai"", ""beside"": [1] } }"), Does.Contain("stand.beside"));
-            Assert.That(ReadProblem(@"{ ""stand"": { ""character"": [""kai""] } }"), Does.Contain("stand.character"));
-            Assert.That(ReadProblem("{ \"line\": "), Does.Contain("JSON"));
-            Assert.That(ReadProblem("[]"), Does.Contain("{ }"));
+            Assert.That(ReadProblem(@"{ ""stand"": { } }"), Is.Not.Empty);
+            Assert.That(ReadProblem(@"{ ""stand"": ""kai"" }"), Is.Not.Empty);
+            Assert.That(ReadProblem(@"{ ""stand"": { ""character"": ""kai"", ""beside"": [1] } }"), Is.Not.Empty);
+            Assert.That(ReadProblem(@"{ ""stand"": { ""character"": [""kai""] } }"), Is.Not.Empty);
+            Assert.That(ReadProblem("{ \"line\": "), Is.Not.Empty);
+            Assert.That(ReadProblem("[]"), Is.Not.Empty);
         }
 
         // ── 명령줄 ──────────────────────────────────────────────

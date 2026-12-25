@@ -1,157 +1,161 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
-using Newtonsoft.Json;
 
-// /1 직접 실행과 /2 고정 작품을 구분한다. 실제 패키지 지문 검증과 작품 ID 발급은 Launcher 소유다.
+// Only pass application arguments (without argv[0] or Unity engine options).
 public sealed class TemplateLaunch
 {
-    public const string Selection = "ked-player-selection/2";
     public string Intent { get; private set; }
-    public string Story { get; private set; }
+    public string ProjectId { get; private set; }
+    public string Root { get; private set; }
+    public ScriptIndex Script { get; private set; }
+    public string PreviewLine { get; private set; }
+    public long? AtUs { get; private set; }
+    public StandRequest Stand { get; private set; }
+    private byte[] _manifest;
     public bool Home => Intent == "studioHome" || Distribution;
     public bool Distribution => Intent == "distributionHome";
-    private string _template, _project, _target;
+    public string StudioFolder => Distribution ? null : Path.Combine(Root, ".ked");
+    private string _template, _saveVersion;
+    private HashSet<string> _features;
     private readonly HashSet<string> _requests = new(StringComparer.Ordinal);
+    private TemplateLaunch() { }
 
-    public string SaveRoot(string userRoot) => Path.Combine(userRoot, "saves", _template, _project, _target);
+    public bool Supports(string feature) => _features.Contains(feature);
 
-    // 설치본의 파일 목록을 바꾸지 않는다. 더블클릭으로 여는 견본은 사용자별 복사본을 사용한다.
-    public static string SampleCopy(string player, string userRoot, string game, string version)
+    // Preview callers must use transient state, including achievements and gallery.
+    public string SaveRoot(string userRoot) => !Home ? null : Path.Combine(userRoot, "saves",
+        Distribution ? "release" : "studio", ProjectId, _template, _saveVersion);
+
+    internal static bool Id(string s) => Guid.TryParseExact(s, "N", out var id) &&
+        id != Guid.Empty && id.ToString("N") == s;
+
+    internal static bool Key(string value) => value != null && Regex.IsMatch(value, @"\A[\w-]+\z")
+        && !value.StartsWith("--", StringComparison.Ordinal);
+
+    internal static bool Valid(string intent, string line, long? at, StandRequest stand)
     {
-        string source = Path.GetFullPath(Path.Combine(player, "..", "sample-project"));
-        string dest = Path.Combine(userRoot, "samples", game, version);
-        if (Directory.Exists(dest)) return dest;
-        string stage = dest + "." + Guid.NewGuid().ToString("N");
-        void Copy(string from, string to)
+        if (stand != null)
         {
-            if ((File.GetAttributes(from) & FileAttributes.ReparsePoint) != 0)
-                throw new InvalidDataException("견본에 링크가 포함되어 있습니다.");
-            if (!Directory.Exists(from)) { File.Copy(from, to); return; }
-            Directory.CreateDirectory(to);
-            foreach (var file in Directory.GetFileSystemEntries(from))
-                Copy(file, Path.Combine(to, Path.GetFileName(file)));
+            bool Figure(StandFigure f) => f != null && Key(f.Character) &&
+                (f.Outfit == null || Key(f.Outfit)) && (f.Expression == null || Key(f.Expression));
+            return intent == "stand" && line == null && at == null && Figure(stand.Figure) &&
+                (stand.Beside == null || Figure(stand.Beside)) && (stand.Background == null || Key(stand.Background));
         }
-        try
-        {
-            Copy(source, stage);
-            Directory.Move(stage, dest);
-        }
-        finally { if (Directory.Exists(stage)) Directory.Delete(stage, recursive:true); }
-        return dest;
+        if (intent is "studioHome" or "distributionHome" or "previewStart") return line == null && at == null;
+        return line != null && Regex.IsMatch(line, @"\Aline:[\w-]+\z") &&
+            (intent == "previewLine" && !at.HasValue || intent == "seek" && at >= 0);
     }
 
-    private static bool Id(string s) => Guid.TryParseExact(s, "N", out var id) && id != Guid.Empty && id.ToString("N") == s;
-
-    private static void Require(bool ok)
+    private static TemplateLaunch Parse(string[] args)
     {
-        if (!ok) throw new InvalidDataException("작품의 게임 선택, 실행 인수 또는 저장 세대가 맞지 않습니다. 원본을 보존한 채 Studio에서 선택 백업과 게임 판을 확인하세요.");
-    }
-
-    private static JObject Read(string json) => JObject.Parse(json,
-        new JsonLoadSettings { DuplicatePropertyNameHandling = DuplicatePropertyNameHandling.Error });
-
-    public static bool HasBindingArgs(string[] args) => Array.Exists(args, arg =>
-        arg is "--ked-launch" or "--project-id" or "--target-id" or "--template-id" or "--template-version"
-            or "--target-story" or "--content-version" or "--save-version");
-
-    public static TemplateLaunch Resolve(string[] args, string folder, string template, string version)
-    {
-        string selection = Path.Combine(folder, "ked-player.json");
-        string required = Path.Combine(folder, "ked-template.required");
-        if (!HasBindingArgs(args))
+        var options = new Dictionary<string,string>(StringComparer.Ordinal);
+        for (int i = 0; i < args.Length; i += 2)
         {
-            Require(!File.Exists(required) && (!File.Exists(selection) || (string)Read(File.ReadAllText(selection))["format"] != Selection));
-            return null;
+            if (i + 1 >= args.Length || args[i] is not ("--project" or "--ked-launch" or "--preview-line"
+                or "--at-us" or "--stand" or "--beside" or "--background") || options.ContainsKey(args[i]) ||
+                string.IsNullOrWhiteSpace(args[i+1]) || args[i+1].StartsWith("--", StringComparison.Ordinal))
+                throw new InvalidDataException("잘못된 실행 인수: " + args[i]);
+            options.Add(args[i], args[i+1]);
         }
-        string Arg(string key)
-        {
-            int i = Array.IndexOf(args, "--" + key);
-            Require(i >= 0 && i == Array.LastIndexOf(args, "--" + key) && i + 1 < args.Length &&
-                !string.IsNullOrWhiteSpace(args[i+1]) && !args[i+1].StartsWith("--", StringComparison.Ordinal));
-            return args[i+1];
-        }
-        var launch = new TemplateLaunch
-        {
-            Intent = Arg("ked-launch"), Story = Arg("target-story"), _template = Arg("template-id"),
-            _project = Arg("project-id"), _target = Arg("target-id")
+        string Get(string key) => options.TryGetValue(key, out var value) ? value : null;
+        string folder = Get("--project");
+        string actor = Get("--stand"), beside = Get("--beside"), bg = Get("--background");
+        StandRequest stand = actor == null && beside == null && bg == null ? null : new StandRequest {
+            Figure = new StandFigure { Character = actor }, Background = bg,
+            Beside = beside == null ? null : new StandFigure { Character = beside }
         };
-        Require(Path.IsPathFullyQualified(Arg("project")) && Path.GetFullPath(Arg("project")) == Path.GetFullPath(folder));
-        Require(template == launch._template && Arg("template-version") == version &&
-            Arg("content-version") == "1" && Arg("save-version") == "1" &&
-            Id(launch._project) && Id(launch._target) && launch._project != launch._target);
-        Require(!launch.Story.StartsWith(".", StringComparison.Ordinal) &&
-            launch.Story.IndexOfAny(new[] {'/', '\\', ':'}) < 0 && !launch.Story.Any(char.IsControl) &&
-            Directory.Exists(Path.Combine(folder, "game", "story", launch.Story)));
-        var info = Read(File.ReadAllText(Path.Combine(folder,"ked-project.json")));
-        Require((string)info["format"] == "ked-project/1" && info["player"]?.Type == JTokenType.String && (string)info["player"] == "0.6");
+        if (folder == null || !Path.IsPathFullyQualified(folder) ||
+            !PlayerRequestFile.TryReadTimeArgument(args, out var at) ||
+            !Valid(Get("--ked-launch"), Get("--preview-line"), at, stand))
+            throw new InvalidDataException("실행 의도와 인수가 맞지 않습니다.");
+        return new TemplateLaunch {
+            Root = Path.GetFullPath(folder), Intent = Get("--ked-launch"),
+            PreviewLine = Get("--preview-line"), AtUs = at, Stand = stand
+        };
+    }
+
+    // Environment.GetCommandLineArgs includes the executable and the packaging probe's Unity options.
+    public static string[] ApplicationArguments(string[] processArgs)
+    {
+        var args = new List<string>();
+        var engine = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 1; i < processArgs.Length; i++)
+        {
+            string key = processArgs[i];
+            if (key is not ("-logFile" or "-screen-fullscreen" or "-screen-width" or "-screen-height"))
+            {
+                args.Add(key);
+                continue;
+            }
+            if (!engine.Add(key) || ++i >= processArgs.Length || string.IsNullOrWhiteSpace(processArgs[i]) ||
+                processArgs[i].StartsWith("--", StringComparison.Ordinal))
+                throw new InvalidDataException(key);
+        }
+        return args.ToArray();
+    }
+
+    public static TemplateLaunch Resolve(string[] args, string template, string version,
+        IEnumerable<string> features, int contentVersion = 1, int saveVersion = 1)
+    {
+        var launch = Parse(args);
+        string root = launch.Root;
+        launch._template = template;
+        launch._features = new HashSet<string>(features, StringComparer.Ordinal);
+        launch._saveVersion = saveVersion.ToString(CultureInfo.InvariantCulture);
+        launch._manifest = File.ReadAllBytes(ScriptIndex.Child(root, "ked-project.json"));
+        var info = ScriptIndex.Parse(new UTF8Encoding(false,true).GetString(launch._manifest)) as JObject;
+        if (info == null) throw new InvalidDataException("ked-project.json");
+        ScriptIndex.Text(info,"name");
+        if (info.Count != (launch.Distribution ? 5 : 4) ||
+            !JToken.DeepEquals(info["distribution"], launch.Distribution ? new JValue(true) : null) ||
+            !JToken.DeepEquals(info["format"], new JValue("ked-project/2")) ||
+            !Id(ScriptIndex.Text(info,"projectId")) ||
+            info["template"] is not JObject t || t.Count != 5 || !launch.Supports(launch.Intent) ||
+            !launch.Supports("studioHome") || !launch.Supports("distributionHome") ||
+            ScriptIndex.Text(t,"id") != template || !ScriptIndex.SafeId(template) ||
+            ScriptIndex.Text(t,"version") != version || !Regex.IsMatch(version, @"\A[0-9]+\.[0-9]+\.[0-9]+\z") ||
+            !Regex.IsMatch(ScriptIndex.Text(t,"fingerprint"), @"\A[0-9a-f]{64}\z") ||
+            contentVersion < 1 || saveVersion < 1 ||
+            !JToken.DeepEquals(t["contentVersion"], new JValue(contentVersion)) ||
+            !JToken.DeepEquals(t["saveVersion"], new JValue(saveVersion)))
+            throw new InvalidDataException("ked-project.json: 작품, 템플릿 버전 또는 실행 기능이 맞지 않습니다.");
+        launch.ProjectId = (string)info["projectId"];
+        launch.Script = ScriptIndex.Load(root, launch.Supports("schedule"));
+        if (launch.PreviewLine != null && !launch.Script.HasLine(launch.PreviewLine))
+            throw new InvalidDataException("없는 대사: " + launch.PreviewLine);
         if (!launch.Distribution)
         {
-            Require(File.Exists(selection) && (!File.Exists(required) || File.ReadAllText(required).Trim() == Selection));
-            Require(new FileInfo(selection).Length <= 4096);
-            var b = Read(File.ReadAllText(selection));
-            Require(b.Count == 9 && (string)b["format"] == Selection &&
-                (string)b["templateId"] == template && (string)b["version"] == version &&
-                b["projectId"]?.Type == JTokenType.String && (string)b["projectId"] == launch._project &&
-                b["targetId"]?.Type == JTokenType.String && (string)b["targetId"] == launch._target &&
-                b["story"]?.Type == JTokenType.String && (string)b["story"] == launch.Story &&
-                b["contentVersion"]?.Type == JTokenType.Integer && (int)b["contentVersion"] == 1 &&
-                b["saveVersion"]?.Type == JTokenType.Integer && (int)b["saveVersion"] == 1 &&
-                b["fingerprint"]?.Type == JTokenType.String && Regex.IsMatch((string)b["fingerprint"], @"\A[0-9a-f]{64}\z"));
+            ScriptIndex.Child(launch.StudioFolder, "player.lock");
+            ScriptIndex.Child(launch.StudioFolder, "player-request.json");
         }
-        else Require(!File.Exists(selection) && !File.Exists(required));
         return launch;
     }
 
-    // 지원하지 않는 요청이 이야기 시작이나 새 회차 쓰기로 떨어지지 않도록 실행 직전에 확인한다.
-    public bool AcceptStart(string[] args)
+    internal bool Current()
     {
-        var allowed = new HashSet<string>(StringComparer.Ordinal);
-        switch (Intent)
-        {
-            case "studioHome": case "distributionHome": break;
-            case "seek": case "previewLine":
-                allowed.Add("--preview-line");
-                if (Intent == "seek") allowed.Add("--at-us");
-                break;
-            case "stand":
-                allowed.Add("--stand");
-                if (args.Contains("--beside")) allowed.Add("--beside");
-                if (args.Contains("--background")) allowed.Add("--background");
-                break;
-            default: return false;
-        }
-        foreach (string key in new[] {"--story","--line","--stand","--background","--beside","--at-us","--trace-line","--preview-line"})
-        {
-            int i = Array.IndexOf(args, key);
-            if (allowed.Contains(key) != (i >= 0)) return false;
-            if (i >= 0 && (i != Array.LastIndexOf(args,key) || i+1 >= args.Length || string.IsNullOrWhiteSpace(args[i+1])
-                || args[i+1].StartsWith("--", StringComparison.Ordinal) ||
-                (key == "--preview-line" && !Line(args[i+1])))) return false;
-        }
-        return PlayerRequestFile.TryReadTimeArgument(args, out _);
+        try { return _manifest.SequenceEqual(File.ReadAllBytes(ScriptIndex.Child(Root,"ked-project.json"))); }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidDataException)
+        { return false; }
     }
 
-    private static bool Line(string line) => line != null && line.StartsWith("line:", StringComparison.Ordinal)
-        && line.Length > 5 && line.Length <= 512 && !line.Any(char.IsControl);
-
-    public bool First(string request) => !Distribution && Id(request) && _requests.Add(request);
+    internal bool First(string request) => !Distribution && Id(request) && Current() && _requests.Add(request);
 
     public bool Accept(PlayerRequestFile request)
     {
-        if (Distribution || request.Trace || request.Story != null || request.Line != null) return false;
-        switch (request.KedLaunch)
-        {
-            case "seek": case "previewLine":
-                if (!Line(request.PreviewLine) || request.AtUs.HasValue != (request.KedLaunch == "seek")) return false;
-                break;
-            case "stand": if (request.Stand == null) return false; break;
-            default: return false;
-        }
+        if (Distribution || request == null || request.KedLaunch is "studioHome" or "distributionHome" ||
+            !Supports(request.KedLaunch) || !Valid(request.KedLaunch, request.PreviewLine, request.AtUs, request.Stand) ||
+            request.PreviewLine != null && !Script.HasLine(request.PreviewLine) || !First(request.StudioRequest))
+            return false;
         Intent = request.KedLaunch;
+        PreviewLine = request.PreviewLine;
+        AtUs = request.AtUs;
+        Stand = request.Stand;
         return true;
     }
 }

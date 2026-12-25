@@ -155,14 +155,14 @@ public sealed class LinePlaybackTraceTests
         Assert.That(_results.Single().events.Select(e => e.kind), Is.EqualTo(new[] { "anchor", "displayed", "ready" }));
     }
 
-    [TestCase("{\"previewLine\":\"line:x\",\"trace\":true}", true, true)]
-    [TestCase("{\"previewLine\":\"line:x\"}", true, false)]
-    [TestCase("{\"previewLine\":\"line:x\",\"trace\":\"true\"}", false, false)]
-    [TestCase("{\"line\":\"line:x\",\"trace\":true}", false, false)]
-    [TestCase("{\"story\":\"story\",\"trace\":true}", false, false)]
-    public void 실행_기록은_줄_미리보기에서만_직접_켠다(string json, bool valid, bool enabled)
+    [TestCase("{\"previewLine\":\"line:x\",\"trace\":true}", false)]
+    [TestCase("{\"previewLine\":\"line:x\"}", true)]
+    [TestCase("{\"previewLine\":\"line:x\",\"trace\":\"true\"}", false)]
+    [TestCase("{\"line\":\"line:x\",\"trace\":true}", false)]
+    [TestCase("{\"story\":\"story\",\"trace\":true}", false)]
+    public void 실행_기록은_후속_요청에서_거부한다(string json, bool valid)
     {
-        Assert.That(PlayerRequestFile.TryRead(json, out var request, out _), Is.EqualTo(valid));
-        Assert.That(request?.Trace ?? false, Is.EqualTo(enabled));
+        Assert.That(PlayerRequestFile.TryRead(PlayerTests.Request(json.Contains("atUs") ? "seek" : "previewLine", json), out var request, out _), Is.EqualTo(valid));
+        Assert.That(request != null, Is.EqualTo(valid));
     }
 }

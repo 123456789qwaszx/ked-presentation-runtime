@@ -32,6 +32,7 @@ public sealed class LivePreviewServer : IDisposable
 
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly object _gate = new();
+    private readonly TemplateLaunch _launch;
     private readonly string _file;
     private readonly string _token = Guid.NewGuid().ToString("N");
     private readonly Thread _thread;
@@ -60,8 +61,13 @@ public sealed class LivePreviewServer : IDisposable
         return Path.Combine(home, "Ked", "preview", key + ".json");
     }
 
-    public LivePreviewServer(string project)
+    public static LivePreviewServer Open(TemplateLaunch launch) =>
+        launch == null || launch.Distribution || !launch.Supports("seek") ? null : new LivePreviewServer(launch);
+
+    private LivePreviewServer(TemplateLaunch launch)
     {
+        _launch = launch;
+        string project = launch.Root;
         _file = DiscoveryFile(project);
         _thread = new Thread(Listen) { IsBackground = true, Name = "Ked live preview" };
         string temp = _file + "." + _token + ".tmp";
@@ -186,8 +192,8 @@ public sealed class LivePreviewServer : IDisposable
             bool cancel = Text(packet, "type", "cancel");
             long at = cancel ? 0 : Number(packet, "atUs");
             string line = packet["line"]?.Type == JTokenType.String ? (string)packet["line"] : null;
-            if (id <= last || revision < 0 || at < 0 ||
-                (!cancel && (!Text(packet, "type", "seek") || string.IsNullOrWhiteSpace(line) || line.Length > 512)))
+            if (id <= last || revision < 0 || at < 0 || !_launch.Current() ||
+                (!cancel && (!Text(packet, "type", "seek") || !TemplateLaunch.Valid("seek",line,at,null) || !_launch.Script.HasLine(line))))
                 return;
 
             last = id;

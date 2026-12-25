@@ -12,32 +12,29 @@ public sealed class StudioConnection : IDisposable
     public readonly StudioDisplay Display;
     private readonly TcpClient _client = new();
     private volatile bool _closed;
-    private object _latest;
+    private JObject _latest;
     private JObject _pending;
+    private readonly TemplateLaunch _launch;
     private readonly int _port;
     private readonly System.Diagnostics.Stopwatch _timer = System.Diagnostics.Stopwatch.StartNew();
     private long _sentRevision, _sentEdit, _sentChange, _nextReport;
     public bool Closed => _closed;
 
-    public static StudioConnection Open(string project, TemplateLaunch launch = null)
+    public static StudioConnection Open(TemplateLaunch launch)
     {
-        if (launch?.Distribution == true) return null;
+        if (launch == null || launch.Distribution || !launch.Supports("display")) return null;
         string setting = Environment.GetEnvironmentVariable("KED_STUDIO_READING");
         if (setting == null) return null;
         string[] parts = setting.Split(':');
         if (parts.Length != 3 || !int.TryParse(parts[0], out int port) || port < 1 || port > 65535 ||
-            !Guid.TryParseExact(parts[1], "N", out _) || !Guid.TryParseExact(parts[2], "N", out _))
+            !TemplateLaunch.Id(parts[1]) || !Guid.TryParseExact(parts[2], "N", out _))
             return null;
         try
         {
-            int pid = 0;
-            if (launch != null)
-            {
-                if (!launch.First(parts[2])) return null;
-                using var current = System.Diagnostics.Process.GetCurrentProcess();
-                pid = current.Id;
-            }
-            return new StudioConnection(port, new StudioDisplay(parts[1], LivePreviewServer.ProjectKey(project), parts[2], pid));
+            if (!launch.First(parts[2])) return null;
+            using var current = System.Diagnostics.Process.GetCurrentProcess();
+            return new StudioConnection(launch, port, new StudioDisplay(parts[1], launch.ProjectId, parts[2],
+                current.Id, launch.Supports("replaceText")));
         }
         catch (Exception e) when (e is SocketException || e is IOException || e is PlatformNotSupportedException)
         {
@@ -45,8 +42,9 @@ public sealed class StudioConnection : IDisposable
         }
     }
 
-    internal StudioConnection(int port, StudioDisplay display)
+    private StudioConnection(TemplateLaunch launch, int port, StudioDisplay display)
     {
+        _launch = launch;
         Display = display;
         _port = port;
         new Thread(Run) { IsBackground = true, Name = "Ked Studio reading" }.Start();
@@ -59,7 +57,7 @@ public sealed class StudioConnection : IDisposable
         var pending = Interlocked.Exchange(ref _pending, null);
         if (pending != null)
         {
-            try { Display.Apply(pending, replace); }
+            try { if (_launch.Current()) Display.Apply(pending, replace); else Dispose(); }
             catch (Exception) { Dispose(); return; }
         }
         long now = _timer.ElapsedMilliseconds;
@@ -84,8 +82,7 @@ public sealed class StudioConnection : IDisposable
                 var snapshot = Interlocked.Exchange(ref _latest, null);
                 if (snapshot != null)
                 {
-                    if (snapshot is JObject report) LivePreviewServer.WriteStudioReport(stream, report);
-                    else LivePreviewServer.Write(stream, snapshot);
+                    LivePreviewServer.WriteStudioReport(stream, snapshot);
                     JObject reply = LivePreviewServer.Read(stream);
                     if (reply["edit"] != null) Interlocked.Exchange(ref _pending, reply);
                 }

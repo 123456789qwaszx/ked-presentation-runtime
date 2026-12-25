@@ -251,7 +251,7 @@ public sealed class LineTimePreviewTests
     [TestCase("{\"previewLine\":\"line:x\"}", null)]
     public void 시각_생략과_영초를_구분한다(string json, long? expected)
     {
-        Assert.True(PlayerRequestFile.TryRead(json, out var request, out _));
+        Assert.True(PlayerRequestFile.TryRead(PlayerTests.Request(json.Contains("atUs") ? "seek" : "previewLine", json), out var request, out _));
         Assert.That(request.AtUs, Is.EqualTo(expected));
     }
 
@@ -265,7 +265,7 @@ public sealed class LineTimePreviewTests
     [TestCase("{\"story\":\"x\",\"atUs\":0}")]
     public void 잘못된_시각을_일반_이동으로_처리하지_않는다(string json)
     {
-        Assert.False(PlayerRequestFile.TryRead(json, out var request, out _));
+        Assert.False(PlayerRequestFile.TryRead(PlayerTests.Request(json.Contains("atUs") ? "seek" : "previewLine", json), out var request, out _));
         Assert.IsNull(request);
     }
 

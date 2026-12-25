@@ -5,22 +5,21 @@ using Newtonsoft.Json.Linq;
 public sealed class StudioDisplay
 {
     private readonly string _session, _project;
-    private string _request, _story, _line, _mode, _result;
+    private string _request, _line, _mode, _result;
     private long _revision, _edit;
     private bool _editable;
     private readonly int _pid;
     internal long Revision => _revision;
     internal long Edit => _edit;
     internal long ReportChange { get; private set; }
-    public bool IsPackage => _pid != 0;
-    public bool HasLine => _current != null && (_mode == "play" || _mode == "preview");
+    private readonly bool _replaceText;
+    public bool HasLine => _current != null && _mode is "play" or "previewLine" or "previewStart" or "seek";
     private JObject _scene, _design;
     private long _sequence;
 
     // Unity에서 값을 모두 복사한 뒤 발행한다. 송신 스레드와 공유된 표본은 다시 수정하지 않는다.
     public void Report(JObject scene, JObject design = null)
     {
-        if (!IsPackage) return;
         if (!HasLine) scene = null;
         if (scene != null) scene["sequence"] = _sequence;
         if (!JToken.DeepEquals(_scene, scene))
@@ -37,9 +36,10 @@ public sealed class StudioDisplay
     }
     private object _current, _previous;
 
-    internal StudioDisplay(string session, string project, string request, int pid = 0)
+    internal StudioDisplay(string session, string project, string request, int pid, bool replaceText)
     {
         _pid = pid;
+        _replaceText = replaceText;
         _session = session;
         _project = project;
         Begin(request);
@@ -47,42 +47,42 @@ public sealed class StudioDisplay
 
     public void Begin(string request)
     {
-        _request = Guid.TryParseExact(request, "N", out _) ? request : null;
+        _request = TemplateLaunch.Id(request) ? request : null;
         if (_current != null) _previous = _current;
-        Set(null, null, null, "idle", false);
+        Set(null, null, "idle", false);
     }
 
-    public void Reject() => Set(null, null, null, "error", false);
+    public void Reject() => Set(null, null, "error", false);
 
     public void Surface(string mode)
     {
-        if (_pid == 0 || _mode == "error" || _mode == mode) return;
+        if (_mode == "error" || _mode == mode) return;
         if (mode != "home" && mode != "stand" && mode != "idle") throw new ArgumentException(nameof(mode));
-        Set(null, null, null, mode, false);
+        Set(null, null, mode, false);
     }
 
-    public void Observe(object display, string story, string line, bool preview, bool editable)
+    public void Observe(object display, string line, string mode, bool editable)
     {
         if (_request == null || _mode == "error") return;
-        if (display == null || ReferenceEquals(display, _previous) || string.IsNullOrEmpty(story) ||
+        if (display == null || ReferenceEquals(display, _previous) ||
             string.IsNullOrEmpty(line) || !line.StartsWith("line:", StringComparison.Ordinal) || line.Length <= 5)
         {
-            if (_current != null || _mode != "idle") Set(null, null, null, "idle", false);
+            if (_current != null || _mode != "idle") Set(null, null, "idle", false);
             return;
         }
-        string mode = preview ? "preview" : "play";
-        if (ReferenceEquals(display, _current) && story == _story && line == _line && mode == _mode &&
+        if (mode is not ("play" or "previewLine" or "previewStart" or "seek")) throw new ArgumentException(nameof(mode));
+        editable = editable && _replaceText && mode != "seek";
+        if (ReferenceEquals(display, _current) && line == _line && mode == _mode &&
             editable == _editable) return;
         _previous = null;
-        Set(display, story, line, mode, editable);
+        Set(display, line, mode, editable);
     }
 
-    private void Set(object display, string story, string line, string mode, bool editable)
+    private void Set(object display, string line, string mode, bool editable)
     {
         _scene = null;
         _design = null;
         _current = display;
-        _story = story;
         _line = line;
         _mode = mode;
         _editable = editable;
@@ -94,12 +94,8 @@ public sealed class StudioDisplay
     // 표시가 끝난 본문의 교체만 허용한다. 태그·앵커·줄바꿈을 해석하거나 대본을 다시 실행하지 않는다.
     internal void Apply(JObject packet, Func<string, bool> replace)
     {
-        if (packet == null || _current == null || !_editable || (string)packet["request"] != _request ||
-            (string)packet["session"] != _session || (string)packet["project"] != _project ||
-            (string)packet["story"] != _story || (string)packet["line"] != _line ||
-            (string)packet["mode"] != _mode || packet["revision"]?.Type != JTokenType.Integer ||
-            (long)packet["revision"] != _revision || packet["edit"]?.Type != JTokenType.Integer ||
-            (long)packet["edit"] != _edit + 1) return;
+        if (_current == null || !_editable || !Matches(Snapshot(), packet, false) ||
+            packet.Count != 10 || packet["text"] == null || !JToken.DeepEquals(packet["edit"], new JValue(_edit + 1))) return;
 
         _edit++;
         _result = "rejected";
@@ -110,25 +106,36 @@ public sealed class StudioDisplay
         if (replace(body)) _result = "applied";
     }
 
-    internal object Snapshot()
+    private static readonly string[] Identity = { "version", "session", "projectId", "request", "pid", "revision", "mode", "line" };
+
+    private static bool Matches(JObject pending, JObject reply, bool consumed)
     {
-        if (_pid != 0)
-        {
-            var message = JObject.FromObject(new
-            {
-                v = 2, session = _session, project = _project, request = _request, pid = _pid, revision = _revision,
-                story = _story, line = _line, mode = _mode, editable = _editable, edit = _edit, result = _result
-            });
-            if (_scene != null) message["scene"] = _scene.DeepClone();
-            if (_design != null) message["design"] = _design.DeepClone();
-            return message;
-        }
-        return Legacy();
+        if (consumed || pending == null || reply == null || pending["request"]?.Type != JTokenType.String ||
+            !JToken.DeepEquals(pending["version"], new JValue(2))) return false;
+        foreach (string key in Identity)
+            if (pending[key] == null || !JToken.DeepEquals(pending[key], reply[key])) return false;
+        return true;
     }
 
-    private object Legacy() => new
+    public static bool TryConsume(JObject pending, JObject reply, ref bool consumed)
     {
-        v = 1, session = _session, project = _project, request = _request, revision = _revision,
-        story = _story, line = _line, mode = _mode, editable = _editable, edit = _edit, result = _result
-    };
+        if (!Matches(pending, reply, consumed) || reply["editable"]?.Type != JTokenType.Boolean) return false;
+        foreach (var field in reply.Properties())
+            if (Array.IndexOf(Identity, field.Name) < 0 && field.Name is not ("editable" or "edit" or "result" or "scene" or "design"))
+                return false;
+        consumed = true;
+        return true;
+    }
+
+    internal JObject Snapshot()
+    {
+        var message = JObject.FromObject(new
+        {
+            version = 2, session = _session, projectId = _project, request = _request, pid = _pid, revision = _revision,
+            line = _line, mode = _mode, editable = _editable, edit = _edit, result = _result
+        });
+        if (_scene != null) message["scene"] = _scene.DeepClone();
+        if (_design != null) message["design"] = _design.DeepClone();
+        return message;
+    }
 }
