@@ -1,25 +1,36 @@
-# Windows 템플릿 빌드
+# L08 Windows 템플릿 빌드
 
-작업판은 두 템플릿과 런타임 네 저장소를 같은 부모 폴더에서 읽는다. Unity 6000.3.16f1의 Windows Build Support와 유효한 라이선스, Python 3.10 이상이 필요하다. 실행 창을 표시할 수 있는 로그인 세션에서 두 Unity 프로젝트를 닫고 시작한다. `--check`는 Unity 없이 수행한다.
+같은 부모 폴더에 Classic, Cycle, 공통 런타임과 UIPresentationFlow를 둔다. 로컬 패키지 `com.ked.presentation`은 0.1.0이며 두 템플릿의 Packages/manifest.json에서 `file:../../ked-presentation-runtime/Assets/Ked.Presentation`으로 참조한다. Unity 6000.3.16f1 Windows Build Support, 유효한 라이선스, Python 3.10 이상이 필요하다.
+
+## 템플릿 연결
+
+- 실행 파일에 템플릿 ID, 버전과 기능을 고정한다. 공통 기능은 `studioHome distributionHome display previewLine seek stand replaceText`이며 Classic은 `previewStart`, Cycle은 `schedule`을 더한다. 실제 구현과 `scripts/template_bundle.py`의 SAMPLES 선언을 함께 대조한다.
+- `TemplateLaunch.ApplicationArguments(Environment.GetCommandLineArgs())`로 실행 파일명과 검사용 Unity 옵션을 분리한다. 결과를 `TemplateLaunch.Resolve(args, templateId, Application.version, features)`에 전달한다. 콘텐츠와 저장 세대는 각각 기본 1이다. 실패하면 `KED_START_REJECTED`를 기록하고 종료 코드 2를 반환한다.
+- `Root`, `ProjectId`, `Intent`, `PreviewLine`, `AtUs`, `Stand`를 사용한다. `Script.Folder`의 진행 파일은 `Script.Chapters`의 ID 순서로 읽는다. 기본 시작은 `Script.StartChapterId`, Cycle은 일정의 ChapterId다. `Script.Book`에 Yarn을 구운 결과가 있다.
+- 홈에서만 `SaveRoot(Application.persistentDataPath)`를 사용한다. 미리보기 전환 시 반환값이 null이므로 기존 저장 객체와 앨범·업적 기록을 분리한다. 배포에서 `StudioFolder`는 null이다. 제작에서만 해당 폴더 아래 player.lock과 player-request.json을 관리한다.
+- `StudioConnection.Open(launch)`, `LivePreviewServer.Open(launch)`는 미지원 또는 배포이면 null이다. 후속 요청 예시는 `{"studioRequest":"66666666666666666666666666666666","kedLaunch":"seek","previewLine":"line:demo_001","atUs":600000}`이다. 매번 새 GUID를 사용한다. `PlayerRequestFile.TryRead` 후 `launch.Accept(request)`가 성공해야 실행하고 `Display.Begin(request.StudioRequest)`를 호출한다. 재합성 시 기존 세션을 폐기하고 목차를 다시 읽는다.
+- `Display.Surface("home")` 또는 `Display.Surface("stand")`로 대사가 없는 화면을 보고한다. `Display.Observe(display, line, mode, editable)`의 mode는 play, previewStart, previewLine, seek 중 하나다. 화면 응답은 version, session, projectId, request, pid, revision, mode, line, editable을 담는다. 교체 요청은 앞 8개 필드에 edit과 text를 더한다. 응답의 scene, design, edit, result 확장은 유지한다.
+
+## 패키지 생성과 검증
+
+런타임 저장소 루트에서 실행한다. 두 Unity 프로젝트를 닫고 로그인된 Windows 데스크톱에서 빌드한다. 아래 명령은 소스 검사에 실패한 템플릿을 빌드하지 않는다.
 
 ```powershell
-python -X utf8 scripts/template_bundle.py --check
-python -X utf8 scripts/template_bundle.py --unity "C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Unity.exe" --checker ..\tools\TemplateCheck.exe --ked-start ..\tools\KedStart.exe --capture
+$unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.16f1\Editor\Unity.exe'
+foreach ($name in 'ked-template-classic','ked-template-cycle') {
+    python -X utf8 scripts/template_bundle.py --template $name --check --output .\Builds\L08
+    if ($LASTEXITCODE) { continue }
+    python -X utf8 scripts/template_bundle.py --template $name --unity $unity --output .\Builds\L08
+}
 ```
 
-- `--template ked-template-classic` 또는 `--template ked-template-cycle`로 한 제품을 지정한다. 각 프로젝트의 `scripts/build-windows.py`도 같은 입구를 사용한다.
-- Git 체크아웃은 추적된 Assets와 견본을 사용한다. 소스 스냅샷은 루트의 `.ked-files.json` 목록을 읽는다. 새 에셋을 추가했다면 목록을 갱신한다.
-- 빌드마다 빈 스테이지에서 전용 씬과 UI를 검사한다. Unity 일반 빌드에서 게임, 편집용 견본, 시작 작품, 고지를 조립한다. 샘플과 Starter의 초기 대본과 연출은 같고 작품 이름을 구분한다. Launcher가 복사할 때 서로 다른 ID를 부여한다.
-- `ked-template/1` 원문 SHA-256은 ZIP 밖의 `ked-template.sha256`이다. 별도 `ked-player.json`은 /1 호환 확인용이다. 패키지 안에는 선택 파일이나 시작 프로그램을 넣지 않는다. 기존 Classic 메뉴의 릴리스 설명은 유지한다.
-- ZIP을 풀고 별도 작품 사본으로 Studio 홈·대사 교체·seek, 인물 그림이 있는 작품의 stand, 배포 홈, 구형 타이틀·이야기 진입을 확인한다. `--checker`를 지정하면 TemplateCheck로 양쪽 사본의 설치와 배포도 확인한다. 파일 검증과 실행 검사 후 새 판을 배치한다. 같은 판이 이미 있으면 멈춘다. 다시 지을 때 `--output`으로 새 검수 폴더를 지정한다.
-- Classic 0.7.2는 `SAMPLES`에서 `summer-project` · 여름 주파수 · `summer_frequency`를 선택한다. 설치 경로는 `sample-project/`와 `Starter/`다. LT02를 반영한 Launcher 0.9.1부터 지원한다. 편집기용 그림은 PlayScreen 프리팹의 여름 대화창과 이름판을 사용한다.
-- `--capture`는 별도 검수 빌드로 실행한다. Classic은 여름의 수동 저장·복원, 두 선택과 합류, 엔딩·후일담·앨범을 검사한다. 원래 모래 시장은 설치 ZIP 밖의 별도 Studio 사본에서 인물과 신뢰도, 카메라 변화를 검사한다. 창 모드에서 2100×900을 표시할 수 있어야 한다. Cycle은 형제 경로 `references/CycleUI/Mockups`의 8개 시안 PNG와 실제 화면을 비교 페이지에 연결한다. 캡처 단계가 실패하면 최종 경로에 설치 ZIP을 배치하지 않는다.
-- Classic은 `distributionHome`과 직접 이야기 실행을 함께 보낸 요청이 종료 코드 2로 거절되는지도 확인한다. 실제 창에서의 키보드·마우스 조작, 오디오, 텍스트 잘림, 저장 이동과 재배포는 수동 검수한다.
+- Classic은 summer-project, Cycle은 sample-project의 Git 추적 파일을 사용한다. 별도 Starter가 있으면 그 내용을 사용하고, 없으면 같은 재료를 Starter로 패키징한다. 두 재료에 고정 작품 명세를 넣지 않는다. 원고는 story/project.vnproject.json, 재생 목차는 game/script/index.json이다.
+- 원본의 출력 기록이 있으면 지문을 대조한다. 패키지 스키마의 경로 제한으로 점 파일은 싣지 않는다. 고지는 Player/Notices.txt다. 패키지 명세는 ked-template/2, 실행 계약은 ked-launch/2다.
+- 빌드는 `PlayerPackager.BuildTemplate`을 호출한다. 각 재료를 별도 임시 작품으로 검사하고, 압축을 푼 뒤 작품 ID와 실제 매니페스트 지문을 넣어 제작 홈과 원고 없는 배포 홈을 연다. 제작용 검사는 현재 여름 주파수와 사흘의 책갈피의 대사 키 및 UI를 사용한다. 별도 Starter의 대사와 UI가 다르면 실제 검수 입력을 함께 조정한다.
+- 결과는 `Builds/L08/templates/<templateId>/<version>/`의 ZIP, release.json, ked-template.sha256, template/이다. 같은 판을 덮어쓰지 않는다. QA 로그는 Builds/L08/qa 아래에 둔다. 선택 옵션으로 `--checker <TemplateCheck.exe> --ked-start <KedStart.exe>` 또는 별도 화면 검사 빌드용 `--capture`를 사용한다. Cycle 화면 비교는 references/CycleUI/Mockups의 시안 8개가 필요하다.
 
-## GE03 · 0.7.1
+## 화면 보고 세부 사항
 
-- Launcher dev `b110bb6` 기준으로 검사한다. 종전 인계본의 TemplateCheck는 Classic 편집 세대 1을 거절한다. Classic은 템플릿의 `Editor/dialogue.json`과 Classic UI의 `dialogue_box.png`, `speaker_nameplate.png`를 설치본 Editor에 모아 목록 지문으로 검증한다. Cycle은 편집 세대 0으로 유지한다.
-- Studio 검수는 임시 Starter에서만 수행한다. Classic의 `tests/PlayerRuntime/GE03` 네 사례를 순서대로 교체하고 제거한 다음, 동일 대사에서 표시·거절·복원과 본문 교체, 시각 이동, 카메라 변화, 인물 미리보기를 확인한다. `studioHome.reports.json`에 세션과 프로젝트 지문을 뺀 보고를 남긴다. 두 템플릿 모두 장면 보고가 필요하다.
 - v2에만 scene과 design을 추가한다. 변경 확인 간격은 약 180ms이며 정지 시 약 1초마다 전체를 보낸다. 송신 한도는 32768바이트, 수신은 4096바이트다. 제한을 넘기면 장면 전체를 생략하고 대사 및 설정 응답을 유지한다.
 - 캐릭터는 소속 무대 Mount에서 본 표시 이미지 피벗, 세로 축 배율 및 각도다. 카메라는 본 무대 `stage00`의 Root에서 본 Mount의 합성 변환이다. 위치는 Unity UI 로컬 단위, 각도는 도, 확대는 배수다. 배경은 보이는 본 무대 최상위 그림 한 장, BGM은 크로스페이드 중 음량이 더 큰 재생 음원이다. 촬영용·팝업 리그는 독립 슬롯에 포함하지 않는다.
 - 조건 ID는 `visible/스탯/비교/값`, `unlock/스탯/비교/값`, `yarn/에피소드명`이다. 같은 종류의 같은 조건은 통합하며 미확정 선택을 포함한 현행 챕터 상태로 재평가한다. 스탯·조건 각각 256개 또는 슬롯 64개를 넘으면 부분 결과를 내보내지 않는다.
