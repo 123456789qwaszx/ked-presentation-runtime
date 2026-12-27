@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -45,7 +46,7 @@ public sealed class StudioSceneCapture
                     if (visible && rig.Space.Key == StageRoles.MainStageKey && order > front)
                     {
                         front = order;
-                        background = Key(image.sprite.name, "backgrounds/", ".png");
+                        background = Key(image.sprite.name, AssetKind.Background);
                     }
                     continue;
                 }
@@ -53,7 +54,7 @@ public sealed class StudioSceneCapture
                 var pose = Pose(rig.Space.Mount, image.rectTransform);
                 slots.Add(new JObject {
                     ["slot"] = pair.Key, ["place"] = rig.Space.Key, ["character"] = character,
-                    ["sprite"] = Key(image.sprite.name, "portraits/" + character + "/", ".png"),
+                    ["sprite"] = Key(image.sprite.name, AssetKind.Portrait),
                     ["depth"] = Number(rig.Depth), ["x"] = pose.x, ["y"] = pose.y,
                     ["scale"] = pose.scale, ["rotation"] = pose.angle, ["visible"] = visible
                 });
@@ -64,7 +65,7 @@ public sealed class StudioSceneCapture
             if (slots.Count > 64 || stats.Count > 256 || conditions.Count > 256)
                 throw new InvalidOperationException("GE03 item limit");
             var result = new JObject {
-                ["background"] = background, ["bgm"] = Key(audio?.AudibleClip?.name, "audio/", ".wav"),
+                ["background"] = background, ["bgm"] = Key(audio?.AudibleClip?.name, AssetKind.Audio),
                 ["camera"] = new JObject { ["x"] = shot.x, ["y"] = shot.y, ["zoom"] = shot.scale, ["roll"] = shot.angle },
                 ["slots"] = slots, ["stats"] = stats, ["conditions"] = conditions
             };
@@ -100,12 +101,11 @@ public sealed class StudioSceneCapture
         return true;
     }
 
-    private static string Key(string name, string prefix, string extension)
+    private static string Key(string name, AssetKind kind)
     {
         if (string.IsNullOrEmpty(name)) return null;
-        name = name.Replace('\\', '/');
-        if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) name = name.Substring(prefix.Length);
-        return name.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? name.Substring(0, name.Length - extension.Length) : name;
+        var key = AssetKey.FromProjectPath(kind, "assets/" + name).Value;
+        return kind == AssetKind.Portrait ? key.Substring(key.IndexOf('/') + 1) : key;
     }
 
     private static double Number(float value)

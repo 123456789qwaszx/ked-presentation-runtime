@@ -17,6 +17,7 @@
     <Presentation>../../Assets/Ked.Presentation</Presentation>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="Ked.AssetKeys" HintPath="$(Presentation)/Core/Ked.AssetKeys.dll" />
     <Compile Include="*.cs" />
     <Compile Include="$(Presentation)/Stage/PlaybackClock.cs" />
     <Compile Include="$(Presentation)/Stage/Audio/BgmPlayer.cs" />

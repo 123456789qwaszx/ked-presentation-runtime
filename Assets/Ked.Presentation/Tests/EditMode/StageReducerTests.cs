@@ -372,15 +372,14 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
-        public void 없는_표정은_기본_변형_01로_물러선다()
+        public void 없는_표정은_다른_그림의_치수를_쓰지_않는다()
         {
-            // PortraitResolver의 폴백 규약: (캐릭터, 'a', "01").
             StageState state = Fold(
                 Cmd("slot", "c1"),
                 Cmd("cast", "c1", "tyrant", "b", "9"));
 
-            Assert.That(PortraitWidthOf(state, "c1"), Is.EqualTo(620f).Within(Eps));
-            Assert.That(state.Unhandled, Is.Empty);
+            Assert.That(state.Unhandled.Count, Is.EqualTo(1));
+            Assert.That(state.Unhandled[0].Reason, Does.Contain("초상 치수가 없다"));
         }
 
         [Test]

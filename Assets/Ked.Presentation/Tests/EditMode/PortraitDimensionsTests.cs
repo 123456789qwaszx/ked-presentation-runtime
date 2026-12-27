@@ -36,7 +36,7 @@ namespace Ked.Presentation.Tests
             PortraitDimensionsFileDto db = Db(E("tyrant", "a", "01", 500f));
 
             Assert.That(db.TryGetSize("Tyrant", "a", "01", out _, out _), Is.True);
-            Assert.That(db.TryGetSize(" TYRANT ", "a", "01", out _, out _), Is.True);
+            Assert.That(db.TryGetSize(" TYRANT ", "a", "01", out _, out _), Is.False);
         }
 
         [Test]
@@ -55,8 +55,7 @@ namespace Ked.Presentation.Tests
             Assert.That(casual.X, Is.EqualTo(400f).Within(Eps),
                 "마지막 글자가 같아도 다른 변형이다");
 
-            Assert.That(db.TryGetSize("tyrant", " School ", "01", out _, out _), Is.True,
-                "캐릭터 키와 마찬가지로 트림·소문자화는 한다");
+            Assert.That(db.TryGetSize("tyrant", " School ", "01", out _, out _), Is.False);
         }
 
         [Test]
@@ -88,31 +87,17 @@ namespace Ked.Presentation.Tests
             Assert.That(size.X, Is.EqualTo(600f).Within(Eps));
         }
 
-        [Test]
-        public void 못_찾으면_기본_변형_01로_한_번_물러선다()
+        [TestCase("b", "09")]
+        [TestCase("a", "abc")]
+        [TestCase("a", "１")]
+        public void 누락과_잘못된_표정은_대체하지_않는다(string variant, string face)
         {
-            PortraitDimensionsFileDto db = Db(
-                E("tyrant", "a", "01", 600f),
-                E("tyrant", "b", "03", 900f));
-
-            // (b, 09)는 없다 → (a, 01)로.
-            Assert.That(db.TryGetSize("tyrant", "b", "09", out Vec2 size, out _), Is.True);
-            Assert.That(size.X, Is.EqualTo(600f).Within(Eps));
+            var db = Db(E("tyrant", "a", "01", 600f));
+            Assert.False(db.TryGetSize("tyrant", variant, face, out _, out _));
         }
 
         [Test]
-        public void 규격_밖_표정도_폴백을_탄다()
-        {
-            // "abc"는 두 자리 코드로 접히지 않아 빈 코드가 된다 — 런타임도 그 키로 조회하고
-            // 실패한 뒤 폴백으로 물러선다. 조용히 기본값으로 잇지 않는다.
-            PortraitDimensionsFileDto db = Db(E("tyrant", "a", "01", 600f));
-
-            Assert.That(db.TryGetSize("tyrant", "a", "abc", out Vec2 size, out _), Is.True);
-            Assert.That(size.X, Is.EqualTo(600f).Within(Eps));
-        }
-
-        [Test]
-        public void 폴백도_없으면_이유와_함께_실패한다()
+        public void 인물이_없으면_이유와_함께_실패한다()
         {
             PortraitDimensionsFileDto db = Db(E("tyrant", "a", "01", 600f));
 
@@ -130,15 +115,11 @@ namespace Ked.Presentation.Tests
         }
 
         [Test]
-        public void 중복_키는_먼저_들어온_것이_이긴다()
+        public void 중복_키는_두_입력을_보고한다()
         {
-            // PortraitResolver가 TryAdd로 중복을 버리는 방향과 같다.
-            PortraitDimensionsFileDto db = Db(
-                E("tyrant", "a", "01", 600f),
-                E("tyrant", "a", "01", 900f));
-
-            Assert.That(db.TryGetSize("tyrant", "a", "01", out Vec2 size, out _), Is.True);
-            Assert.That(size.X, Is.EqualTo(600f).Within(Eps));
+            var db = Db(E("tyrant", "a", "01", 600f), E("Tyrant", "a", "1", 900f));
+            Assert.False(db.TryGetSize("tyrant", "a", "01", out _, out var reason));
+            Assert.That(reason, Does.Contain("tyrant|a|01").And.Contain("Tyrant|a|1"));
         }
 
         [Test]

@@ -1,3 +1,4 @@
+using Ked.AssetKeys;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -35,17 +36,23 @@ public sealed class TemplateLaunch
     internal static bool Id(string s) => Guid.TryParseExact(s, "N", out var id) &&
         id != Guid.Empty && id.ToString("N") == s;
 
-    internal static bool Key(string value) => value != null && Regex.IsMatch(value, @"\A[\w-]+\z")
-        && !value.StartsWith("--", StringComparison.Ordinal);
-
     internal static bool Valid(string intent, string line, long? at, StandRequest stand)
     {
         if (stand != null)
         {
-            bool Figure(StandFigure f) => f != null && Key(f.Character) &&
-                (f.Outfit == null || Key(f.Outfit)) && (f.Expression == null || Key(f.Expression));
-            return intent == "stand" && line == null && at == null && Figure(stand.Figure) &&
-                (stand.Beside == null || Figure(stand.Beside)) && (stand.Background == null || Key(stand.Background));
+            bool Figure(StandFigure f)
+            {
+                if (f == null) return false;
+                AssetKey.Parse(AssetKind.Portrait, $"{f.Character}/{f.Outfit ?? "a"}/{f.Expression ?? "01"}");
+                return true;
+            }
+            try
+            {
+                if (stand.Background != null) AssetKey.Parse(AssetKind.Background, stand.Background);
+                return intent == "stand" && line == null && at == null && Figure(stand.Figure) &&
+                    (stand.Beside == null || Figure(stand.Beside));
+            }
+            catch (FormatException) { return false; }
         }
         if (intent is "studioHome" or "distributionHome" or "previewStart") return line == null && at == null;
         return line != null && Regex.IsMatch(line, @"\Aline:[\w-]+\z") &&

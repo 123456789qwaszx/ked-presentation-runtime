@@ -55,12 +55,12 @@ public sealed class RoleAnchorTuningDBSO : ScriptableObject
 
         entry = null;
 
-        string character = PresentationKeyNormalizer.NormalizeCharacterKey(key);
+        string character = PresentationKeyNormalizer.NormalizeCharacterKey(key?.Trim());
 
         if (character.Length == 0 || !_map.TryGetValue(character, out CharacterEntries found))
             return false;
 
-        string variant = PresentationKeyNormalizer.NormalizeVariantKey(variantKey);
+        string variant = PresentationKeyNormalizer.NormalizeVariantKey(variantKey?.Trim());
 
         if (variant.Length == 0)
             variant = PortraitResolver.DefaultVariant;
@@ -87,7 +87,7 @@ public sealed class RoleAnchorTuningDBSO : ScriptableObject
             if (entry == null)
                 continue;
 
-            string character = PresentationKeyNormalizer.NormalizeCharacterKey(entry.key);
+            string character = PresentationKeyNormalizer.NormalizeCharacterKey(entry.key?.Trim());
 
             if (character.Length == 0)
                 continue;
@@ -98,7 +98,7 @@ public sealed class RoleAnchorTuningDBSO : ScriptableObject
                 _map[character] = found;
             }
 
-            string variant = PresentationKeyNormalizer.NormalizeVariantKey(entry.variant);
+            string variant = PresentationKeyNormalizer.NormalizeVariantKey(entry.variant?.Trim());
 
 #if UNITY_EDITOR
             bool duplicate = variant.Length == 0 ? found.Base != null : found.ByVariant.ContainsKey(variant);

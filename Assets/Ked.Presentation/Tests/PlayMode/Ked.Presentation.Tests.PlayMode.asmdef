@@ -1,0 +1,8 @@
+{
+    "name": "Ked.Presentation.Tests.PlayMode",
+    "references": ["Ked.Presentation.Stage", "Ked.Presentation.Playback", "UnityEngine.TestRunner"],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll", "Ked.AssetKeys.dll", "Newtonsoft.Json.dll"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

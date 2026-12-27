@@ -153,7 +153,7 @@ namespace Ked.Presentation.Tests
             StandRequest resolved = Resolve(new StandRequest
             {
                 Figure = new StandFigure { Character = "KAI", Outfit = "A", Expression = "2" },
-                Background = "EP1\\Hall",
+                Background = "EP1/Hall",
             });
 
             // 2.png도 02다 — 초상의 표(PortraitResolver)와 같다.
@@ -191,6 +191,9 @@ namespace Ked.Presentation.Tests
                 Does.Contain("번호가 아니다"));
 
             Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "k ai" } }),
+                Does.Contain("대본에 적을 수 없는"));
+
+            Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "kai" }, Background = @"ep1\hall" }),
                 Does.Contain("대본에 적을 수 없는"));
 
             Assert.That(ResolveProblem(new StandRequest { Figure = new StandFigure { Character = "kai" }, Background = "../field" }),

@@ -1,3 +1,5 @@
+using Ked.AssetKeys;
+using Ked.Presentation.Core;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -61,7 +63,7 @@ public sealed class StandRequest
     }
 
     /// <summary>
-    /// 이름을 프로젝트의 그림과 맞춘다. pictureFiles는 assets/ 아래의 PNG — 상대 경로('/'로 잇고 소문자 · ProjectPictures.Files).
+    /// 이름을 프로젝트의 그림과 맞춘다. pictureFiles는 assets/ 아래의 PNG — 상대 경로('/'로 잇고 원래 표기 유지 · ProjectPictures.Files).
     /// 맞추면 이름을 폴더의 것(소문자)으로, 표정을 두 자리로 바꾼 새 요청을 돌려준다. 못 맞추면 false와 까닭.
     /// </summary>
     public bool TryResolve(IEnumerable<string> pictureFiles, out StandRequest resolved, out string problem)
@@ -69,8 +71,21 @@ public sealed class StandRequest
         resolved = null;
         HashSet<string> files = new(StringComparer.Ordinal);
 
-        foreach (string file in pictureFiles)
-            files.Add(file);
+        try
+        {
+            foreach (string file in pictureFiles)
+            {
+                AssetKind kind;
+                if (file.StartsWith("portraits/", StringComparison.Ordinal)) kind = AssetKind.Portrait;
+                else if (file.StartsWith("backgrounds/", StringComparison.Ordinal)) kind = AssetKind.Background;
+                else continue;
+                var key = AssetKey.FromProjectPath(kind, "assets/" + file);
+                string prefix = kind == AssetKind.Portrait ? PortraitsFolder : BackgroundsFolder;
+                if (!files.Add(prefix + "/" + key.Value + PictureExtension))
+                    throw new FormatException("중복 그림: " + file);
+            }
+        }
+        catch (FormatException e) { problem = e.Message; return false; }
 
         if (!TryResolveFigure(Figure, files, "", out StandFigure figure, out problem))
             return false;
@@ -84,9 +99,8 @@ public sealed class StandRequest
 
         if (Background != null)
         {
-            background = Background.Replace('\\', '/').Trim('/').ToLowerInvariant();
-
-            if (!IsScriptName(background) || Array.IndexOf(background.Split('/'), "..") >= 0)
+            try { background = AssetKey.Parse(AssetKind.Background, Background).Value; }
+            catch (FormatException)
             {
                 problem = $"배경 '{Background}'는 대본에 적을 수 없는 이름이다 — 빈칸 · # · 따옴표 · 괄호 · '..'를 쓰지 않는다.";
                 return false;
@@ -117,8 +131,8 @@ public sealed class StandRequest
         resolved = null;
         problem = null;
 
-        string character = asked.Character.ToLowerInvariant();
-        string outfit = asked.Outfit?.ToLowerInvariant();
+        string character = PortraitKeyNormalizer.CharacterKey(asked.Character);
+        string outfit = asked.Outfit == null ? null : PortraitKeyNormalizer.VariantKey(asked.Outfit);
         string expression = asked.Expression == null ? null : PortraitResolver.NormalizeEmotionCode(asked.Expression);
 
         if (!IsScriptName(character) || character.Contains("/"))

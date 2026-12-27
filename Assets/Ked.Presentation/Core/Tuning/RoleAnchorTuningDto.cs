@@ -39,12 +39,12 @@ namespace Ked.Presentation.Core
         {
             tuning = NodeTargets.RoleAnchorTuning.Default;
 
-            string character = PortraitKeyNormalizer.CharacterKey(characterKey);
+            string character = PortraitKeyNormalizer.CharacterKey(characterKey?.Trim());
 
             if (character.Length == 0)
                 return false;
 
-            string variant = PortraitKeyNormalizer.VariantKey(variantKey);
+            string variant = PortraitKeyNormalizer.VariantKey(variantKey?.Trim());
 
             if (variant.Length == 0)
                 variant = PortraitKeyNormalizer.DefaultVariantKey;
@@ -56,10 +56,10 @@ namespace Ked.Presentation.Core
             {
                 RoleAnchorEntryDto entry = entries[i];
 
-                if (entry == null || PortraitKeyNormalizer.CharacterKey(entry.key) != character)
+                if (entry == null || PortraitKeyNormalizer.CharacterKey(entry.key?.Trim()) != character)
                     continue;
 
-                string entryVariant = PortraitKeyNormalizer.VariantKey(entry.variant);
+                string entryVariant = PortraitKeyNormalizer.VariantKey(entry.variant?.Trim());
 
                 if (entryVariant.Length == 0)
                     characterEntry = entry;

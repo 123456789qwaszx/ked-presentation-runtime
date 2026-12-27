@@ -58,12 +58,12 @@ public sealed class EmojiLocatorTuningDBSO : ScriptableObject
 
         position = default;
 
-        string character = PresentationKeyNormalizer.NormalizeCharacterKey(characterKey);
+        string character = PresentationKeyNormalizer.NormalizeCharacterKey(characterKey?.Trim());
 
         if (character.Length == 0 || !_map.TryGetValue(character, out CharacterEntries found))
             return false;
 
-        string variant = PresentationKeyNormalizer.NormalizeVariantKey(variantKey);
+        string variant = PresentationKeyNormalizer.NormalizeVariantKey(variantKey?.Trim());
 
         if (variant.Length > 0 && found.ByVariant.TryGetValue(variant, out position))
             return true;
@@ -90,7 +90,7 @@ public sealed class EmojiLocatorTuningDBSO : ScriptableObject
             if (entry == null)
                 continue;
 
-            string character = PresentationKeyNormalizer.NormalizeCharacterKey(entry.character);
+            string character = PresentationKeyNormalizer.NormalizeCharacterKey(entry.character?.Trim());
 
             if (character.Length == 0)
                 continue;
@@ -101,7 +101,7 @@ public sealed class EmojiLocatorTuningDBSO : ScriptableObject
                 _map[character] = found;
             }
 
-            string variant = PresentationKeyNormalizer.NormalizeVariantKey(entry.variant);
+            string variant = PresentationKeyNormalizer.NormalizeVariantKey(entry.variant?.Trim());
 
 #if UNITY_EDITOR
             bool duplicate = variant.Length == 0 ? found.HasBase : found.ByVariant.ContainsKey(variant);

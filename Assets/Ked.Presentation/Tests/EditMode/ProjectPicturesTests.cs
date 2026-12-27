@@ -21,6 +21,9 @@ namespace Ked.Presentation.Tests
         private string _project;
         private string _assets;
 
+        [Test]
+        public void R03ProjectAssets() => R03PlayerTests.VerifyAssets();
+
         [SetUp]
         public void SetUp()
         {
@@ -122,7 +125,7 @@ namespace Ked.Presentation.Tests
             WritePng("backgrounds/a.png", 4, 4);
             ProjectPictures.UseFolder(_assets);
 
-            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("assets/ 밖을 가리킨다"));
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("Invalid EmojiImage key"));
 
             Assert.IsNull(ProjectPictures.Resolve(ProjectPictures.EmojisFolder, "../backgrounds/a"));
         }
