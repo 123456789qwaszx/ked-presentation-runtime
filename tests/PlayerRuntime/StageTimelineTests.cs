@@ -69,4 +69,19 @@ public class StageTimelineTests
         Assert.AreEqual(20, earlier.Position.X, 0.001);
         Assert.AreEqual(1920, earlier.TopRight.X - earlier.TopLeft.X, 0.01);
     }
+
+    [Test]
+    public void InterruptedBackgroundStartsAtTheVisiblePoseAndCanRetargetTheSameGoal()
+    {
+        var timeline = new StageTimeline(Tuning(), new[] { Cmd("bg_spawn room booth") }, new[] {
+            new StageCue(Cmd("bg_move room 4u 0u"), 0, 2),
+            new StageCue(Cmd("bg_scale room 2"), 0, 2),
+            new StageCue(Cmd("bg_move room -1u 0u"), 1, 1),
+            new StageCue(Cmd("bg_scale room 2"), 1, 0)
+        });
+        Assert.AreEqual(40, timeline.Sample(2).Slots.Single().Position.X, 0.001);
+        Assert.AreEqual(60, timeline.Sample(1.5).Slots.Single().Position.X, 0.001);
+        Assert.AreEqual(2, timeline.Sample(1).Slots.Single().Scale, 0.001);
+        Assert.AreEqual(40, timeline.Sample(0.5).Slots.Single().Position.X, 0.001);
+    }
 }

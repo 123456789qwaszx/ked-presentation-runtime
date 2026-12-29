@@ -81,6 +81,16 @@ namespace Ked.Presentation.Preview
                     Images = new Dictionary<string, string>(point.Images),
                     Writers = new Dictionary<string, Action<StageState, Pose>>(point.Writers)
                 };
+                // Relative moves begin at the visible position, even when a previous move is still running.
+                if (cue.Command.Name == "bg_move" && source.TryResolveSlot(cue.Command.Arg(0), out var moving))
+                {
+                    var key = StageState.NodeKeyOf(moving, NodeTargets.SlotTrackNodeId);
+                    if (source.Nodes.TryGetState(key, out var position))
+                    {
+                        next.Goal = next.Goal.Clone();
+                        next.Goal.Nodes.SetState(key, position);
+                    }
+                }
                 Apply(next, cue.Command, tuning);
                 Bind(point.Goal, source, next, cue, channels[i]);
                 points.Add(point = next);
@@ -136,6 +146,18 @@ namespace Ked.Presentation.Preview
             if (reset || command.Name == "shot_roll")
                 Write("roll", (s,t) => s.Shot = Body(s.Shot, s.Shot.Track, s.Shot.Dolly, Mix(a.Roll,b.Roll,t)));
 
+            string target = null, alpha = null;
+            if (command.Arg(0) != null && end.TryResolveSlot(command.Arg(0), out var id))
+            {
+                switch (command.Name)
+                {
+                    case "place": case "bg_move": target = StageState.NodeKeyOf(id, NodeTargets.SlotTrackNodeId); break;
+                    case "char_scale_to": case "bg_scale": target = StageState.NodeKeyOf(id, "CharacterPortrait_ActingScale"); break;
+                    case "char_rotate_to": target = StageState.NodeKeyOf(id, "CharacterPortrait_SwayPivot"); break;
+                    case "fade_in": case "fade_out": case "bg_fade_in": case "bg_fade_out":
+                        alpha = StageState.NodeKeyOf(id, NodeTargets.PortraitParentNodeId); break;
+                }
+            }
             foreach (var key in end.Nodes.Keys)
             {
                 if (!old.Nodes.TryGetState(key, out var prev)) continue;
@@ -143,13 +165,13 @@ namespace Ked.Presentation.Preview
                     key.StartsWith(command.Arg(0) + "/", StringComparison.Ordinal);
                 var x = from.Nodes.GetState(key);
                 var y = end.Nodes.GetState(key);
-                if (respawn || !prev.Equals(y))
+                if (respawn || key == target || !prev.Equals(y))
                     Write(key, (s,t) => s.Nodes.SetState(key, new RectNodeState(
                         Mix(x.AnchoredPosition,y.AnchoredPosition,t), Mix(x.AnchorMin,y.AnchorMin,t),
                         Mix(x.AnchorMax,y.AnchorMax,t), Mix(x.Pivot,y.Pivot,t), Mix(x.SizeDelta,y.SizeDelta,t),
                         x.LocalScale + (y.LocalScale - x.LocalScale) * t,
                         x.LocalEulerAngles + (y.LocalEulerAngles - x.LocalEulerAngles) * t)));
-                if (respawn || old.GetAlpha(key) != end.GetAlpha(key))
+                if (respawn || key == alpha || old.GetAlpha(key) != end.GetAlpha(key))
                 {
                     float start = from.GetAlpha(key), stop = end.GetAlpha(key);
                     Write(key + ":alpha", (s,t) => s.SetAlpha(key, Mix(start, stop, t)));
