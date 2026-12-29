@@ -47,6 +47,18 @@ public class StageTimelineTests
     }
 
     [Test]
+    public void ImmediatePartialFadeSupersedesAnInFlightFadeToTheSameOpacity()
+    {
+        var timeline = new StageTimeline(Tuning(), new[] { Cmd("bg_spawn room booth"), Cmd("bg_fade_in room") }, new[] {
+            new StageCue(Cmd("fade room 0.2"), 0, 2),
+            new StageCue(Cmd("fade room 0.2"), 1, 0)
+        });
+        Assert.AreEqual(0.2f, timeline.Sample(1).Slots.Single().Alpha, 0.001);
+        Assert.AreEqual(0.8f, timeline.Sample(0.5).Slots.Single().Alpha, 0.001);
+        Assert.AreEqual(0.2f, timeline.Sample(1.5).Slots.Single().Alpha, 0.001);
+    }
+
+    [Test]
     public void BackgroundAndCastCanBeScrubbedBeforeAndAfterTheirCreation()
     {
         var timeline = new StageTimeline(Tuning(), new[]{ Cmd("bg_spawn room booth"), Cmd("bg_fade_in room") }, new[] {

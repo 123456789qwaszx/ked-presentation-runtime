@@ -154,7 +154,7 @@ namespace Ked.Presentation.Preview
                     case "place": case "bg_move": target = StageState.NodeKeyOf(id, NodeTargets.SlotTrackNodeId); break;
                     case "char_scale_to": case "bg_scale": target = StageState.NodeKeyOf(id, "CharacterPortrait_ActingScale"); break;
                     case "char_rotate_to": target = StageState.NodeKeyOf(id, "CharacterPortrait_SwayPivot"); break;
-                    case "fade_in": case "fade_out": case "bg_fade_in": case "bg_fade_out":
+                    case "fade": case "fade_in": case "fade_out": case "bg_fade_in": case "bg_fade_out":
                         alpha = StageState.NodeKeyOf(id, NodeTargets.PortraitParentNodeId); break;
                 }
             }
