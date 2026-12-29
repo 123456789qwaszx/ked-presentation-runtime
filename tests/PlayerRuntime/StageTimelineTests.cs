@@ -47,6 +47,16 @@ public class StageTimelineTests
     }
 
     [Test]
+    public void FadeEndsAtExactlyZeroOnTheRequestedFrameAfterARoundedPause()
+    {
+        var timeline = new StageTimeline(Tuning(), new[] { Cmd("bg_spawn room booth"), Cmd("bg_fade_in room") }, new[] {
+            new StageCue(Cmd("bg_fade_out room"), 0.066667f, 12f/30)
+        });
+        Assert.AreEqual(0f, timeline.Sample(14d/30).Slots.Single().Alpha);
+        Assert.Greater(timeline.Sample(13d/30).Slots.Single().Alpha, 0f);
+    }
+
+    [Test]
     public void ImmediatePartialFadeSupersedesAnInFlightFadeToTheSameOpacity()
     {
         var timeline = new StageTimeline(Tuning(), new[] { Cmd("bg_spawn room booth"), Cmd("bg_fade_in room") }, new[] {

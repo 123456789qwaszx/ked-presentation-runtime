@@ -31,6 +31,10 @@ namespace Ked.Presentation.Preview
     /// </summary>
     public sealed class StageTimeline
     {
+        // Yarn pauses are written to six decimal places. Use the same tolerance
+        // when entering a cue and when reaching its exact final value.
+        private const double TimeTolerance = 0.000001;
+
         private sealed class Checkpoint
         {
             public float At;
@@ -126,7 +130,12 @@ namespace Ked.Presentation.Preview
             void Write(string key, Action<StageState, float> apply)
             {
                 if (cue.Duration == 0) next.Writers.Remove(key);
-                else next.Writers[key] = (s, phases) => apply(s, EaseFunctions.Evaluate(cue.Ease, phases[clock].Number));
+                else next.Writers[key] = (s, phases) =>
+                {
+                    float phase = phases[clock].Number;
+                    apply(s, (1 - phase) * cue.Duration <= TimeTolerance
+                        ? 1f : EaseFunctions.Evaluate(cue.Ease, phase));
+                };
             }
             // Shot axes are independent. Pan may run concurrently with zoom, roll and a dolly.
             var a = from.Shot;
@@ -201,7 +210,7 @@ namespace Ked.Presentation.Preview
             while (lo + 1 < hi)
             {
                 int mid = (lo + hi) / 2;
-                if (points[mid].At <= seconds + 0.000001) lo = mid;
+                if (points[mid].At <= seconds + TimeTolerance) lo = mid;
                 else hi = mid;
             }
             var point = points[lo];
