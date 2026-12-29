@@ -132,3 +132,9 @@ SceneRunner의 실행 순서와 리플레이·롤백·로드·정지 규칙도 �
 ## 개발 환경
 
 * Unity `6000.3.16f1`
+
+## 편집 무대
+
+`Ked.Presentation.Preview.StageTimeline`은 이전 대사의 확정 상태와 현재 대사의 시각별 명령을 받아 `Sample(초)`에서 슬롯, 배경, 카메라와 투영 좌표를 반환한다. 각 명령의 시간은 Ked.Animation.Core 트랙으로 평가하고 보간은 런타임 이징을 사용한다. 게임 진행, 음원 재생, 대화창 스킨과 일시적인 화면 효과는 포함하지 않는다.
+
+`Assets/Ked.Presentation/Preview`에 ked-animation-core 0.3.0 (0bd1aae011023df000eb039c358ece260b74c489)의 src/Ked.Animation.Core Release netstandard2.1 출력을 고정했다. Unity의 Preview 어셈블리와 독립 빌드가 같은 DLL을 사용한다. `dotnet build src/Ked.Presentation.Preview -c Release`로 Studio용 라이브러리를 만들고 `dotnet test tests/PlayerRuntime -c Release`로 검사한다.

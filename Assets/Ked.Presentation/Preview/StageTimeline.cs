@@ -1,0 +1,189 @@
+using System;
+using CurveKey = Ked.Animation.Core.CurveKey;
+using System.Collections.Generic;
+using System.Linq;
+using Ked.Animation.Core;
+using Ked.Presentation.Core;
+
+namespace Ked.Presentation.Preview
+{
+    // Time is measured from the arrival of a line (including pre-dialogue beats).
+    public readonly struct StageCue
+    {
+        public readonly StageCommand Command;
+        public readonly float At, Duration;
+        public readonly EaseKind Ease;
+        public StageCue(StageCommand command, float at, float duration, EaseKind ease = EaseKind.Linear)
+        {
+            if (!(at >= 0 && duration >= 0 && at + duration < float.PositiveInfinity))
+                throw new ArgumentOutOfRangeException(nameof(at));
+            Command = command;
+            At = at;
+            Duration = duration;
+            Ease = ease;
+        }
+    }
+
+    /// <summary>
+    /// The ordinary stage reducer owns command semantics, including aliases, slot lifetime and
+    /// relative moves. Animation Core evaluates a local clock for each timed transition.
+    /// Checkpoints retain only the latest writer of each channel, so a seek never plays events.
+    /// </summary>
+    public sealed class StageTimeline
+    {
+        private sealed class Checkpoint
+        {
+            public float At;
+            public StageState Goal;
+            public Dictionary<string, string> Images = new();
+            public Dictionary<string, Action<StageState, Pose>> Writers = new();
+        }
+
+        private readonly List<Checkpoint> points = new();
+        private readonly AnimationTimeline timeline;
+        private readonly Pose basis = new();
+        private readonly LayerProfileCurve profile;
+
+        public StageTimeline(StageReducerTuning tuning, IEnumerable<StageCommand> history,
+            IEnumerable<StageCue> commands, LayerProfileCurve layers = null)
+        {
+            profile = layers ?? LayerProfileCurve.DefaultByLevel;
+            var size = tuning.BaseResolution;
+            var point = new Checkpoint { Goal = new StageState(RectSpace.Centered(size.X, size.Y)) };
+            foreach (var cmd in history) Apply(point, cmd, tuning);
+            points.Add(point);
+
+            // Stable ordering matters for commands sharing a frame (spawn before cast/fade).
+            var cues = commands.OrderBy(c => c.At).ToArray();
+            var clips = new List<ClipInstance>();
+            var channels = new ChannelId[cues.Length];
+            for (int i = 0; i < cues.Length; ++i)
+            {
+                var cue = cues[i];
+                if (cue.Duration == 0) continue;
+                var id = channels[i] = new ChannelId("cue" + i, "phase");
+                basis[id] = 0f;
+                var track = new Track(id, new FloatCurve(new[] {
+                    new CurveKey(0, 0), new CurveKey(cue.Duration, 1)
+                }));
+                clips.Add(new ClipInstance(new AnimationClip(cue.Command.Name, cue.Duration, new[] { track }),
+                    cue.At, holdEnd: true));
+            }
+            timeline = new AnimationTimeline(new[] { new TimelineLayer("stage", clips) });
+
+            for (int i = 0; i < cues.Length; i++)
+            {
+                var cue = cues[i];
+                var source = Evaluate(point, cue.At);
+                var next = new Checkpoint
+                {
+                    At = cue.At, Goal = point.Goal,
+                    Images = new Dictionary<string, string>(point.Images),
+                    Writers = new Dictionary<string, Action<StageState, Pose>>(point.Writers)
+                };
+                Apply(next, cue.Command, tuning);
+                Bind(point.Goal, source, next, cue, channels[i]);
+                points.Add(point = next);
+            }
+        }
+
+        private static void Apply(Checkpoint point, StageCommand command, StageReducerTuning tuning)
+        {
+            // Sounds and waits have no visual state and must never fire while scrubbing.
+            switch (command.Name)
+            {
+                case "bgm": case "sfx": case "stop_bgm": case "stop_all_sfx":
+                case "stop_sfx": case "voice": case "pause": return;
+            }
+            var state = point.Goal = StageReducer.Apply(point.Goal, command, tuning);
+            var key = command.Arg(0);
+            if (key == null) return;
+            if (!state.TryResolveSlot(key, out string slot)) slot = key;
+            if (!state.HasSlot(slot)) return;
+            switch (command.Name)
+            {
+                case "bg_spawn": case "bg_sprite": point.Images[slot] = command.Arg(1); break;
+                case "cast": point.Images[slot] = PortraitKeyNormalizer.EmotionCode(command.Arg(3, "1")); break;
+                case "face": case "face_swap": point.Images[slot] = PortraitKeyNormalizer.EmotionCode(command.Arg(1, "1")); break;
+                case "slot": point.Images.Remove(slot); break;
+            }
+        }
+
+        private void Bind(StageState old, StageState from, Checkpoint next, StageCue cue, ChannelId clock)
+        {
+            var end = next.Goal;
+            var command = cue.Command;
+            void Write(string key, Action<StageState, float> apply)
+            {
+                if (cue.Duration == 0) next.Writers.Remove(key);
+                else next.Writers[key] = (s, phases) => apply(s, EaseFunctions.Evaluate(cue.Ease, phases[clock].Number));
+            }
+            // Shot axes are independent. Pan may run concurrently with zoom, roll and a dolly.
+            var a = from.Shot;
+            var b = end.Shot;
+            bool reset = command.Name == "shot_reset_all";
+            bool lens = reset || command.Name == "shot_reset";
+            if (lens || command.Name == "shot_zoom")
+                Write("zoom", (s,t) => s.Shot = s.Shot.WithLens(Mix(a.Zoom,b.Zoom,t), s.Shot.PanInRigSpace, s.Shot.FocusPointInRigSpace));
+            if (lens || command.Name == "shot_pan")
+                Write("pan", (s,t) => s.Shot = s.Shot.WithLens(s.Shot.Zoom, Mix(a.PanInRigSpace,b.PanInRigSpace,t), s.Shot.FocusPointInRigSpace));
+            if (lens || command.Name == "shot_focus")
+                Write("focus", (s,t) => s.Shot = s.Shot.WithLens(s.Shot.Zoom, s.Shot.PanInRigSpace, Mix(a.FocusPointInRigSpace,b.FocusPointInRigSpace,t)));
+            if (reset || command.Name == "shot_track")
+                Write("track", (s,t) => s.Shot = Body(s.Shot, Mix(a.Track,b.Track,t), s.Shot.Dolly, s.Shot.Roll));
+            if (reset || command.Name == "shot_dolly")
+                Write("dolly", (s,t) => s.Shot = Body(s.Shot, s.Shot.Track, Mix(a.Dolly,b.Dolly,t), s.Shot.Roll));
+            if (reset || command.Name == "shot_roll")
+                Write("roll", (s,t) => s.Shot = Body(s.Shot, s.Shot.Track, s.Shot.Dolly, Mix(a.Roll,b.Roll,t)));
+
+            foreach (var key in end.Nodes.Keys)
+            {
+                if (!old.Nodes.TryGetState(key, out var prev)) continue;
+                bool respawn = (command.Name == "slot" || command.Name == "bg_spawn") &&
+                    key.StartsWith(command.Arg(0) + "/", StringComparison.Ordinal);
+                var x = from.Nodes.GetState(key);
+                var y = end.Nodes.GetState(key);
+                if (respawn || !prev.Equals(y))
+                    Write(key, (s,t) => s.Nodes.SetState(key, new RectNodeState(
+                        Mix(x.AnchoredPosition,y.AnchoredPosition,t), Mix(x.AnchorMin,y.AnchorMin,t),
+                        Mix(x.AnchorMax,y.AnchorMax,t), Mix(x.Pivot,y.Pivot,t), Mix(x.SizeDelta,y.SizeDelta,t),
+                        x.LocalScale + (y.LocalScale - x.LocalScale) * t,
+                        x.LocalEulerAngles + (y.LocalEulerAngles - x.LocalEulerAngles) * t)));
+                if (respawn || old.GetAlpha(key) != end.GetAlpha(key))
+                {
+                    float start = from.GetAlpha(key), stop = end.GetAlpha(key);
+                    Write(key + ":alpha", (s,t) => s.SetAlpha(key, Mix(start, stop, t)));
+                }
+            }
+        }
+
+        private static ShotIntentState Body(ShotIntentState s, Vec2 track, float dolly, float roll)
+            => new(s.Zoom, s.PanInRigSpace, s.FocusPointInRigSpace, track, dolly, roll);
+        private static float Mix(float a, float b, float t) => a + (b - a) * t;
+        private static Vec2 Mix(Vec2 a, Vec2 b, float t) => a + (b - a) * t;
+
+        private StageState Evaluate(Checkpoint point, double time)
+        {
+            var state = point.Goal.Clone();
+            if (point.Writers.Count == 0) return state;
+            var phases = new Pose();
+            AnimationMixer.Evaluate(basis, timeline, time, phases);
+            foreach (var apply in point.Writers.Values) apply(state, phases);
+            return state;
+        }
+
+        public PreviewFrame Sample(double seconds)
+        {
+            if (!(seconds >= 0 && seconds < double.PositiveInfinity)) throw new ArgumentOutOfRangeException(nameof(seconds));
+            int lo = 0, hi = points.Count;
+            while (lo + 1 < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (points[mid].At <= seconds + 0.000001) lo = mid;
+                else hi = mid;
+            }
+            var point = points[lo];
+            return new PreviewFrame(Evaluate(point, Math.Max(seconds, point.At)), point.Images, profile);
+        }
+    }
+}

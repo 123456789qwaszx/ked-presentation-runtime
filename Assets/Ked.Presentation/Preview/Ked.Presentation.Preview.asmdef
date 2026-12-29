@@ -1,0 +1,12 @@
+{
+  "name": "Ked.Presentation.Preview",
+  "references": [
+    "Ked.Presentation.Core"
+  ],
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "Ked.Animation.Core.dll"
+  ],
+  "noEngineReferences": true,
+  "autoReferenced": false
+}

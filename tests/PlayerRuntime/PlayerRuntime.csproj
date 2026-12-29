@@ -32,6 +32,9 @@
     <Compile Include="$(Presentation)/Playback/Studio/TemplateLaunch.cs;$(Presentation)/Playback/Studio/ScriptIndex.cs;$(Presentation)/Playback/Studio/StudioDisplay.cs;$(Presentation)/Playback/Studio/StudioConnection.cs;$(Presentation)/Playback/Studio/LivePreviewServer.cs" />
     <Compile Include="$(Presentation)/Playback/Stand/*.cs" />
     <Compile Include="$(Presentation)/Core/**/*.cs" />
+    <Compile Include="$(Presentation)/Preview/*.cs" />
+    <Reference Include="Ked.Animation.Core" HintPath="$(Presentation)/Preview/Ked.Animation.Core.dll" />
+    <EmbeddedResource Include="../../ExportedTuning/rig-schemas.json" LogicalName="rigs.json" />
     <!-- Unity 실행 없이 검증할 수 있는 원본 EditMode 테스트 -->
     <Compile Include="$(Presentation)/Tests/EditMode/AutoAdvanceTagTests.cs" />
     <Compile Include="$(Presentation)/Tests/EditMode/BackgroundTargetTests.cs" />

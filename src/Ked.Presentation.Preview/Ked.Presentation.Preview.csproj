@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Preview>../../Assets/Ked.Presentation/Preview</Preview>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Preview)/*.cs" />
+    <ProjectReference Include="../Ked.Presentation.Core/Ked.Presentation.Core.csproj" />
+    <Reference Include="Ked.Animation.Core" HintPath="$(Preview)/Ked.Animation.Core.dll" />
+  </ItemGroup>
+</Project>
