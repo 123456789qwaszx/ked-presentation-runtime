@@ -26,6 +26,9 @@ public class KedScriptTests
         Assert.That(doc.Header(14),Is.EqualTo(12));
         Assert.That(KedScript.Format(program),Is.EqualTo(text));
         Assert.That(EpisodeScriptReader.Read(program,"shop").Single().IsBaked,Is.True);
+        var baked = EpisodeScriptReader.Read(text,"shop").Single();
+        Assert.That(baked.IsBaked,Is.True);
+        Assert.That(baked.Steps.Single().Line.Source,Does.Contain("shop:15"));
     }
 
     [Test]
@@ -161,6 +164,8 @@ public class KedScriptTests
     [TestCase("@a\n대사")]
     [TestCase("@a sfx tune\n===")]
     [TestCase("@in gap nope\n대사")]
+    [TestCase("@b camera.zoom 3\n위치 없음")]
+    [TestCase("@a camera.zoom 3\n위치 [@a]중복 [@a]")]
     public void RejectsBrokenInputWithLineNumber(string text)
         => Assert.That(() => KedScript.Compile(text),Throws.TypeOf<FormatException>().With.Message.Contains("행"));
 
@@ -179,6 +184,9 @@ public class KedScriptTests
             expected = Regex.Replace(expected,@"(bg_)?fade_out (\w+) ","fade $2 0 ");
             Assert.That(KedScript.Compile(source),Is.EqualTo(expected),file);
             Assert.That(KedScript.Format(expected),Is.EqualTo(source),file);
+            var episodes = EpisodeScriptReader.Read(source,file);
+            Assert.That(episodes.All(e => e.IsBaked),Is.True,file);
+            Assert.That(episodes.Select(e => e.Steps.Count),Is.EqualTo(EpisodeScriptReader.Read(original,file).Select(e => e.Steps.Count)));
             count++;
         }
         Assert.That(count,Is.GreaterThanOrEqualTo(2));

@@ -21,6 +21,15 @@ namespace Ked.Presentation.Core
         public int SourceRow(int row) => row > 0 && row <= rows.Count ? rows[row-1] : row;
         public int ProgramRow(int row) => row > 0 && row <= source.Length ? Math.Min(source[row-1],rows.Count) : row;
         public int Header(int row) => heads.TryGetValue(row,out int head) ? head : 0;
+        // Keep source line numbers in game diagnostics, including separate @ headings.
+        public string[] ReaderLines()
+        {
+            string[] compact = Program.Replace("\r\n","\n").Split('\n');
+            var expanded = new string[source.Length];
+            Array.Fill(expanded,string.Empty);
+            for (int i = 0; i < rows.Count; i++) expanded[rows[i]-1] = compact[i];
+            return expanded;
+        }
         internal KedDocument(string text,List<string> errors,List<int> rows,int[] source,Dictionary<int,int> heads,bool ked)
         {
             Program = text;
@@ -123,6 +132,7 @@ namespace Ked.Presentation.Core
             var map = new int[lines.Length];
             var heads = new Dictionary<int,int>();
             var backgrounds = new HashSet<string>(StringComparer.Ordinal);
+            var pins = new Dictionary<string,int>(StringComparer.Ordinal);
             string block = null, baseIndent = "";
             int head = 0, members = 0;
             bool before = false;
@@ -185,6 +195,7 @@ namespace Ked.Presentation.Core
                         else cmd = "at "+beat+" "+KedCommands.Compile(action,backgrounds);
                         Add(baseIndent+"<<"+cmd+">>"+tail);
                         before |= beat == "in";
+                        if (beat != "in" && beat != "start" && beat != "end") pins[beat] = i+1;
                         pending = i+1;
                     }
                     catch (FormatException error)
@@ -198,6 +209,8 @@ namespace Ked.Presentation.Core
                 string name = KedCommands.Take(ref args);
                 if (KedCommands.Immediate.TryGetValue(name,out string wire))
                 {
+                    if (pending > 0 && !wire.StartsWith("surface_",StringComparison.Ordinal))
+                        errors.Add($"{pending}행 · 분기 앞에서 비트를 끝낼 대사가 필요합니다.");
                     Add(indent+"<<"+KedCommands.Join(wire,args)+">>"+tail);
                     continue;
                 }
@@ -207,12 +220,28 @@ namespace Ked.Presentation.Core
                     if (pending > 0) errors.Add($"{pending}행 · 연출 뒤에 대사가 필요합니다.");
                     before = false;
                     pending = 0;
+                    pins.Clear();
                     Add(raw);
                     continue;
                 }
                 if (body[0] == '@' && !body.Contains("#line:"))
                     errors.Add($"{i+1}행 · 비트 이름에는 영문 소문자와 숫자를 쓰세요.");
+                string dialogue = YarnCommandTextExtractor.StripTags(body,out _);
+                if (dialogue.Contains("[@"))
+                {
+                    var found = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (Match pin in Pin.Matches(dialogue))
+                    {
+                        string key = pin.Groups[1].Value;
+                        if (!LineBeatSchedule.IsValidBeatName(key) || !found.Add(key))
+                            errors.Add($"{i+1}행 · 중복되거나 예약된 비트 · @{key}");
+                    }
+                    if (Pin.Replace(dialogue,"").Contains("[@")) errors.Add($"{i+1}행 · 비트는 [@a]처럼 적으세요.");
+                }
                 body = Pin.Replace(body,"[beat=$1/]");
+                foreach (var pin in pins)
+                    if (!body.Contains("[beat="+pin.Key+"/]")) errors.Add($"{pin.Value}행 · 대사에 [@{pin.Key}] 표지가 없습니다.");
+                pins.Clear();
                 if (before && !body.Contains("[beat=in/]"))
                     body = body.Insert(First(body),"[beat=in/]");
                 Add(indent+body+tail);

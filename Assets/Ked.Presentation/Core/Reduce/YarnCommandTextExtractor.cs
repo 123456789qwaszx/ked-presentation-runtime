@@ -188,7 +188,14 @@ namespace Ked.Presentation.Core
             List<BeatMarker> markers = new();
             List<string> problems = new();
 
-            string[] lines = yarnText.Replace("\r\n", "\n").Split('\n');
+            string[] lines;
+            if (KedScript.IsSource(yarnText))
+            {
+                var source = KedScript.Read(yarnText);
+                source.RequireProgram();
+                lines = source.ReaderLines();
+            }
+            else lines = yarnText.Replace("\r\n", "\n").Split('\n');
 
             void ResetPending()
             {

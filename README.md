@@ -2,7 +2,17 @@
 
 Yarn 형식의 대본(`.yarn`)을 재생하는 **비주얼 노벨 화면 연출 런타임**입니다.
 대사 진행과 캐릭터·배경·화면 효과 등의 연출을 분리하고, 대본의 명령어로 연출을 조합할 수 있도록 구현했습니다.
-대본은 런타임이 직접 읽어 굽고 재생합니다 — Yarn Spinner 패키지는 쓰지 않습니다(`docs/PLAN_runtime-owns-script.md`).
+대본은 런타임이 직접 읽어 굽고 재생합니다. Yarn Spinner 패키지는 쓰지 않습니다(`docs/PLAN_runtime-owns-script.md`). `EpisodeScriptReader`는 기존 재생 형식과 KED 객체 문법을 모두 읽습니다. `KedScript.Format`은 연출을 객체 문법으로, `KedScript.Compile`은 객체 문법을 기존 Player용 대본으로 변환합니다. 오류 위치는 원본 기준입니다.
+
+```text
+@in
+    s1.slot
+    s1.cast seoha a 01
+    s1.fade 100% 0.5s
+@a
+    camera.zoom 1.2 1s
+서하: 잠깐, [@a]마이.
+```
 
 ## 패키지와 실행 프로젝트
 
