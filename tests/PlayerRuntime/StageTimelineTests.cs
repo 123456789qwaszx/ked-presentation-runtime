@@ -31,6 +31,30 @@ public class StageTimelineTests
     }
 
     [Test]
+    public void InspectionCapturesOverlappingWritersInOrderWithoutChangingSubsequentLines()
+    {
+        var reader = new StageTimeline.Inspector(Tuning());
+        var changes = reader.ReadLine(new[] {
+            new StageCue(Cmd("shot_zoom 8"), 1, 1),
+            new StageCue(Cmd("shot_zoom 2"), 0, 0),
+            new StageCue(Cmd("shot_zoom 6"), 0, 2),
+            new StageCue(Cmd("shot_pan 1u 2u"), 1, 1)
+        });
+        Assert.AreEqual(2, changes[1].Before.Shot.Zoom);
+        Assert.AreEqual(4, changes[2].Before.Shot.Zoom, 0.001);
+        Assert.AreEqual(8, changes[2].Goal.Shot.Zoom);
+        CollectionAssert.AreEqual(new[] { "zoom" }, changes[2].Channels);
+        CollectionAssert.AreEqual(new[] { "pan" }, changes[3].Channels);
+        var following = reader.ReadLine(new[] { new StageCue(Cmd("shot_reset"), 0, 0) });
+        // Prior dialogues are reduced in authored order, just like the preview constructor.
+        Assert.AreEqual(6, following[0].Before.Shot.Zoom);
+        var image = reader.ReadLine(new[] { new StageCue(Cmd("bg_spawn bg booth stage00"), 0, 0) });
+        reader.ReadLine(new[] { new StageCue(Cmd("slot bg"), 0, 0) });
+        Assert.IsNull(image[0].BeforeImage("bg"));
+        Assert.AreEqual("booth", image[0].GoalImage("bg"));
+    }
+
+    [Test]
     public void SeekIsIndependentAndOverlappingCameraTracksKeepTheirOwnOrigins()
     {
         var timeline = new StageTimeline(Tuning(), new[]{ Cmd("shot_zoom 2") }, new[] {

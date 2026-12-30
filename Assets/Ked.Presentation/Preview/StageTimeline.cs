@@ -50,11 +50,68 @@ namespace Ked.Presentation.Preview
 
         public StageTimeline(StageReducerTuning tuning, IEnumerable<StageCommand> history,
             IEnumerable<StageCue> commands, LayerProfileCurve layers = null)
+            : this(tuning, Start(tuning, history), commands, layers, null) { }
+
+        private static Checkpoint Start(StageReducerTuning tuning, IEnumerable<StageCommand> history)
         {
-            profile = layers ?? LayerProfileCurve.DefaultByLevel;
             var size = tuning.BaseResolution;
             var point = new Checkpoint { Goal = new StageState(RectSpace.Centered(size.X, size.Y)) };
             foreach (var cmd in history) Apply(point, cmd, tuning);
+            return point;
+        }
+
+        // Inspecting consecutive dialogues reuses the same history reduction as seeking.
+        // Timestamps reset for each dialogue. Never carry its active writers to the next.
+        public sealed class Inspector
+        {
+            private readonly StageReducerTuning tuning;
+            private readonly Checkpoint history;
+
+            public Inspector(StageReducerTuning tuning)
+            {
+                this.tuning = tuning;
+                history = Start(tuning, Array.Empty<StageCommand>());
+            }
+
+            public IReadOnlyList<Change> ReadLine(IReadOnlyList<StageCue> commands)
+            {
+                var changes = new List<Change>(commands.Count);
+                _ = new StageTimeline(tuning, history, commands, null, changes);
+                foreach (var cue in commands) Apply(history, cue.Command, tuning);
+                return changes;
+            }
+        }
+
+        // One record per cue, in stable time order. Simultaneous cues see earlier
+        // writes on the same frame, unlike an ordinary seek to that timestamp.
+        public sealed class Change
+        {
+            public StageState Before { get; }
+            public StageState Goal { get; }
+            public IReadOnlyList<string> Channels { get; }
+            private readonly IReadOnlyDictionary<string, string> beforeImages, goalImages;
+
+            internal Change(StageState before, StageState goal, List<string> channels,
+                IReadOnlyDictionary<string, string> beforeImages, IReadOnlyDictionary<string, string> goalImages)
+            {
+                Before = before;
+                Goal = goal.Clone();
+                Channels = channels;
+                this.beforeImages = beforeImages;
+                this.goalImages = goalImages;
+            }
+
+            public string BeforeImage(string id) => beforeImages.TryGetValue(id, out var key) ? key : null;
+            public string GoalImage(string id) => goalImages.TryGetValue(id, out var key) ? key : null;
+        }
+
+        private StageTimeline(StageReducerTuning tuning, Checkpoint initial, IEnumerable<StageCue> commands,
+            LayerProfileCurve layers, List<Change> changes)
+        {
+            profile = layers ?? LayerProfileCurve.DefaultByLevel;
+            var point = initial;
+            if (changes != null)
+                point = new Checkpoint { Goal = initial.Goal, Images = new Dictionary<string,string>(initial.Images) };
             points.Add(point);
 
             // Stable ordering matters for commands sharing a frame (spawn before cast/fade).
@@ -96,7 +153,9 @@ namespace Ked.Presentation.Preview
                     }
                 }
                 Apply(next, cue.Command, tuning);
-                Bind(point.Goal, source, next, cue, channels[i]);
+                var writes = changes == null ? null : new List<string>();
+                Bind(point.Goal, source, next, cue, channels[i], writes);
+                changes?.Add(new Change(source, next.Goal, writes, point.Images, next.Images));
                 points.Add(point = next);
             }
         }
@@ -123,12 +182,14 @@ namespace Ked.Presentation.Preview
             }
         }
 
-        private void Bind(StageState old, StageState from, Checkpoint next, StageCue cue, ChannelId clock)
+        private void Bind(StageState old, StageState from, Checkpoint next, StageCue cue, ChannelId clock,
+            List<string> writes)
         {
             var end = next.Goal;
             var command = cue.Command;
             void Write(string key, Action<StageState, float> apply)
             {
+                writes?.Add(key);
                 if (cue.Duration == 0) next.Writers.Remove(key);
                 else next.Writers[key] = (s, phases) =>
                 {
